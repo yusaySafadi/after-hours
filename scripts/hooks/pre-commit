@@ -1,0 +1,22 @@
+#!/bin/sh
+# Rejects anything that looks like a real Grindr export before it reaches a commit.
+bad=0
+for file in $(git diff --cached --name-only --diff-filter=ACM); do
+  case "$file" in
+    spike/*|*.zip|*.7z|*.rar|*_report.json|*-report.json)
+      echo "pre-commit: refusing $file (looks like export data)"; bad=1; continue ;;
+  esac
+  if [ -f "$file" ]; then
+    size=$(wc -c < "$file")
+    case "$file" in
+      *.json)
+        if [ "$size" -gt 200000 ]; then
+          echo "pre-commit: refusing $file (JSON over 200 KB, is this an export?)"; bad=1; continue
+        fi
+        if grep -qE '"(conversations|hivStatus|deviceId|pushToken|ipAddress)"' "$file"; then
+          echo "pre-commit: refusing $file (contains export field names)"; bad=1
+        fi ;;
+    esac
+  fi
+done
+exit $bad

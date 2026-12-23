@@ -1,0 +1,165 @@
+:root {
+  --sky: #110e24;
+  --moon: #e9e4f5;
+  --dusk: #8c86ad;
+  --pink: #f3a8d8;
+  --pink-ink: #1a1433;
+  --display: 'Jost', system-ui, sans-serif;
+  --body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--sky);
+  color: var(--moon);
+  font: 400 1.0625rem/1.6 var(--body);
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--pink);
+  outline-offset: 3px;
+}
+
+h1:focus {
+  outline: none;
+}
+
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 0 1rem;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 0;
+}
+
+.wordmark {
+  font: 400 1.125rem var(--display);
+  color: var(--dusk);
+}
+
+.badge {
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--pink);
+  border-radius: 999px;
+  font: 400 0.9375rem var(--display);
+  color: var(--pink);
+}
+
+.main {
+  flex: 1;
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2rem 0 3rem;
+}
+
+h1 {
+  font: 200 clamp(2.5rem, 9vw, 4.5rem) / 1.05 var(--display);
+  letter-spacing: -0.02em;
+}
+
+.number {
+  font: 200 clamp(5rem, 22vw, 9rem) / 0.9 var(--display);
+  letter-spacing: -0.03em;
+}
+
+.lede {
+  margin-top: 1rem;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  max-width: 34ch;
+  color: #cfc9e6;
+}
+
+.note {
+  margin-top: 1rem;
+  max-width: 44ch;
+  font-size: 0.9375rem;
+  color: var(--dusk);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.choice {
+  min-height: 48px;
+  padding: 0 1.4rem;
+  border: 1px solid var(--pink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pink);
+  font: 700 1rem var(--body);
+  cursor: pointer;
+}
+
+.choice[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.choice:not([aria-disabled='true']):hover {
+  background: var(--pink);
+  color: var(--pink-ink);
+}
+
+.quiet {
+  margin-top: 2rem;
+}
+
+.foot {
+  padding: 1.25rem 0;
+  font-size: 0.875rem;
+  color: var(--dusk);
+}
+
+.foot a {
+  color: var(--moon);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .main > section {
+    animation: arrive 400ms ease-out;
+  }
+
+  .choice {
+    transition: background-color 150ms, color 150ms;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

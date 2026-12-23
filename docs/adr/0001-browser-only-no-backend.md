@@ -1,0 +1,3 @@
+# Everything runs in the browser, with no backend
+
+An export holds some of the most sensitive data a person has: who they talked to at night, where they were, their HIV status. So After Hours is a static site that reads and analyses the export entirely in the visitor's browser, in a web worker, and nothing is ever sent to a server. We rejected an in-browser SQL engine (DuckDB-WASM), because its multi-megabyte download and slower start buy nothing at the size of a real export, about 10^5 messages. We rejected a desktop app (Tauri), because installing an app would kill the demo link that reviewers open.

@@ -1,0 +1,30 @@
+spike/
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.idea/
+.vscode/
+.DS_Store
+*.log
+.env
+.env.*
+
+# Real exports must never be committed
+*.zip
+*.7z
+*.rar
+*_report.json
+*-report.json
+raw/
+raw-device/
+after-hours-private/
+*.mp4
+*.mov
+*.m4a
+*.heic
+
+# Private planning notes
+docs/discovery.md
+docs/research/

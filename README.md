@@ -1,0 +1,30 @@
+# After Hours
+
+After Hours opens your own Grindr data export in your browser and lets you explore it. Nothing is uploaded and nothing is saved: the site is static, carries a strict Content-Security-Policy, and an automated test fails on any request to another origin.
+
+Live site: https://yusaysafadi.github.io/after-hours/
+
+This is an independent project and is not affiliated with Grindr.
+
+## Try it
+
+Open the live site and choose "Try with made-up data". The demo export is generated from a fixed seed and contains no real data.
+
+## Develop
+
+```
+npm install
+npm run dev        # development server
+npm test           # Vitest (core logic, no DOM)
+npm run test:e2e   # builds, then runs Playwright against the built site
+```
+
+Real exports must never be committed. `.gitignore` and the pre-commit hook in `scripts/hooks/` (enabled by `npm install`) reject zips, `*_report.json` and large JSON files.
+
+## Licence
+
+AGPL-3.0, see [LICENSE](LICENSE).
+
+## How this was built
+
+This project is built with Claude Code, with the owner reviewing the work. The decisions behind it are recorded in `docs/adr/`, the vocabulary in `GLOSSARY.md`. Analysis lives in a pure core function that runs in a web worker and is tested without a browser; Playwright checks the built site.

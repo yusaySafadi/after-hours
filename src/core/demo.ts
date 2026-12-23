@@ -1,0 +1,49 @@
+function mulberry32(seed: number) {
+  return () => {
+    seed |= 0
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+const OPENERS = ['hey', 'hi', 'hello', 'good evening', 'hey there']
+const REPLIES = ['haha', 'sounds good', 'where are you', 'maybe later', 'on my way', 'what are you up to', 'sure']
+const TYPES: [string, number][] = [
+  ['Text', 0.85],
+  ['Album', 0.1],
+  ['Image', 0.04],
+  ['Location', 0.01],
+]
+const DAY = 86_400_000
+const FROM = Date.UTC(2023, 2, 4)
+const TO = Date.UTC(2026, 11, 20)
+
+export const DEMO_SEED = 20261223
+
+// Raw, export-shaped reports, so the demo goes through the same code as a real export.
+export function demoExport(seed = DEMO_SEED) {
+  const rand = mulberry32(seed)
+  const pick = <T>(items: T[]) => items[Math.floor(rand() * items.length)]
+  const weighted = (pairs: [string, number][]) => {
+    let r = rand()
+    for (const [value, weight] of pairs) if ((r -= weight) <= 0) return value
+    return pairs[0][0]
+  }
+
+  const conversations = []
+  for (let i = 0; i < 150; i++) {
+    let at = FROM + Math.floor(rand() * ((TO - FROM) / DAY)) * DAY + Math.floor(rand() * DAY)
+    const length = rand() < 0.3 ? 1 : Math.ceil(-Math.log(1 - rand()) * 8)
+    const messages = []
+    for (let m = 0; m < length && at < TO; m++) {
+      const type = m === 0 ? 'Text' : weighted(TYPES)
+      const body = type === 'Text' ? { text: pick(m === 0 ? OPENERS : REPLIES) } : { file: `made-up-${i}-${m}` }
+      messages.push({ time: new Date(at).toISOString(), type, body })
+      at += Math.floor(rand() * 900_000) + 20_000
+    }
+    conversations.push({ messages })
+  }
+  return { chat_report: { conversations } }
+}
