@@ -56,6 +56,8 @@ test('makes no request to another origin and ships the strict policy', async ({ 
   await page.getByRole('button', { name: 'Try with made-up data' }).click()
   await expect(page.getByText(/messages sent between/)).toBeVisible()
   await page.getByRole('button', { name: 'Clear and close' }).click()
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Check it yourself' }).click()
+  await expect(page.getByRole('heading', { name: 'Check it yourself' })).toBeVisible()
   await page.waitForLoadState('networkidle')
   expect(foreign).toEqual([])
 
@@ -63,4 +65,39 @@ test('makes no request to another origin and ships the strict policy', async ({ 
   expect(policy).toBe(
     "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'",
   )
+})
+
+test('check page is reachable from the landing page and the footer by keyboard', async ({ page }) => {
+  await page.goto('')
+  const heading = page.getByRole('heading', { name: 'Check it yourself' })
+
+  await page.getByRole('link', { name: 'Check it yourself' }).first().focus()
+  await page.keyboard.press('Enter')
+  await expect(heading).toBeFocused()
+  await page.getByRole('link', { name: 'Back to After Hours' }).click()
+  await expect(page.getByRole('heading', { name: 'Look back at your own nights' })).toBeFocused()
+
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Check it yourself' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(heading).toBeFocused()
+
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Look back at your own nights' })).toBeVisible()
+})
+
+test('check page explains each browser, links the source and shows the policy', async ({ page }) => {
+  await page.goto('#check')
+  for (const name of ['Chrome', 'Safari', 'Firefox']) {
+    await expect(page.getByRole('heading', { name })).toBeVisible()
+  }
+  await expect(page.getByRole('link', { name: 'All the source code' })).toHaveAttribute('href', 'https://github.com/yusaySafadi/after-hours')
+  const commit = page.getByTestId('check-commit')
+  await expect(commit).toHaveAttribute('href', /^https:\/\/github\.com\/yusaySafadi\/after-hours\/commit\/[0-9a-f]{40}$/)
+  await expect(commit).toHaveAttribute('href', (await page.getByTestId('commit').getAttribute('href'))!)
+
+  const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')
+  const rules = policy!.split('; ')
+  await expect(page.getByTestId('rule')).toHaveCount(rules.length)
+  for (const rule of rules) await expect(page.getByTestId('rule').filter({ hasText: rule })).toHaveCount(1)
+  await expect(page.getByText('It cannot send anything to any other site.')).toBeVisible()
 })

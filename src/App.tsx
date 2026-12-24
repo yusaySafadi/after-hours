@@ -1,23 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Analysis } from './core/analyze'
 import type { WorkerRequest, WorkerResponse } from './worker'
+import { CheckPage, Commit } from './CheckPage'
 
 type View = { name: 'landing' } | { name: 'loading' } | { name: 'demo'; result: Analysis } | { name: 'error'; message: string }
 
-const REPO = 'https://github.com/yusaySafadi/after-hours'
 const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' })
 
 export function App() {
   const [view, setView] = useState<View>({ name: 'landing' })
+  const [onCheck, setOnCheck] = useState(() => location.hash === '#check')
   const worker = useRef<Worker | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => () => worker.current?.terminate(), [])
+  useEffect(() => {
+    const sync = () => setOnCheck(location.hash === '#check')
+    addEventListener('hashchange', sync)
+    return () => removeEventListener('hashchange', sync)
+  }, [])
   const firstRender = useRef(true)
   useEffect(() => {
     if (firstRender.current) firstRender.current = false
     else heading.current?.focus()
-  }, [view.name])
+  }, [view.name, onCheck])
 
   function stopWorker() {
     worker.current?.terminate()
@@ -56,7 +62,9 @@ export function App() {
       </header>
 
       <main className="main">
-        {view.name === 'landing' && (
+        {onCheck && <CheckPage ref={heading} />}
+
+        {!onCheck && view.name === 'landing' && (
           <section aria-labelledby="title">
             <h1 id="title" ref={heading} tabIndex={-1}>
               Look back at your own nights
@@ -76,11 +84,14 @@ export function App() {
             <p className="note" id="open-note">
               Opening your own export is not ready yet. The made-up data shows what it will look like.
             </p>
+            <p className="note">
+              <a href="#check">Check it yourself</a>: see for yourself that nothing leaves your browser.
+            </p>
             <p className="note">Not affiliated with Grindr.</p>
           </section>
         )}
 
-        {view.name === 'loading' && (
+        {!onCheck && view.name === 'loading' && (
           <section aria-labelledby="title">
             <h1 id="title" ref={heading} tabIndex={-1}>
               Counting your nights
@@ -91,7 +102,7 @@ export function App() {
           </section>
         )}
 
-        {view.name === 'demo' && (
+        {!onCheck && view.name === 'demo' && (
           <section aria-labelledby="title">
             <h1 id="title" ref={heading} tabIndex={-1} className="sr-only">
               Your made-up export
@@ -105,7 +116,7 @@ export function App() {
           </section>
         )}
 
-        {view.name === 'error' && (
+        {!onCheck && view.name === 'error' && (
           <section aria-labelledby="title">
             <h1 id="title" ref={heading} tabIndex={-1}>
               That did not work
@@ -123,15 +134,13 @@ export function App() {
       <footer className="foot">
         <span>Open source under AGPL-3.0.</span>{' '}
         {__COMMIT__ === 'dev' ? (
-          <span>Development build</span>
+          <Commit testId="commit" />
         ) : (
           <span>
-            Built from commit{' '}
-            <a href={`${REPO}/commit/${__COMMIT__}`} data-testid="commit">
-              {__COMMIT__.slice(0, 7)}
-            </a>
+            Built from commit <Commit testId="commit" />
           </span>
-        )}
+        )}{' '}
+        <a href="#check">Check it yourself</a>
       </footer>
     </div>
   )
