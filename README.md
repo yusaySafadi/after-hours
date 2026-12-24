@@ -27,6 +27,7 @@ Working towards the first release, 0.1.
 - Go from a busy hour straight to its conversations
 - Open a conversation
 - Zoom the timeline to weeks and days
+- A short intro before the Explorer
 
 **Now**
 
@@ -35,7 +36,6 @@ Working towards the first release, 0.1.
 **Later**
 - Reveal a conversation's text, masked by default
 - See how every number is counted
-- A short intro before the Explorer
 - Use the Explorer on a phone
 - Open very large exports without stalls
 
