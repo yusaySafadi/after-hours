@@ -4,6 +4,7 @@ import { Coverage } from './Coverage'
 import { dayText } from './dates'
 import { Heatmap } from './Heatmap'
 import { TimeZonePicker } from './TimeZonePicker'
+import { Timeline } from './Timeline'
 
 type Props = {
   heading: Ref<HTMLHeadingElement>
@@ -42,6 +43,7 @@ export function Result({ heading, result, demo, timeZone, onZone, onClear }: Pro
       )}
       <TimeZonePicker timeZone={timeZone} onChange={onZone} />
       <Heatmap week={result.week} timeZone={result.timeZone} />
+      <Timeline months={result.timeline} />
       <Coverage result={result} />
       <button type="button" className="choice quiet" onClick={onClear}>
         Clear and close

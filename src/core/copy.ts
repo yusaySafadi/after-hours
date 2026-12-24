@@ -46,3 +46,20 @@ export function weekCellLabel(weekday: string, hour: number, count: number) {
 export function legendRange(from: number, to: number) {
   return from === to ? formatCount(from) : `${formatCount(from)} to ${formatCount(to)}`
 }
+
+export const TIMELINE_TITLE = 'Your months'
+
+export const TIMELINE_NOTE =
+  'Messages you sent in each calendar month, in the time zone you chose. Hatched months are outside the chat report, so they are unknown, not empty. A partial month is only covered for part of it.'
+
+export const TIMELINE_TO_CHART = 'Show as a chart'
+
+export const TIMELINE_STATE_TEXT = {
+  full: 'whole month in the export',
+  partial: 'partial month',
+  outside: 'outside the chat report, unknown',
+} as const
+
+export function timelineCountText(count: number) {
+  return `${count.toLocaleString('en-GB')} ${count === 1 ? 'message' : 'messages'}`
+}

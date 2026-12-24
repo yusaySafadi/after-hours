@@ -35,6 +35,11 @@ describe('analyze', () => {
       firstDate: '2024-01-05',
       lastDate: '2024-03-31',
       week: { cells: expect.any(Array), max: 2 },
+      timeline: [
+        { month: '2024-01', count: 1, state: 'partial' },
+        { month: '2024-02', count: 0, state: 'full' },
+        { month: '2024-03', count: 4, state: 'full' },
+      ],
       coverage: [
         { report: 'chat_report', label: 'Chat report', state: 'read', firstDate: '2024-01-05', lastDate: '2024-03-31' },
         { report: 'location_report', label: 'Location report', state: 'missing', firstDate: null, lastDate: null },
