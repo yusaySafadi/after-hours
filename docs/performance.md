@@ -14,18 +14,18 @@ The worker analysis was never the problem. The cost was on the main thread: when
 
 ## Screen readers and find in page
 
-Nothing is left out: the list always ends up with every row in the page, in table order, with the sticky header and `aria-sort` unchanged. While rows are still being added the table carries `aria-rowcount` for the full list and each row has `aria-rowindex`, so a screen reader announces the true size from the start. Tab order and find in page see all rows once the list is complete, which takes about a second on 9,000 conversations. Sorting or changing the time zone starts the list again from the top, the same way.
+Nothing is left out: the list always ends up with every row in the page, in table order, with the sticky header and `aria-sort` unchanged. While rows are still being added the table carries `aria-rowcount` for the full list and each row has `aria-rowindex`, so a screen reader announces the true size from the start. Tab order and find in page see all rows once the list is complete, which takes about a second on 9,000 conversations. Sorting or choosing an hour starts the list again from the top, the same way.
 
 ## Measuring
 
-`node scripts/perf-large.mjs [dist] [scale] [runs]` generates a seeded made-up export (`demoExport(seed, scale)`, 150 conversations per scale step), runs it through a built site in Chromium and prints median timings. The Playwright test `e2e/large.spec.ts` opens a 30 times export (4,500 conversations) and fails if any main-thread task goes over 100 ms. The limit is twice the goal because a CI machine is slower than a laptop and only tasks over 50 ms are reported at all. Before the change this scenario was one task of about 150 ms here, and the fixed build reports none.
+`node scripts/perf-large.mjs [dist] [scale] [runs]` generates a seeded made-up export (`demoExport(seed, scale)`, 150 conversations per scale step), runs it through a built site in Chromium and prints median timings. The Playwright test `e2e/large.spec.ts` opens a 30 times export (4,500 conversations) and fails if any main-thread task goes over 100 ms. The limit is twice the goal because a CI machine is slower than a laptop and only tasks over 50 ms are reported at all. Before the change this scenario was one task of about 150 ms here, and the fixed build reports none, including when the time zone changes.
 
 Made-up export, 60 times the demo (9,000 conversations), medians of 5 runs on a laptop:
 
 | | Before | After |
 | --- | --- | --- |
 | Import to the first Explorer view | 789 ms | about 600 to 1,000 ms |
-| Longest main-thread task | 255 ms | 57 to 66 ms |
+| Longest main-thread task | 255 ms | none over 50 ms |
 | Every row in the page | right away, in one task | about 2 s, in chunks |
 
-The 57 to 66 ms task left at this size is changing the time zone, when React drops 9,000 old rows at once. It is outside the import, and at 30 times (4,500 conversations) it is about half that.
+Changing the time zone keeps the rows and updates them in place. Sorting or choosing an hour starts the list again from one chunk.

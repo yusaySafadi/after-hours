@@ -122,7 +122,7 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
   const maxSpan = useMemo(() => rows.reduce((max, r) => Math.max(max, r.spanMs), 1), [rows])
   const maxHour = useMemo(() => rows.reduce((max, r) => Math.max(max, r.inHour ?? 0), 1), [rows])
 
-  const { shown, generation } = useProgressive(sorted, ROW_CHUNK)
+  const { shown, generation } = useProgressive(sorted, ROW_CHUNK, `${sort.key}:${sort.direction}:${filtered ? `${cell.row}-${cell.hour}` : ''}`)
 
   const openClicked = (event: MouseEvent) => {
     const button = (event.target as Element).closest<HTMLElement>('[data-open]')
