@@ -15,7 +15,7 @@ const RULES: Record<string, string> = {
   "default-src 'self'": 'Anything not covered by another rule can only come from this site.',
   "script-src 'self'": 'Scripts can only come from this site. No script from anywhere else, and none written into the page itself.',
   "style-src 'self'": 'Styles can only come from this site.',
-  "connect-src 'self'": 'The page can only make network requests to this site. It cannot send anything to any other site.',
+  "connect-src 'self'": 'The page can only make network requests to this site. Links you choose to click, like the one to the source code, still open other sites.',
   "object-src 'none'": 'No plug-ins or embedded objects.',
   "base-uri 'none'": 'The page cannot change where its own links point.',
   "form-action 'none'": 'No form on the page can send anything anywhere.',

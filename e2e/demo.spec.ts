@@ -99,5 +99,5 @@ test('check page explains each browser, links the source and shows the policy', 
   const rules = policy!.split('; ')
   await expect(page.getByTestId('rule')).toHaveCount(rules.length)
   for (const rule of rules) await expect(page.getByTestId('rule').filter({ hasText: rule })).toHaveCount(1)
-  await expect(page.getByText('It cannot send anything to any other site.')).toBeVisible()
+  await expect(page.getByText('The page can only make network requests to this site.', { exact: false })).toBeVisible()
 })
