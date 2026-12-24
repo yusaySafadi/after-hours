@@ -87,6 +87,7 @@ test('the list and a conversation are separate screens, and the back button and 
   await expect(list).toBeVisible()
   await expect(page.locator(`[data-open="${key}"]`)).toBeFocused()
   await expect(page.getByTestId('total')).toBeVisible()
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrolled)).toBeLessThan(60)
 })
 
 test('going back from a conversation does not leave the Explorer when the back button was used', async ({ page }) => {
@@ -101,7 +102,7 @@ test('going back from a conversation does not leave the Explorer when the back b
   await expect(list).toBeVisible()
 })
 
-plain('the intro is usable by touch: tap, swipe and large buttons', async ({ page }) => {
+plain('the intro buttons are large and a swipe moves between slides', async ({ page }) => {
   await page.goto('')
   await page.getByRole('button', { name: 'Try with made-up data' }).click()
   const title = page.getByRole('heading', { level: 1 })
@@ -114,6 +115,12 @@ plain('the intro is usable by touch: tap, swipe and large buttons', async ({ pag
   await expect(title).toHaveText('How much you wrote')
   await swipe(page, 60, 320)
   await expect(title).toHaveText('What your export covers')
+})
+
+plain('the intro can be walked through by tapping', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const title = page.getByRole('heading', { level: 1 })
   await page.getByRole('button', { name: 'Next' }).tap()
   await expect(title).toHaveText('How much you wrote')
   await page.getByText('How this is counted').first().tap()
