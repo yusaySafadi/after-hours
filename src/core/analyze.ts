@@ -10,13 +10,13 @@ import {
   type ReportName,
 } from './normalise'
 import { conversationRows, type ConversationRow } from './conversations'
-import { weekCounts, type Week } from './heatmap'
-import { localise } from './local'
+import { hourCounts, weekCounts, type Week, type WeekCell } from './heatmap'
+import { localise, type Local } from './local'
 import { timeline, type TimelineMonth } from './timeline'
 import { localTime } from './time'
 
-export { DEFAULT_SORT, sortRows, spanText, type ConversationRow, type SortDirection, type SortKey } from './conversations'
-export { legendSteps, rampStep, WEEKDAYS, type LegendStep, type Week } from './heatmap'
+export { DEFAULT_SORT, rowsInHour, sortRows, spanText, type ConversationRow, type SortDirection, type SortKey } from './conversations'
+export { hourCounts, legendSteps, rampStep, WEEKDAYS, type LegendStep, type Week, type WeekCell } from './heatmap'
 export { ExportProblem, PROBLEM_TEXT, problemText, type Problem, type ReportName } from './normalise'
 export { localTime, nightOf, type LocalTime } from './time'
 
@@ -40,20 +40,24 @@ export type Analysis = {
   week: Week
   timeline: TimelineMonth[]
   conversations: ConversationRow[]
+  // Per-conversation counts for the chosen week cell, by conversation key. Null when no cell is chosen.
+  hourCounts: Record<number, number> | null
+  // The cell the counts were computed for, so a late answer is never shown under another cell's name.
+  hourCell: WeekCell | null
   coverage: CoverageRow[]
   problems: Problem[]
 }
 
 export type ExportFile = { name: string; text(): Promise<string> }
 export type Loaded = { model: ChatModel; others: Coverage[]; problems: Problem[] }
-export type Options = { timeZone?: string }
+export type Options = { timeZone?: string; cell?: WeekCell | null }
 export type Reports = { chat_report?: unknown } & Partial<Record<OtherReportName, unknown>>
 
 const OTHER_REPORTS = REPORTS.filter((r) => r.report !== 'chat_report').map((r) => r.report as OtherReportName)
 
 // Plain data in, plain data out, so it runs the same in tests and in the worker.
 export function analyze(reports: Reports, options: Options = {}): Analysis {
-  return view(load(reports), options.timeZone ?? 'UTC')
+  return view(load(reports), options.timeZone ?? 'UTC', options.cell)
 }
 
 export function load(reports: Reports): Loaded {
@@ -69,8 +73,16 @@ export function load(reports: Reports): Loaded {
   return { model: chat.model, others, problems }
 }
 
-export function view({ model, others, problems }: Loaded, timeZone: string): Analysis {
-  const { conversations, totalMessages, unknownTypeCount, firstAt, lastAt } = localise(model, timeZone)
+// A new cell or the same zone again must not convert every message a second time.
+let lastLocal: { model: ChatModel; timeZone: string; local: Local } | null = null
+
+function localFor(model: ChatModel, timeZone: string): Local {
+  if (lastLocal?.model !== model || lastLocal.timeZone !== timeZone) lastLocal = { model, timeZone, local: localise(model, timeZone) }
+  return lastLocal.local
+}
+
+export function view({ model, others, problems }: Loaded, timeZone: string, cell: WeekCell | null = null): Analysis {
+  const { conversations, totalMessages, unknownTypeCount, firstAt, lastAt } = localFor(model, timeZone)
 
   const day = (at: number | null) => (at === null ? null : localTime(at, timeZone).date)
   const label = (report: ReportName) => REPORTS.find((r) => r.report === report)!.label
@@ -91,6 +103,8 @@ export function view({ model, others, problems }: Loaded, timeZone: string): Ana
     week: weekCounts(conversations),
     timeline: timeline(conversations, others, timeZone),
     conversations: conversationRows(conversations),
+    hourCounts: cell ? hourCounts(conversations, cell) : null,
+    hourCell: cell ? { row: cell.row, hour: cell.hour } : null,
     coverage,
     problems,
   }
@@ -100,7 +114,7 @@ const missingChatReport =
   'There is no chat report in what you chose. After Hours expects a file named chat_report.json, which sits in the chat_report folder of a Grindr export.'
 
 export async function analyzeFiles(files: ExportFile[], options: Options = {}): Promise<Analysis> {
-  return view(await loadFiles(files), options.timeZone ?? 'UTC')
+  return view(await loadFiles(files), options.timeZone ?? 'UTC', options.cell)
 }
 
 export async function loadFiles(files: ExportFile[]): Promise<Loaded> {

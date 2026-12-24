@@ -1,64 +1,117 @@
-import { useState } from 'react'
-import { legendSteps, rampStep, WEEKDAYS, type Week } from './core/analyze'
-import { formatCount, legendRange, weekCellLabel, weekNote, WEEK_INTRO, WEEK_NONE, WEEK_TITLE, WEEK_TO_HEATMAP, WEEK_TO_TABLE } from './core/copy'
+import { useRef, useState, type KeyboardEvent } from 'react'
+import { legendSteps, rampStep, WEEKDAYS, type Week, type WeekCell } from './core/analyze'
+import { formatCount, legendRange, weekCellLabel, weekNote, WEEK_INTRO, WEEK_NONE, WEEK_PICK, WEEK_TITLE, WEEK_TO_HEATMAP, WEEK_TO_TABLE } from './core/copy'
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
 const hourText = (hour: number) => String(hour).padStart(2, '0')
 
-export function Heatmap({ week, timeZone }: { week: Week; timeZone: string }) {
+type Props = { week: Week; timeZone: string; active: WeekCell | null; onPick: (cell: WeekCell) => void }
+
+export function Heatmap({ week, timeZone, active, onPick }: Props) {
   const [asTable, setAsTable] = useState(false)
 
   return (
     <section className="week" aria-labelledby="week-title">
-      <h2 id="week-title">{WEEK_TITLE}</h2>
+      <h2 id="week-title" tabIndex={-1}>{WEEK_TITLE}</h2>
       <p className="note">{WEEK_INTRO}</p>
+      {!asTable && <p className="note">{WEEK_PICK}</p>}
       <p className="note" data-testid="week-note">
         {weekNote(timeZone)}
       </p>
       <button type="button" className="choice quiet" onClick={() => setAsTable(!asTable)}>
         {asTable ? WEEK_TO_HEATMAP : WEEK_TO_TABLE}
       </button>
-      {asTable ? <WeekTable week={week} /> : <WeekGrid week={week} />}
+      {asTable ? <WeekTable week={week} /> : <WeekGrid week={week} active={active} onPick={onPick} />}
     </section>
   )
 }
 
-function WeekGrid({ week }: { week: Week }) {
+const cellId = ({ row, hour }: WeekCell) => `${row}-${hour}`
+
+// One tab stop for the whole grid. Arrow keys move between cells, Home and End go along the row.
+function WeekGrid({ week, active, onPick }: { week: Week; active: WeekCell | null; onPick: (cell: WeekCell) => void }) {
+  const [at, setAt] = useState<WeekCell>(active ?? { row: 0, hour: 0 })
+  const grid = useRef<HTMLDivElement>(null)
+
+  const move = (next: WeekCell) => {
+    setAt(next)
+    grid.current?.querySelector<HTMLElement>(`[data-cell="${cellId(next)}"]`)?.focus()
+  }
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const { row, hour } = at
+    const last = WEEKDAYS.length - 1
+    switch (event.key) {
+      case 'ArrowLeft':
+        move({ row, hour: Math.max(0, hour - 1) })
+        break
+      case 'ArrowRight':
+        move({ row, hour: Math.min(23, hour + 1) })
+        break
+      case 'ArrowUp':
+        move({ row: Math.max(0, row - 1), hour })
+        break
+      case 'ArrowDown':
+        move({ row: Math.min(last, row + 1), hour })
+        break
+      case 'Home':
+        move({ row, hour: 0 })
+        break
+      case 'End':
+        move({ row, hour: 23 })
+        break
+      case 'Enter':
+      case ' ':
+        if (week.cells[row][hour] > 0) onPick(at)
+        break
+      default:
+        return
+    }
+    event.preventDefault()
+  }
+
   return (
     <>
       <div className="scroll" tabIndex={0} role="region" aria-label="Scrollable week view">
-        <div className="grid" role="group" aria-label="Messages by weekday and hour" data-testid="heatmap">
-          <span />
-          {HOURS.map((hour) => (
-            <span key={hour} className="hour" aria-hidden="true">
-              {hour % 3 === 0 ? hourText(hour) : ''}
-            </span>
-          ))}
-          {week.cells.map((row, day) => (
-            <Row key={WEEKDAYS[day]} day={day} row={row} max={week.max} />
+        <div ref={grid} className="grid" role="grid" aria-label="Messages by weekday and hour" data-testid="heatmap" onKeyDown={onKeyDown}>
+          <div role="row" className="grid-row" aria-hidden="true">
+            <span />
+            {HOURS.map((hour) => (
+              <span key={hour} className="hour">
+                {hour % 3 === 0 ? hourText(hour) : ''}
+              </span>
+            ))}
+          </div>
+          {week.cells.map((counts, row) => (
+            <div key={WEEKDAYS[row]} role="row" className="grid-row">
+              <span role="rowheader" className="day">
+                {WEEKDAYS[row].slice(0, 3)}
+              </span>
+              {counts.map((count, hour) => {
+                const here = { row, hour }
+                const chosen = active?.row === row && active.hour === hour
+                return (
+                  <span
+                    key={hour}
+                    role="gridcell"
+                    tabIndex={at.row === row && at.hour === hour ? 0 : -1}
+                    aria-label={weekCellLabel(WEEKDAYS[row], hour, count)}
+                    aria-selected={chosen}
+                    className={`cell step-${rampStep(count, week.max)}${chosen ? ' chosen' : ''}`}
+                    data-testid="cell"
+                    data-cell={cellId(here)}
+                    onFocus={() => setAt(here)}
+                    onClick={() => {
+                      if (count > 0) onPick(here)
+                    }}
+                  />
+                )
+              })}
+            </div>
           ))}
         </div>
       </div>
       <Legend max={week.max} />
-    </>
-  )
-}
-
-function Row({ day, row, max }: { day: number; row: number[]; max: number }) {
-  return (
-    <>
-      <span className="day" aria-hidden="true">
-        {WEEKDAYS[day].slice(0, 3)}
-      </span>
-      {row.map((count, hour) => (
-        <span
-          key={hour}
-          role="img"
-          aria-label={weekCellLabel(WEEKDAYS[day], hour, count)}
-          className={`cell step-${rampStep(count, max)}`}
-          data-testid="cell"
-        />
-      ))}
     </>
   )
 }

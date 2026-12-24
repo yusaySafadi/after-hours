@@ -1,10 +1,10 @@
-import { ExportProblem, load, loadFiles, view, type Analysis, type Loaded } from './core/analyze'
+import { ExportProblem, load, loadFiles, view, type Analysis, type Loaded, type WeekCell } from './core/analyze'
 import { demoExport } from './core/demo'
 
 export type WorkerRequest =
   | { kind: 'demo'; timeZone: string }
   | { kind: 'files'; files: File[]; timeZone: string }
-  | { kind: 'zone'; timeZone: string }
+  | { kind: 'zone' | 'cell'; timeZone: string; cell: WeekCell | null }
 export type WorkerResponse = { kind: 'done'; result: Analysis } | { kind: 'error'; message: string }
 
 let loaded: Loaded | null = null
@@ -16,7 +16,8 @@ onmessage = async (event: MessageEvent<WorkerRequest>) => {
     if (request.kind === 'demo') loaded = load(demoExport())
     else if (request.kind === 'files') loaded = await loadFiles(request.files)
     if (!loaded) throw new Error('nothing loaded')
-    response = { kind: 'done', result: view(loaded, request.timeZone) }
+    const cell = request.kind === 'zone' || request.kind === 'cell' ? request.cell : null
+    response = { kind: 'done', result: view(loaded, request.timeZone, cell) }
   } catch (error) {
     response = {
       kind: 'error',

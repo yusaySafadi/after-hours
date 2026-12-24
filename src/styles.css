@@ -320,6 +320,47 @@ h1 {
   color: var(--dusk);
 }
 
+.grid-row {
+  display: contents;
+}
+
+.grid .cell {
+  cursor: pointer;
+}
+
+.grid .cell.step-0 {
+  cursor: default;
+}
+
+.cell.chosen {
+  box-shadow:
+    0 0 0 2px var(--sky),
+    0 0 0 4px var(--moon);
+}
+
+.grid .cell:focus-visible {
+  outline-offset: 2px;
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--pink);
+  border-radius: 0.5rem;
+}
+
+.filter-name {
+  font-weight: 700;
+}
+
+.filter .choice {
+  margin-top: 0;
+}
+
 .grid .hour {
   text-align: center;
   overflow: visible;

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { Analysis } from './core/analyze'
+import type { Analysis, WeekCell } from './core/analyze'
 import type { WorkerRequest, WorkerResponse } from './worker'
 import { CheckPage, Commit } from './CheckPage'
 import { Landing } from './Landing'
@@ -12,6 +12,8 @@ export function App() {
   const [view, setView] = useState<View>({ name: 'landing' })
   const [onCheck, setOnCheck] = useState(() => location.hash === '#check')
   const [timeZone, setTimeZone] = useState(browserZone)
+  const [cell, setCell] = useState<WeekCell | null>(null)
+  const requested = useRef<WeekCell | null>(null)
   const worker = useRef<Worker | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -35,13 +37,19 @@ export function App() {
 
   function start(request: WorkerRequest, demo: boolean) {
     stopWorker()
+    requested.current = null
+    setCell(null)
     setView({ name: 'loading', demo })
     const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
     worker.current = w
     w.onmessage = (event: MessageEvent<WorkerResponse>) => {
       const response = event.data
-      if (response.kind === 'done') setView({ name: 'result', result: response.result, demo })
-      else {
+      if (response.kind === 'done') {
+        const asked = requested.current
+        const answered = response.result.hourCell
+        if (asked?.row !== answered?.row || asked?.hour !== answered?.hour) return
+        setView({ name: 'result', result: response.result, demo })
+      } else {
         setView({ name: 'error', message: response.message })
         stopWorker()
       }
@@ -60,11 +68,19 @@ export function App() {
 
   function chooseZone(zone: string) {
     setTimeZone(zone)
-    worker.current?.postMessage({ kind: 'zone', timeZone: zone } satisfies WorkerRequest)
+    worker.current?.postMessage({ kind: 'zone', timeZone: zone, cell } satisfies WorkerRequest)
+  }
+
+  function chooseCell(next: WeekCell | null) {
+    requested.current = next
+    setCell(next)
+    worker.current?.postMessage({ kind: 'cell', timeZone, cell: next } satisfies WorkerRequest)
   }
 
   function clearAndClose() {
     stopWorker()
+    requested.current = null
+    setCell(null)
     if (picker.current) picker.current.value = ''
     setTimeZone(browserZone)
     setView({ name: 'landing' })
@@ -108,7 +124,7 @@ export function App() {
         )}
 
         {!onCheck && view.name === 'result' && (
-          <Result heading={heading} result={view.result} demo={view.demo} timeZone={timeZone} onZone={chooseZone} onClear={clearAndClose} />
+          <Result heading={heading} result={view.result} demo={view.demo} timeZone={timeZone} onZone={chooseZone} cell={cell} onCell={chooseCell} onClear={clearAndClose} />
         )}
 
         {!onCheck && view.name === 'error' && (

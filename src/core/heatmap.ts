@@ -39,3 +39,16 @@ export function legendSteps(max: number): LegendStep[] {
   }
   return steps
 }
+
+export type WeekCell = { row: number; hour: number }
+
+// How many messages each conversation has in one cell, by conversation key. Conversations with none are left out.
+export function hourCounts(conversations: LocalMessage[][], { row, hour }: WeekCell): Record<number, number> {
+  const counts: Record<number, number> = {}
+  conversations.forEach((messages, key) => {
+    let count = 0
+    for (const message of messages) if ((message.weekday + 6) % 7 === row && message.hour === hour) count++
+    if (count > 0) counts[key] = count
+  })
+  return counts
+}
