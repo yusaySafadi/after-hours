@@ -70,10 +70,48 @@ test('counts a hand-made export into the right weekday and hour cells', async ({
   await chooseFolder(page, writeExport({ chat_report: JSON.stringify(chat) }))
   await page.getByLabel('Time zone for dates and times').selectOption('UTC')
   const grid = page.getByTestId('heatmap')
-  await expect(grid.getByRole('img', { name: 'Monday 09:00, 2 messages' })).toHaveCount(1)
-  await expect(grid.getByRole('img', { name: 'Monday 23:00, 1 message' })).toHaveCount(1)
-  await expect(grid.getByRole('img', { name: 'Sunday 01:00, 1 message' })).toHaveCount(1)
-  await expect(grid.getByRole('img', { name: 'Tuesday 00:00, 0 messages' })).toHaveCount(1)
+  await expect(grid.getByRole('gridcell', { name: 'Monday 09:00, 2 messages' })).toHaveCount(1)
+  await expect(grid.getByRole('gridcell', { name: 'Monday 23:00, 1 message' })).toHaveCount(1)
+  await expect(grid.getByRole('gridcell', { name: 'Sunday 01:00, 1 message' })).toHaveCount(1)
+  await expect(grid.getByRole('gridcell', { name: 'Tuesday 00:00, 0 messages' })).toHaveCount(1)
+})
+
+test('filters the list to a hand-made hour with the right counts, and recounts in another zone', async ({ page }) => {
+  const msg = (time: string) => ({ time, type: 'Text', body: { text: 'a' } })
+  const chat = {
+    conversations: [
+      { messages: [msg('2024-01-01T09:00:00.000Z'), msg('2024-01-01T09:30:00.000Z'), msg('2024-01-01T23:30:00.000Z')] },
+      { messages: [msg('2024-01-01T09:45:00.000Z'), msg('2024-03-31T01:30:00.000Z')] },
+      { messages: [msg('2024-03-31T01:30:00.000Z')] },
+    ],
+  }
+  await page.goto('')
+  await chooseFolder(page, writeExport({ chat_report: JSON.stringify(chat) }))
+  const picker = page.getByLabel('Time zone for dates and times')
+  await picker.selectOption('UTC')
+  const list = page.getByRole('region', { name: 'Your conversations' })
+  const sizes = () => list.locator('tbody tr td:nth-child(2) .bar-value').allInnerTexts()
+  const inHour = () => list.locator('tbody tr td:nth-child(4) .bar-value').allInnerTexts()
+
+  await page.getByRole('gridcell', { name: 'Monday 09:00, 3 messages' }).click()
+  await expect(page.getByTestId('hour-filter')).toContainText('Monday 09:00')
+  await expect(list.locator('tbody tr')).toHaveCount(2)
+  expect(await sizes()).toEqual(['2', '3'])
+  expect(await inHour()).toEqual(['1', '2'])
+
+  await picker.selectOption('Europe/Berlin')
+  await expect(page.getByTestId('hour-filter')).toContainText('Monday 09:00')
+  await expect(page.getByTestId('hour-filter').getByRole('status')).toHaveText('No conversation has messages in Monday 09:00.')
+  await expect(list.locator('p.note')).toHaveText('No conversation has messages in Monday 09:00.')
+  await expect(list.locator('tbody tr')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Show all conversations' }).click()
+  await expect(page.getByTestId('hour-filter')).toHaveCount(0)
+  await expect(list.locator('tbody tr')).toHaveCount(3)
+
+  await page.getByRole('gridcell', { name: 'Sunday 03:00, 2 messages' }).click()
+  await expect(list.locator('tbody tr')).toHaveCount(2)
+  expect(await inHour()).toEqual(['1', '1'])
 })
 
 test('says there are no conversations when every conversation is empty', async ({ page }) => {

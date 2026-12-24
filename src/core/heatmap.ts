@@ -1,5 +1,4 @@
-import type { ChatModel } from './normalise'
-import { localTime } from './time'
+import type { LocalMessage } from './local'
 
 export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const
 
@@ -11,12 +10,11 @@ export type Week = {
   max: number
 }
 
-export function weekCounts(model: ChatModel, timeZone: string): Week {
+export function weekCounts(conversations: LocalMessage[][]): Week {
   const cells = WEEKDAYS.map(() => new Array<number>(24).fill(0))
   let max = 0
-  for (const conversation of model.conversations) {
-    for (const { at } of conversation.messages) {
-      const { weekday, hour } = localTime(at, timeZone)
+  for (const messages of conversations) {
+    for (const { weekday, hour } of messages) {
       const count = ++cells[(weekday + 6) % 7][hour]
       if (count > max) max = count
     }
@@ -40,4 +38,17 @@ export function legendSteps(max: number): LegendStep[] {
     if (from <= to) steps.push({ step, from, to })
   }
   return steps
+}
+
+export type WeekCell = { row: number; hour: number }
+
+// How many messages each conversation has in one cell, by conversation key. Conversations with none are left out.
+export function hourCounts(conversations: LocalMessage[][], { row, hour }: WeekCell): Record<number, number> {
+  const counts: Record<number, number> = {}
+  conversations.forEach((messages, key) => {
+    let count = 0
+    for (const message of messages) if ((message.weekday + 6) % 7 === row && message.hour === hour) count++
+    if (count > 0) counts[key] = count
+  })
+  return counts
 }

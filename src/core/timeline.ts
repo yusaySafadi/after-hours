@@ -1,4 +1,5 @@
-import type { ChatModel, Coverage } from './normalise'
+import type { LocalMessage } from './local'
+import type { Coverage } from './normalise'
 import { localTime } from './time'
 
 export type TimelineState = 'full' | 'partial' | 'outside'
@@ -22,15 +23,14 @@ function lastDayOf(month: string) {
 
 // Calendar months in the viewing time zone. The chat report's coverage decides which months hold data;
 // the drawn span also reaches across the other reports, so months only they cover show as outside.
-export function timeline(model: ChatModel, others: Coverage[], timeZone: string): TimelineMonth[] {
+export function timeline(conversations: LocalMessage[][], others: Coverage[], timeZone: string): TimelineMonth[] {
   const counts = new Map<string, number>()
   let first: string | null = null
   let last: string | null = null
   let latestAt = -Infinity
-  for (const { messages } of model.conversations) {
-    for (const { at } of messages) {
+  for (const messages of conversations) {
+    for (const { at, date } of messages) {
       if (at > latestAt) latestAt = at
-      const date = localTime(at, timeZone).date
       counts.set(monthOf(date), (counts.get(monthOf(date)) ?? 0) + 1)
       if (first === null || date < first) first = date
       if (last === null || date > last) last = date

@@ -29,6 +29,8 @@ export const WEEK_TITLE = 'Your week'
 
 export const WEEK_INTRO = 'How many messages you sent in each hour of the week.'
 
+export const WEEK_PICK = 'Choose an hour to see which conversations have messages in it. Use the arrow keys to move and Enter to choose.'
+
 export function weekNote(timeZone: string) {
   return `Hours are in ${timeZone.replaceAll('_', ' ')}. Each row is one calendar day, midnight to midnight.`
 }
@@ -42,6 +44,8 @@ export const WEEK_NONE = 'No messages'
 export function weekCellLabel(weekday: string, hour: number, count: number) {
   return `${weekday} ${String(hour).padStart(2, '0')}:00, ${count === 1 ? '1 message' : `${formatCount(count)} messages`}`
 }
+
+export const weekCellName = (weekday: string, hour: number) => `${weekday} ${String(hour).padStart(2, '0')}:00`
 
 export function legendRange(from: number, to: number) {
   return from === to ? formatCount(from) : `${formatCount(from)} to ${formatCount(to)}`
@@ -62,12 +66,22 @@ export const TIMELINE_STATE_TEXT = {
 } as const
 
 export function timelineCountText(count: number) {
-  return `${count.toLocaleString('en-GB')} ${count === 1 ? 'message' : 'messages'}`
+  return `${formatCount(count)} ${count === 1 ? 'message' : 'messages'}`
 }
 
 export const CONVERSATIONS_TITLE = 'Your conversations'
 export const SIZE_CAPTION = 'Messages you sent'
 export const SPAN_CAPTION = 'From first to last message'
 export const START_CAPTION = 'First message'
+export const HOUR_TITLE = 'In that hour'
+export const HOUR_CAPTION = 'Messages you sent in that hour'
+export const SHOW_ALL = 'Show all conversations'
+
+export function hourFilterText(name: string, count: number) {
+  return `${formatCount(count)} ${count === 1 ? 'conversation has' : 'conversations have'} messages in ${name}.`
+}
+
+export const hourNone = (name: string) => `No conversation has messages in ${name}.`
+
 export const DETAIL_PLACEHOLDER = 'Opening a conversation is not available yet.'
 export const NO_CONVERSATIONS = 'There are no conversations in this export.'

@@ -1,4 +1,4 @@
-import { ExportProblem, load, loadFiles, STEP, view, type Analysis, type Loaded } from './core/analyze'
+import { ExportProblem, load, loadFiles, STEP, view, type Analysis, type Loaded, type WeekCell } from './core/analyze'
 import { demoExport } from './core/demo'
 import { WrongPassword, zipFiles } from './core/zip'
 
@@ -6,7 +6,7 @@ export type WorkerRequest =
   | { kind: 'demo'; timeZone: string }
   | { kind: 'files'; files: File[]; timeZone: string }
   | { kind: 'zip'; file: File; password: string; timeZone: string }
-  | { kind: 'zone'; timeZone: string }
+  | { kind: 'zone' | 'cell'; timeZone: string; cell: WeekCell | null }
 export type WorkerResponse =
   | { kind: 'step'; step: string }
   | { kind: 'done'; result: Analysis }
@@ -25,7 +25,8 @@ onmessage = async (event: MessageEvent<WorkerRequest>) => {
     else if (request.kind === 'zip') loaded = await loadFiles(await zipFiles(request.file, request.password, step), step)
     if (!loaded) throw new Error('nothing loaded')
     if (request.kind === 'zip') step(STEP.counting)
-    response = { kind: 'done', result: view(loaded, request.timeZone) }
+    const cell = request.kind === 'zone' || request.kind === 'cell' ? request.cell : null
+    response = { kind: 'done', result: view(loaded, request.timeZone, cell) }
   } catch (error) {
     response = {
       kind: 'error',

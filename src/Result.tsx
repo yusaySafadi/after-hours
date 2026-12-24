@@ -1,6 +1,7 @@
-import type { Ref } from 'react'
-import { problemText, type Analysis } from './core/analyze'
+import { useRef, type Ref } from 'react'
+import { problemText, type Analysis, type WeekCell } from './core/analyze'
 import { ConversationList } from './ConversationList'
+import { formatCount } from './core/copy'
 import { Coverage } from './Coverage'
 import { dayText } from './dates'
 import { Heatmap } from './Heatmap'
@@ -13,23 +14,39 @@ type Props = {
   demo: boolean
   timeZone: string
   onZone: (timeZone: string) => void
+  cell: WeekCell | null
+  onCell: (cell: WeekCell | null) => void
   onClear: () => void
 }
 
-export function Result({ heading, result, demo, timeZone, onZone, onClear }: Props) {
+export function Result({ heading, result, demo, timeZone, onZone, cell, onCell, onClear }: Props) {
+  const listTitle = useRef<HTMLHeadingElement>(null)
+
+  const pick = (next: WeekCell) => {
+    onCell(next)
+    listTitle.current?.focus()
+  }
+
+  const showAll = () => {
+    const back = cell && document.querySelector<HTMLElement>(`[data-cell="${cell.row}-${cell.hour}"]`)
+    onCell(null)
+    if (back) back.focus()
+    else document.getElementById('week-title')?.focus()
+  }
+
   return (
     <section aria-labelledby="title">
       <h1 id="title" ref={heading} tabIndex={-1} className="sr-only">
         {demo ? 'Your made-up export' : 'Your export'}
       </h1>
-      <p className="number" data-testid="total">{result.totalMessages.toLocaleString('en-GB')}</p>
+      <p className="number" data-testid="total">{formatCount(result.totalMessages)}</p>
       <p className="lede">messages sent{rangeText(result)}</p>
       <p className="note">
-        Counted from the chat report, in {result.conversationCount.toLocaleString('en-GB')} conversations. A duplicate record counts once.
+        Counted from the chat report, in {formatCount(result.conversationCount)} conversations. A duplicate record counts once.
       </p>
       {result.unknownTypeCount > 0 && (
         <p className="note">
-          {result.unknownTypeCount.toLocaleString('en-GB')} of them have no message type in the export. They are counted as unknown type.
+          {formatCount(result.unknownTypeCount)} of them have no message type in the export. They are counted as unknown type.
         </p>
       )}
       {result.problems.length > 0 && (
@@ -43,9 +60,9 @@ export function Result({ heading, result, demo, timeZone, onZone, onClear }: Pro
         </div>
       )}
       <TimeZonePicker timeZone={timeZone} onChange={onZone} />
-      <Heatmap week={result.week} timeZone={result.timeZone} />
+      <Heatmap week={result.week} timeZone={result.timeZone} active={cell} onPick={pick} />
       <Timeline months={result.timeline} />
-      <ConversationList rows={result.conversations} />
+      <ConversationList rows={result.conversations} cell={cell ? result.hourCell : null} counts={cell ? result.hourCounts : null} title={listTitle} onShowAll={showAll} />
       <Coverage result={result} />
       <button type="button" className="choice quiet" onClick={onClear}>
         Clear and close
