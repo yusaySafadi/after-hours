@@ -316,6 +316,38 @@ test('hovering previews a week and leaving returns to the pinned one; a click pi
   await expect(readout(page)).toContainText(`Week of ${dayText(weeks[clicked].start)}`)
 })
 
+test('a previewed week does not stay in the readout once focus leaves the slider', async ({ page }) => {
+  // Tall enough that moving focus never scrolls, so the pointer really stays over the previewed week.
+  await page.setViewportSize({ width: 1440, height: 1400 })
+  await page.goto('')
+  const box = (await visibleBox(page))!
+  await page.mouse.move(box.x + box.width * 0.1, box.y + box.height / 2)
+  await expect(readout(page)).toContainText(`Week of ${dayText(weeks[Math.floor(0.1 * weeks.length)].start)}`)
+  await slider(page).focus()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Explore this week' })).toBeFocused()
+  await expect(readout(page)).toContainText('was the busiest complete week')
+})
+
+test('Explore this week is off for a week the export does not reach, and works for the others', async ({ page }) => {
+  await page.goto('')
+  const explore = page.getByRole('button', { name: 'Explore this week' })
+  await expect(explore).not.toHaveAttribute('aria-disabled', 'true')
+
+  await yearButton(page, years[0]).click()
+  await slider(page).focus()
+  await page.keyboard.press('Home')
+  await expect(readout(page)).toContainText('not in your export')
+  await expect(explore).toHaveAttribute('aria-disabled', 'true')
+  await explore.click({ force: true })
+  await expect(readout(page)).toBeVisible()
+  await expect(page.locator('.timeline-bars')).toHaveCount(0)
+
+  await slider(page).focus()
+  await page.keyboard.press('Escape')
+  await expect(explore).not.toHaveAttribute('aria-disabled', 'true')
+})
+
 test('dragging across the skyline scrubs through the weeks', async ({ page }) => {
   await page.goto('')
   const box = (await visibleBox(page))!
