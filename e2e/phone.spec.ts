@@ -184,3 +184,89 @@ plain('on a touch screen Back is not filled by a leftover hover', async ({ page 
   const back = page.getByRole('button', { name: 'Back' })
   await expect(back).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
 })
+
+test('forward in the browser reopens the conversation that back closed', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const list = page.getByRole('region', { name: 'Scrollable conversation list' })
+  await list.locator('[data-open]').nth(1).tap()
+  const heading = page.getByTestId('conversation-detail').getByRole('heading', { level: 3 })
+  const title = await heading.innerText()
+  await page.goBack()
+  await expect(list).toBeVisible()
+  await page.goForward()
+  await expect(list).toBeHidden()
+  await expect(heading).toHaveText(title)
+})
+
+test('a conversation opened on a wide screen still has a back step once the screen turns narrow', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 800 })
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const list = page.getByRole('region', { name: 'Scrollable conversation list' })
+  await list.locator('[data-open]').first().click()
+  await expect(page.getByTestId('conversation-detail').getByRole('heading', { level: 3 })).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 800 })
+  await expect(list).toBeHidden()
+  await page.goBack()
+  await expect(list).toBeVisible()
+  await expect(page.getByTestId('total')).toBeVisible()
+})
+
+test('every block count has readable contrast', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await expect(page.getByTestId('week-blocks')).toBeVisible()
+  const ratios = await page.getByTestId('week-blocks').locator('tbody td').evaluateAll((cells) => {
+    const parse = (value: string) => (value.match(/[\d.]+/g) ?? []).slice(0, 3).map((n) => (value.startsWith('color(') ? Number(n) * 255 : Number(n)))
+    const light = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    return cells
+      .filter((cell) => cell.textContent)
+      .map((cell) => {
+        const style = getComputedStyle(cell)
+        const [a, b] = [light(parse(style.color)), light(parse(style.backgroundColor))].sort((x, y) => y - x)
+        return (a + 0.05) / (b + 0.05)
+      })
+  })
+  expect(ratios.length).toBeGreaterThan(0)
+  expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5)
+})
+
+test('a stale history entry from before a reload does not make Back leave the Explorer', async ({ page }) => {
+  await page.goto('')
+  await page.evaluate(() => history.replaceState({ conversation: 3 }, ''))
+  await page.reload()
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const list = page.getByRole('region', { name: 'Scrollable conversation list' })
+  await list.locator('[data-open]').first().tap()
+  await page.getByRole('button', { name: 'Back to your conversations' }).tap()
+  await expect(list).toBeVisible()
+  await expect(page.getByTestId('total')).toBeVisible()
+})
+
+test('visiting another page and coming back keeps an open conversation on a wide screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('region', { name: 'Scrollable conversation list' }).locator('[data-open]').first().click()
+  const heading = page.getByTestId('conversation-detail').getByRole('heading', { level: 3 })
+  await expect(heading).toBeVisible()
+  await page.getByRole('link', { name: 'Check it yourself' }).click()
+  await page.goBack()
+  await expect(heading).toBeVisible()
+})
+
+test('an hour picked on a wide screen does not keep filtering once the blocks show', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const busy = page.locator('[data-cell^="0-"]:not(.step-0)').first()
+  await busy.click()
+  await expect(page.getByTestId('hour-filter')).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 800 })
+  await expect(page.getByTestId('week-blocks')).toBeVisible()
+  await expect(page.getByTestId('hour-filter')).toHaveCount(0)
+})

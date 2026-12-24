@@ -34,7 +34,6 @@ export const TOTAL_METHOD = [
   'The two dates are the days of your first and last message.',
 ]
 
-// blockMax is given on a phone, where each cell is a block of hours.
 export function weekMethod(max: number, blockMax?: number) {
   const blocks = blockMax !== undefined
   const busiest = blocks ? blockMax : max

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { query } from './usePhone'
+import { usePhone } from './usePhone'
 import { STEP, type Analysis, type WeekCell } from './core/analyze'
 import type { ConversationDetail } from './core/detail'
 import type { RevealedText } from './core/reveal'
@@ -27,6 +27,8 @@ export function App() {
   const [showText, setShowText] = useState(false)
   const showTextRef = useRef(false)
   const worker = useRef<Worker | null>(null)
+  const pushed = useRef(false)
+  const openRef = useRef<(key: number) => void>(() => {})
   const heading = useRef<HTMLHeadingElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const zipPicker = useRef<HTMLInputElement>(null)
@@ -52,8 +54,19 @@ export function App() {
   useEffect(() => {
     const sync = () => setOnCheck(location.hash === '#check')
     const back = () => {
-      if (!history.state?.conversation) closeConversation()
+      const key = history.state?.conversation
+      if (typeof key === 'number') {
+        pushed.current = true
+        if (openedRef.current !== key) openRef.current(key)
+      } else if (pushed.current) {
+        pushed.current = false
+        closeConversation()
+      }
     }
+    // A reload keeps the history state of the entry it was on, which no longer matches anything on screen.
+    history.replaceState(null, '')
+    // The conversation entry is pushed after the page has scrolled to the top, so the browser would restore that top position on Back.
+    history.scrollRestoration = 'manual'
     addEventListener('hashchange', sync)
     addEventListener('popstate', back)
     return () => {
@@ -61,6 +74,14 @@ export function App() {
       removeEventListener('popstate', back)
     }
   }, [])
+  // On a phone a conversation is its own screen, so the browser's back button has to leave it. This also covers a screen that turns narrow while a conversation is open.
+  const phone = usePhone()
+  useEffect(() => {
+    if (phone && opened !== null && !pushed.current) {
+      pushed.current = true
+      history.pushState({ conversation: opened }, '')
+    }
+  }, [phone, opened])
   const firstRender = useRef(true)
   useLayoutEffect(() => {
     if (firstRender.current) firstRender.current = false
@@ -182,6 +203,10 @@ export function App() {
   }
 
   function closeConversation() {
+    if (pushed.current) {
+      pushed.current = false
+      history.replaceState(null, '')
+    }
     openedRef.current = null
     setOpened(null)
     setDetail(null)
@@ -195,9 +220,7 @@ export function App() {
     if (on && openedRef.current !== null) worker.current?.postMessage({ kind: 'reveal', key: openedRef.current } satisfies WorkerRequest)
   }
 
-  // On a phone a conversation is its own screen, so the browser's back button has to leave it.
   function openConversation(key: number) {
-    if (matchMedia(query).matches && !history.state?.conversation) history.pushState({ conversation: true }, '')
     openedRef.current = key
     setOpened(key)
     setDetail(null)
@@ -205,8 +228,10 @@ export function App() {
     worker.current?.postMessage({ kind: 'open', key, timeZone } satisfies WorkerRequest)
   }
 
+  openRef.current = openConversation
+
   function leaveConversation() {
-    if (history.state?.conversation) history.back()
+    if (pushed.current) history.back()
     else closeConversation()
   }
 

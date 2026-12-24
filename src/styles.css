@@ -677,7 +677,6 @@ select,
 }
 
 .blocks tbody th {
-  width: var(--s5);
   padding: 0;
   color: var(--dusk);
   font-size: var(--t-xs);
@@ -692,9 +691,16 @@ select,
 }
 
 .blocks thead td {
+  width: var(--s5);
   padding: 0;
 }
 
+.blocks td.step-3,
+.blocks ~ .legend .step-3 {
+  background: color-mix(in srgb, var(--pink) 65%, var(--sky));
+}
+
+.blocks td.step-3,
 .blocks td.step-4,
 .blocks td.step-5 {
   color: var(--pink-ink);

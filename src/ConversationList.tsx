@@ -119,9 +119,9 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
     if (closing.current === null) return
     const row = document.querySelector<HTMLElement>(`[data-open="${closing.current}"]`)
     closing.current = null
-    if (row) row.focus()
+    if (row) row.focus({ preventScroll: phone })
     else title.current?.focus()
-  }, [opened, title])
+  }, [opened, title, phone])
 
   const close = () => {
     moveFocus.current = false
