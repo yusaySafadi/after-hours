@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { blockCounts, blockName, BLOCKS, legendSteps, rampStep, WEEKDAYS, type Week, type WeekCell } from './core/analyze'
+import { blockCounts, blockName, BLOCKS, type Blocks, legendSteps, rampStep, WEEKDAYS, type Week, type WeekCell } from './core/analyze'
 import { busiestCells, weekInsight } from './core/insights'
 import { INSIGHT_METHOD, weekMethod } from './core/methods'
 import { usePhone } from './usePhone'
@@ -179,7 +179,7 @@ function WeekGrid({ week, active, peaks, onPick }: { week: Week; active: WeekCel
 }
 
 // Phones get no hour filter: a block is not one hour, and the list filter is for a single hour.
-function WeekBlocks({ blocks }: { blocks: Week }) {
+function WeekBlocks({ blocks }: { blocks: Blocks }) {
   return (
     <div className="heat">
       <table className="blocks" data-testid="week-blocks">

@@ -58,7 +58,9 @@ const clock = (hour: number, minute: string) => `${String(hour).padStart(2, '0')
 
 export const blockName = (block: number) => `${clock(block * BLOCK_HOURS, '00')} to ${clock((block + 1) * BLOCK_HOURS - 1, '59')}`
 
-export function blockCounts({ cells }: Week): Week {
+export type Blocks = Pick<Week, 'cells' | 'max'>
+
+export function blockCounts({ cells }: Pick<Week, 'cells'>): Blocks {
   const blocks = cells.map((hours) => Array.from({ length: BLOCKS }, (_, block) => hours.slice(block * BLOCK_HOURS, (block + 1) * BLOCK_HOURS).reduce((sum, count) => sum + count, 0)))
   return { cells: blocks, max: Math.max(0, ...blocks.flat()) }
 }
