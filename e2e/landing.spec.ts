@@ -91,9 +91,13 @@ test('buildings, lit windows and the chosen week each stand out by at least 3 to
     const marker = style('.skyline .cursor')
     const opacity = Number(marker.fillOpacity)
     const markerColour = parse(marker.fill).map((channel, i) => channel * opacity + panel[i] * (1 - opacity))
-    return { building: ratio(building, panel), windows: ratio(windows, building), marker: ratio(markerColour, panel) }
+    const partial = style('.skyline .building.partial rect')
+    const partialOutline = ratio(parse(partial.stroke), panel)
+    return { building: ratio(building, panel), windows: ratio(windows, building), marker: ratio(markerColour, panel), partial: partialOutline, partialFill: partial.fill }
   })
   expect(ratios.building).toBeGreaterThanOrEqual(3)
+  expect(ratios.partial).toBeGreaterThanOrEqual(3)
+  expect(ratios.partialFill).toBe('none')
   expect(ratios.windows).toBeGreaterThanOrEqual(3)
   expect(ratios.marker).toBeGreaterThanOrEqual(3)
 })

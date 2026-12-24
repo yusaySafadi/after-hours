@@ -1112,7 +1112,10 @@ select,
 }
 
 .skyline .building.partial rect {
-  fill-opacity: 0.5;
+  fill: none;
+  stroke: var(--bar);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
 }
 
 .skyline .cursor {
