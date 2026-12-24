@@ -5,8 +5,8 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: gh-pages
-  cancel-in-progress: false
+  group: pages-main
+  cancel-in-progress: true
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -24,3 +24,5 @@ jobs:
           branch: gh-pages
           folder: dist
           clean-exclude: pr-preview/
+          force: false
+          attempt-limit: 5
