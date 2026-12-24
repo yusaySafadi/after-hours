@@ -101,7 +101,8 @@ test('filters the list to a hand-made hour with the right counts, and recounts i
 
   await picker.selectOption('Europe/Berlin')
   await expect(page.getByTestId('hour-filter')).toContainText('Monday 09:00')
-  await expect(list.getByText('No conversation has messages in Monday 09:00.')).toBeVisible()
+  await expect(page.getByTestId('hour-filter').getByRole('status')).toHaveText('No conversation has messages in Monday 09:00.')
+  await expect(list.locator('p.note')).toHaveText('No conversation has messages in Monday 09:00.')
   await expect(list.locator('tbody tr')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Show all conversations' }).click()

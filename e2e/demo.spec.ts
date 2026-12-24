@@ -542,6 +542,72 @@ test.describe('busy hour filter', () => {
     expect(await hourSum(list)).toBe(week.cells[cell.row][cell.hour])
   })
 
+  test('choosing a second hour before the first answer never shows one hour under the other name', async ({ page }) => {
+    const list = await open(page)
+    const { week } = analyze(demoExport(), { timeZone: 'UTC' })
+    const cells = week.cells
+      .flatMap((counts, row) => counts.map((count, hour) => ({ row, hour, count })))
+      .filter((c) => c.count > 0)
+      .sort((a, b) => b.count - a.count)
+    const [first, second] = cells
+    const countByName = Object.fromEntries(cells.map((c) => [nameOf(c), c.count]))
+
+    const samples = await page.evaluate(
+      async ([a, b]) => {
+        const seen: { name: string; sum: number }[] = []
+        const take = () => {
+          const name = document.querySelector('[data-testid="hour-filter"] .filter-name')?.textContent
+          if (!name) return
+          const sum = [...document.querySelectorAll('.conversation-table tbody tr td:nth-child(4) .bar-value')].reduce((s, el) => s + Number(el.textContent!.replaceAll(',', '')), 0)
+          seen.push({ name, sum })
+        }
+        const observer = new MutationObserver(take)
+        observer.observe(document.body, { subtree: true, childList: true, characterData: true })
+        document.querySelector<HTMLElement>(`[data-cell="${a}"]`)!.click()
+        document.querySelector<HTMLElement>(`[data-cell="${b}"]`)!.click()
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+        observer.disconnect()
+        return seen
+      },
+      [`${first.row}-${first.hour}`, `${second.row}-${second.hour}`],
+    )
+
+    expect(samples.length).toBeGreaterThan(0)
+    for (const { name, sum } of samples) expect(sum).toBe(countByName[name])
+    await expect(page.getByTestId('hour-filter')).toContainText(nameOf(second))
+    expect(await hourSum(list)).toBe(second.count)
+  })
+
+  test('removing the filter shows every conversation at once', async ({ page }) => {
+    const list = await open(page)
+    await cellOf(page, busiest('UTC')).click()
+    await expect(list.getByRole('columnheader', { name: /In that hour/ })).toBeVisible()
+
+    const shown = await page.evaluate(async () => {
+      document.querySelector<HTMLElement>('[data-testid="hour-filter"] button')!.click()
+      await Promise.resolve()
+      return {
+        rows: document.querySelectorAll('.conversation-table tbody tr').length,
+        chips: document.querySelectorAll('[data-testid="hour-filter"]').length,
+      }
+    })
+    expect(shown).toEqual({ rows: 150, chips: 0 })
+  })
+
+  test('the status line says so when the hour has no conversations in the new time zone', async ({ page }) => {
+    await open(page)
+    const cell = { row: 0, hour: 5 }
+    const zone = 'Pacific/Kiritimati'
+    expect(analyze(demoExport(), { timeZone: 'UTC' }).week.cells[cell.row][cell.hour]).toBeGreaterThan(0)
+    expect(analyze(demoExport(), { timeZone: zone }).week.cells[cell.row][cell.hour]).toBe(0)
+    await cellOf(page, cell).click()
+    const status = page.getByTestId('hour-filter').getByRole('status')
+    await expect(status).toContainText('have messages in')
+
+    await page.getByLabel('Time zone for dates and times').selectOption(zone)
+    await expect(status).toHaveText(`No conversation has messages in ${nameOf(cell)}.`)
+  })
+
   test('the filter chip and the chosen cell do not rely on colour alone', async ({ page }) => {
     await open(page)
     const cell = busiest('UTC')

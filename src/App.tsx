@@ -13,6 +13,7 @@ export function App() {
   const [onCheck, setOnCheck] = useState(() => location.hash === '#check')
   const [timeZone, setTimeZone] = useState(browserZone)
   const [cell, setCell] = useState<WeekCell | null>(null)
+  const requested = useRef<WeekCell | null>(null)
   const worker = useRef<Worker | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -36,14 +37,19 @@ export function App() {
 
   function start(request: WorkerRequest, demo: boolean) {
     stopWorker()
+    requested.current = null
     setCell(null)
     setView({ name: 'loading', demo })
     const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
     worker.current = w
     w.onmessage = (event: MessageEvent<WorkerResponse>) => {
       const response = event.data
-      if (response.kind === 'done') setView({ name: 'result', result: response.result, demo })
-      else {
+      if (response.kind === 'done') {
+        const asked = requested.current
+        const answered = response.result.hourCell
+        if (asked?.row !== answered?.row || asked?.hour !== answered?.hour) return
+        setView({ name: 'result', result: response.result, demo })
+      } else {
         setView({ name: 'error', message: response.message })
         stopWorker()
       }
@@ -66,12 +72,14 @@ export function App() {
   }
 
   function chooseCell(next: WeekCell | null) {
+    requested.current = next
     setCell(next)
     worker.current?.postMessage({ kind: 'cell', timeZone, cell: next } satisfies WorkerRequest)
   }
 
   function clearAndClose() {
     stopWorker()
+    requested.current = null
     setCell(null)
     if (picker.current) picker.current.value = ''
     setTimeZone(browserZone)

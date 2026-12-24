@@ -54,6 +54,12 @@ describe('the chosen cell in the analysis', () => {
 
   it('has no counts without a cell', () => {
     expect(analyze({ chat_report }, { timeZone: 'UTC' }).hourCounts).toBeNull()
+    expect(analyze({ chat_report }, { timeZone: 'UTC' }).hourCell).toBeNull()
+  })
+
+  it('says which cell the counts are for', () => {
+    const cell = { row: 0, hour: 9, count: 99 }
+    expect(analyze({ chat_report }, { timeZone: 'UTC', cell }).hourCell).toEqual({ row: 0, hour: 9 })
   })
 
   it('counts the same cell again in a new zone', () => {

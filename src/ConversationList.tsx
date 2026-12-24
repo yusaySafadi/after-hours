@@ -67,7 +67,7 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll }: 
         <div className="filter" data-testid="hour-filter">
           <span className="filter-name">{name}</span>
           <span role="status" className="note">
-            {counts && rows.length > 0 ? hourFilterText(name, rows.length) : ''}
+            {counts && (rows.length > 0 ? hourFilterText(name, rows.length) : hourNone(name))}
           </span>
           <button type="button" className="choice quiet" onClick={onShowAll}>
             {SHOW_ALL}

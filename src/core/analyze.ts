@@ -42,6 +42,8 @@ export type Analysis = {
   conversations: ConversationRow[]
   // Per-conversation counts for the chosen week cell, by conversation key. Null when no cell is chosen.
   hourCounts: Record<number, number> | null
+  // The cell the counts were computed for, so a late answer is never shown under another cell's name.
+  hourCell: WeekCell | null
   coverage: CoverageRow[]
   problems: Problem[]
 }
@@ -102,6 +104,7 @@ export function view({ model, others, problems }: Loaded, timeZone: string, cell
     timeline: timeline(conversations, others, timeZone),
     conversations: conversationRows(conversations),
     hourCounts: cell ? hourCounts(conversations, cell) : null,
+    hourCell: cell ? { row: cell.row, hour: cell.hour } : null,
     coverage,
     problems,
   }
