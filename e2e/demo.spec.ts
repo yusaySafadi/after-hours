@@ -30,6 +30,7 @@ test('footer links the build commit to the source', async ({ page }) => {
   await expect(link).toHaveAttribute('href', /^https:\/\/github\.com\/yusaySafadi\/after-hours\/commit\/[0-9a-f]{40}$/)
   const sha = (await link.getAttribute('href'))!.split('/').pop()!
   await expect(link).toHaveText(sha.slice(0, 7))
+  await expect(page.getByRole('contentinfo')).toContainText(`Built from commit ${sha.slice(0, 7)}. Check it yourself`)
 })
 
 test('demo works from the keyboard', async ({ page }) => {
@@ -233,8 +234,9 @@ test('changing the viewing time zone changes the heatmap without reading again',
       expected.flatMap((row, day) => row.map((count, hour) => `${days[day]} ${String(hour).padStart(2, '0')}:00, ${count === 1 ? '1 message' : `${count} messages`}`)),
     )
   }
-  const utc = await week.getByTestId('cell').evaluateAll((cells) => cells.map((cell) => cell.getAttribute('aria-label')))
+  const kiritimati = await week.getByTestId('cell').evaluateAll((cells) => cells.map((cell) => cell.getAttribute('aria-label')))
   await picker.selectOption('UTC')
+  await expect(week.getByTestId('week-note')).toContainText('Hours are in UTC.')
   const back = await week.getByTestId('cell').evaluateAll((cells) => cells.map((cell) => cell.getAttribute('aria-label')))
-  expect(back).not.toEqual(utc)
+  expect(back).not.toEqual(kiritimati)
 })

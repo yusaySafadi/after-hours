@@ -134,7 +134,8 @@ export function App() {
           <span>
             Built from commit <Commit testId="commit" />
           </span>
-        )}{' '}
+        )}
+        .{' '}
         <a href="#check">Check it yourself</a>
       </footer>
     </div>
