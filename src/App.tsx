@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { STEP, type Analysis, type WeekCell } from './core/analyze'
+import type { ConversationDetail } from './core/detail'
 import type { WorkerRequest, WorkerResponse } from './worker'
 import { CheckPage, Commit } from './CheckPage'
 import { Landing } from './Landing'
@@ -14,6 +15,9 @@ export function App() {
   const [timeZone, setTimeZone] = useState(browserZone)
   const [cell, setCell] = useState<WeekCell | null>(null)
   const requested = useRef<WeekCell | null>(null)
+  const [opened, setOpened] = useState<number | null>(null)
+  const [detail, setDetail] = useState<ConversationDetail | null>(null)
+  const openedRef = useRef<number | null>(null)
   const worker = useRef<Worker | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -60,6 +64,7 @@ export function App() {
     stopZipBusy()
     requested.current = null
     setCell(null)
+    closeConversation()
     // A zip stays on the landing page until its password is confirmed, so a wrong password does not redraw the page.
     // Steps only show after a short wait, because a wrong password is usually known before anyone could read them.
     let onLanding = request.kind === 'zip'
@@ -89,6 +94,10 @@ export function App() {
           setNotice(null)
           setView({ name: 'loading', demo, step: response.step })
         }
+        return
+      }
+      if (response.kind === 'conversation') {
+        if (response.key === openedRef.current) setDetail(response.detail)
         return
       }
       stopZipBusy()
@@ -144,6 +153,21 @@ export function App() {
   function chooseZone(zone: string) {
     setTimeZone(zone)
     worker.current?.postMessage({ kind: 'zone', timeZone: zone, cell } satisfies WorkerRequest)
+    if (openedRef.current !== null) worker.current?.postMessage({ kind: 'open', key: openedRef.current, timeZone: zone } satisfies WorkerRequest)
+  }
+
+  function closeConversation() {
+    openedRef.current = null
+    setOpened(null)
+    setDetail(null)
+  }
+
+  function openConversation(key: number | null) {
+    if (key === null) return closeConversation()
+    openedRef.current = key
+    setOpened(key)
+    setDetail(null)
+    worker.current?.postMessage({ kind: 'open', key, timeZone } satisfies WorkerRequest)
   }
 
   function chooseCell(next: WeekCell | null) {
@@ -156,6 +180,7 @@ export function App() {
     stopWorker()
     requested.current = null
     setCell(null)
+    closeConversation()
     if (picker.current) picker.current.value = ''
     if (zipPicker.current) zipPicker.current.value = ''
     setZip(null)
@@ -228,7 +253,7 @@ export function App() {
         )}
 
         {!onCheck && view.name === 'result' && (
-          <Result heading={heading} result={view.result} demo={view.demo} timeZone={timeZone} onZone={chooseZone} cell={cell} onCell={chooseCell} onClear={clearAndClose} />
+          <Result heading={heading} result={view.result} demo={view.demo} timeZone={timeZone} onZone={chooseZone} cell={cell} onCell={chooseCell} opened={opened} detail={detail} onOpen={openConversation} onClear={clearAndClose} />
         )}
 
         {!onCheck && view.name === 'error' && (

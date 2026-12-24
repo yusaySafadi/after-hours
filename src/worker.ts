@@ -1,4 +1,5 @@
 import { ExportProblem, load, loadFiles, STEP, view, type Analysis, type Loaded, type WeekCell } from './core/analyze'
+import { conversationDetail, type ConversationDetail } from './core/detail'
 import { demoExport } from './core/demo'
 import { WrongPassword, zipFiles } from './core/zip'
 
@@ -7,9 +8,11 @@ export type WorkerRequest =
   | { kind: 'files'; files: File[]; timeZone: string }
   | { kind: 'zip'; file: File; password: string; timeZone: string }
   | { kind: 'zone' | 'cell'; timeZone: string; cell: WeekCell | null }
+  | { kind: 'open'; key: number; timeZone: string }
 export type WorkerResponse =
   | { kind: 'step'; step: string }
   | { kind: 'done'; result: Analysis }
+  | { kind: 'conversation'; key: number; timeZone: string; detail: ConversationDetail | null }
   | { kind: 'error'; message: string; wrongPassword?: boolean }
 
 let loaded: Loaded | null = null
@@ -20,6 +23,11 @@ onmessage = async (event: MessageEvent<WorkerRequest>) => {
   let response: WorkerResponse
   try {
     const request = event.data
+    if (request.kind === 'open') {
+      if (!loaded) throw new Error('nothing loaded')
+      postMessage({ kind: 'conversation', key: request.key, timeZone: request.timeZone, detail: conversationDetail(loaded.model, request.key, request.timeZone) } satisfies WorkerResponse)
+      return
+    }
     if (request.kind === 'demo') loaded = load(demoExport())
     else if (request.kind === 'files') loaded = await loadFiles(request.files)
     else if (request.kind === 'zip') loaded = await loadFiles(await zipFiles(request.file, request.password, step), step)

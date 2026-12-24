@@ -61,6 +61,9 @@ test('demo works from the keyboard', async ({ page }) => {
     await expect(page.getByRole('button', { name })).toBeFocused()
   }
   await page.keyboard.press('Tab')
+  await expect(page.locator('.conversation-table .open').first()).toBeFocused()
+  await page.locator('.conversation-table .open').last().focus()
+  await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Clear and close' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: 'Try with made-up data' })).toBeVisible()
@@ -346,13 +349,13 @@ test.describe('conversation list', () => {
     await expect(list.getByRole('columnheader', { name: /Start/ })).toHaveAttribute('aria-sort', 'ascending')
   })
 
-  test('shows an empty detail area beside the list on a wide screen only', async ({ page }) => {
+  test('shows a prompt in the detail area beside the list on a wide screen only', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('')
     await page.getByRole('button', { name: 'Try with made-up data' }).click()
     const detail = page.getByTestId('conversation-detail')
     await expect(detail).toBeVisible()
-    await expect(detail).toHaveText('Opening a conversation is not available yet.')
+    await expect(detail).toHaveText('Choose a conversation to see how it unfolded.')
     const table = page.locator('.conversation-table')
     expect((await table.boundingBox())!.x + (await table.boundingBox())!.width).toBeLessThanOrEqual((await detail.boundingBox())!.x)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)

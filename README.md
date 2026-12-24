@@ -24,14 +24,14 @@ Working towards the first release, 0.1.
 - See your months as a timeline
 - Browse and sort your conversations
 - Open the encrypted export zip with its password
+- Go from a busy hour straight to its conversations
 
 **Now**
-
-**Next**
 - Open a conversation
 
+**Next**
+
 **Later**
-- Go from a busy hour straight to its conversations
 - Reveal a conversation's text, masked by default
 - See how every number is counted
 - A short intro before the Explorer

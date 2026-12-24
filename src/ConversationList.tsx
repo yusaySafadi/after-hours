@@ -1,4 +1,6 @@
-import { useMemo, useState, type Ref } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { ConversationDetail } from './ConversationDetail'
+import type { ConversationDetail as Detail } from './core/detail'
 import { DEFAULT_SORT, rowsInHour, sortRows, spanText, type ConversationRow, type SortDirection, type SortKey } from './core/conversations'
 import { WEEKDAYS, type WeekCell } from './core/heatmap'
 import { dayText } from './dates'
@@ -38,11 +40,38 @@ type Props = {
   rows: ConversationRow[]
   cell: WeekCell | null
   counts: Record<number, number> | null
-  title: Ref<HTMLHeadingElement>
+  title: RefObject<HTMLHeadingElement | null>
   onShowAll: () => void
+  opened: number | null
+  detail: Detail | null
+  onOpen: (key: number | null) => void
 }
 
-export function ConversationList({ rows: all, cell, counts, title, onShowAll }: Props) {
+export function ConversationList({ rows: all, cell, counts, title, onShowAll, opened, detail, onOpen }: Props) {
+  const detailHeading = useRef<HTMLHeadingElement>(null)
+  const moveFocus = useRef(false)
+
+  useEffect(() => {
+    if (moveFocus.current && detail) {
+      moveFocus.current = false
+      detailHeading.current?.focus()
+    }
+  }, [detail])
+
+  const open = (key: number) => {
+    moveFocus.current = true
+    onOpen(key)
+  }
+
+  const close = () => {
+    const key = opened
+    moveFocus.current = false
+    onOpen(null)
+    const row = document.querySelector<HTMLElement>(`[data-open="${key}"]`)
+    if (row) row.focus()
+    else title.current?.focus()
+  }
+
   const [chosen, setSort] = useState(DEFAULT_SORT)
   const filtered = cell !== null && counts !== null
   const rows = useMemo(() => (counts ? rowsInHour(all, counts) : all), [all, counts])
@@ -98,8 +127,12 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll }: 
               </thead>
               <tbody>
                 {sorted.map((row) => (
-                  <tr key={row.key}>
-                    <td>{startText(row)}</td>
+                  <tr key={row.key} className={row.key === opened ? 'selected' : undefined}>
+                    <td>
+                      <button type="button" className="open" data-open={row.key} aria-pressed={row.key === opened} onClick={() => open(row.key)}>
+                        {startText(row)}
+                      </button>
+                    </td>
                     <td>
                       <span className="bar-value">{formatCount(row.size)}</span>
                       <span className="bar" aria-hidden="true">
@@ -125,8 +158,8 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll }: 
               </tbody>
             </table>
           </div>
-          <div className="conversation-detail" data-testid="conversation-detail">
-            <p className="note">{DETAIL_PLACEHOLDER}</p>
+          <div className={opened === null ? 'conversation-detail' : 'conversation-detail has-detail'} data-testid="conversation-detail">
+            {opened === null ? <p className="note">{DETAIL_PLACEHOLDER}</p> : <ConversationDetail detail={detail} heading={detailHeading} onClose={close} />}
           </div>
         </div>
       )}

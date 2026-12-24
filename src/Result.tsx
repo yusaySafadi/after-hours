@@ -2,6 +2,7 @@ import { useRef, type Ref } from 'react'
 import { problemText, type Analysis, type WeekCell } from './core/analyze'
 import { ConversationList } from './ConversationList'
 import { formatCount } from './core/copy'
+import type { ConversationDetail } from './core/detail'
 import { Coverage } from './Coverage'
 import { dayText } from './dates'
 import { Heatmap } from './Heatmap'
@@ -16,10 +17,13 @@ type Props = {
   onZone: (timeZone: string) => void
   cell: WeekCell | null
   onCell: (cell: WeekCell | null) => void
+  opened: number | null
+  detail: ConversationDetail | null
+  onOpen: (key: number | null) => void
   onClear: () => void
 }
 
-export function Result({ heading, result, demo, timeZone, onZone, cell, onCell, onClear }: Props) {
+export function Result({ heading, result, demo, timeZone, onZone, cell, onCell, opened, detail, onOpen, onClear }: Props) {
   const listTitle = useRef<HTMLHeadingElement>(null)
 
   const pick = (next: WeekCell) => {
@@ -62,7 +66,7 @@ export function Result({ heading, result, demo, timeZone, onZone, cell, onCell, 
       <TimeZonePicker timeZone={timeZone} onChange={onZone} />
       <Heatmap week={result.week} timeZone={result.timeZone} active={cell} onPick={pick} />
       <Timeline months={result.timeline} />
-      <ConversationList rows={result.conversations} cell={cell ? result.hourCell : null} counts={cell ? result.hourCounts : null} title={listTitle} onShowAll={showAll} />
+      <ConversationList rows={result.conversations} cell={cell ? result.hourCell : null} counts={cell ? result.hourCounts : null} title={listTitle} onShowAll={showAll} opened={opened} detail={detail} onOpen={onOpen} />
       <Coverage result={result} />
       <button type="button" className="choice quiet" onClick={onClear}>
         Clear and close
