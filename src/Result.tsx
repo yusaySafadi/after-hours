@@ -39,18 +39,20 @@ export function Result({ heading, result, demo, timeZone, onZone, cell, onCell, 
     if (phone && cell) onCell(null)
   }, [phone, cell, onCell])
 
-  // Hiding the list shortens the page, and the browser clamps scrollY before an effect could read it, so the position is taken in the click.
-  const open = (key: number) => {
-    listScroll.current = window.scrollY
-    onOpen(key)
-  }
+  // Hiding the list shortens the page and the browser clamps scrollY, so the position is kept from scroll events while the list shows. A conversation can also open from browser history, not only from a click.
+  const hidden = useRef(false)
+  hidden.current = onDetail
+  useEffect(() => {
+    const keep = () => {
+      if (!hidden.current) listScroll.current = window.scrollY
+    }
+    addEventListener('scroll', keep, { passive: true })
+    return () => removeEventListener('scroll', keep)
+  }, [])
 
   useLayoutEffect(() => {
     if (onDetail) window.scrollTo(0, 0)
-    else if (listScroll.current !== null) {
-      window.scrollTo(0, listScroll.current)
-      listScroll.current = null
-    }
+    else if (listScroll.current !== null) window.scrollTo(0, listScroll.current)
   }, [onDetail])
 
   const pick = (next: WeekCell) => {
@@ -94,7 +96,7 @@ export function Result({ heading, result, demo, timeZone, onZone, cell, onCell, 
       <TimeZonePicker timeZone={timeZone} onChange={onZone} />
       <Heatmap week={result.week} timeZone={result.timeZone} active={cell} onPick={pick} />
       <Timeline timeline={result.timeline} />
-      <ConversationList rows={result.conversations} cell={cell ? result.hourCell : null} counts={cell ? result.hourCounts : null} title={listTitle} onShowAll={showAll} opened={opened} detail={detail} reveal={reveal} onOpen={open} onClose={onClose} />
+      <ConversationList rows={result.conversations} cell={cell ? result.hourCell : null} counts={cell ? result.hourCounts : null} title={listTitle} onShowAll={showAll} opened={opened} detail={detail} reveal={reveal} onOpen={onOpen} onClose={onClose} />
 
       <Coverage result={result} />
       <button type="button" className="choice quiet" onClick={onClear}>

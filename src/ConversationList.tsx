@@ -114,6 +114,7 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
   useEffect(() => {
     if (opened !== null) {
       closing.current = opened
+      moveFocus.current = true
       return
     }
     if (closing.current === null) return
