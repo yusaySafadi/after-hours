@@ -104,6 +104,10 @@ export const SIZE_FACT = 'Conversation size'
 export const SPAN_FACT = 'Conversation span'
 export const GAP_FACT = 'Longest quiet gap'
 export const CATEGORIES_FACT = 'Message categories'
+export const FIRST_MESSAGE_FACT = 'First message'
+export const FIRST_MESSAGE_METHOD = 'The earliest message you sent in this conversation within the chat report.'
+export const FIRST_MESSAGE_CAVEAT = 'It may have been a reply, and the conversation may have started before this export begins.'
+export const STARTED_EARLIER = 'May have started earlier: this is on the first day the chat report reaches, and anything before it is not in the export.'
 export const NO_GAP = 'None, there is only one message'
 
 export const messageCountText = (count: number) => `${formatCount(count)} ${count === 1 ? 'message' : 'messages'}`

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from 'react'
-import { formatCount } from './core/copy'
+import { FIRST_MESSAGE_CAVEAT, formatCount } from './core/copy'
 import { spanText } from './core/conversations'
 import type { IntroFacts } from './core/intro'
 import { dayText } from './dates'
@@ -41,7 +41,7 @@ function slides(facts: IntroFacts, timeZone: string): Slide[] {
     {
       title: 'Your first message',
       figure: dayText(facts.first.date),
-      lines: [`at ${facts.first.time}. It may have been a reply, and the conversation may have started before this export begins.`],
+      lines: [`at ${facts.first.time}. ${FIRST_MESSAGE_CAVEAT}`],
     },
     {
       title: 'Your longest conversation',
