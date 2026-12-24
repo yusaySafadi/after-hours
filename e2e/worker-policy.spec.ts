@@ -30,3 +30,21 @@ test('the worker obeys the page security policy and cannot reach another site', 
   expect(outcome.violations).toContain('connect-src')
   expect(reached).toBe(0)
 })
+
+test('the page cannot start a same-origin script as a worker, which would run with no policy', async ({ page }) => {
+  await page.goto('')
+  const outcome = await page.evaluate(async () => {
+    const script = document.querySelector<HTMLScriptElement>('script[type="module"]')!.src
+    const violations: string[] = []
+    document.addEventListener('securitypolicyviolation', (event) => violations.push(event.violatedDirective))
+    const failed = await new Promise<boolean>((resolve) => {
+      const worker = new Worker(script, { type: 'module' })
+      worker.onerror = () => resolve(true)
+      setTimeout(() => resolve(false), 1500)
+    })
+    return { failed, violations }
+  })
+
+  expect(outcome.violations.some((directive) => directive.startsWith('worker-src'))).toBe(true)
+  expect(outcome.failed).toBe(true)
+})

@@ -23,4 +23,4 @@ Reading the zip had no bounds. It now has two, both checked before any report is
 - At most 10,000 entries are scanned (the central directory is read one entry at a time and stops there). A real export holds a few thousand files, mostly media.
 - A report whose declared uncompressed size is over 500 MB is refused before `getData`. The same 500 MB limit applies to a report in a chosen folder, using the file's size; an oversized other report is skipped like an unreadable one, an oversized chat report stops the import. The size in a zip header is written by whoever made the zip, so this is a guard against honest mistakes and cheap abuse, not a promise: zip.js itself rejects an entry whose real size differs from the declared one, but only after it has been inflated.
 
-The worker start was also changed (ADR 0007, amendment). The CSP now lists `worker-src 'self' blob:`.
+The worker start was also changed (ADR 0007, amendment). The CSP now lists `worker-src blob:`.

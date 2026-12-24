@@ -109,13 +109,15 @@ test('choosing another zip while one is opening cancels the first', async ({ pag
   const fullTotal = analyze(demo).totalMessages
   expect(smallTotal).not.toBe(fullTotal)
 
-  let delayed = false
-  await page.route('**/worker-*.js', async (route) => {
-    if (!delayed) {
+  // The worker is part of the main script, so the first request to a worker is held back instead of the worker file.
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage
+    let delayed = false
+    Worker.prototype.postMessage = function (this: Worker, message: unknown) {
+      if (delayed) return post.call(this, message)
       delayed = true
-      await new Promise((resolve) => setTimeout(resolve, 1500))
-    }
-    await route.continue()
+      setTimeout(() => post.call(this, message), 1500)
+    } as typeof Worker.prototype.postMessage
   })
   await page.goto('')
   await chooseZip(page, await zipOnDisk('a.zip', await makeZip({ reports: { chat_report: JSON.stringify(small.chat_report) } })))
