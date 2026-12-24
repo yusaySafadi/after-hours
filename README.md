@@ -20,14 +20,15 @@ Working towards the first release, 0.1.
 - Open your own extracted export folder
 - Choose the time zone the times are shown in
 - See what your export covers and what it cannot tell you
+- See your week as a heatmap
+- See your months as a timeline
+- Browse and sort your conversations
 
 **Now**
 - Open the encrypted export zip with its password
-- See your week as a heatmap
 
 **Next**
-- See your months as a timeline
-- Browse, sort and open your conversations
+- Open a conversation
 
 **Later**
 - Go from a busy hour straight to its conversations
