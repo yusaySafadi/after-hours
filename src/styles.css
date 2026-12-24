@@ -1117,7 +1117,7 @@ select,
 
 .skyline .cursor {
   fill: var(--pink);
-  fill-opacity: 0.45;
+  fill-opacity: 0.8;
 }
 
 .skyline .windows {

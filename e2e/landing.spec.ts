@@ -71,6 +71,33 @@ test('after Explore this week by keyboard, focus is on the timeline heading', as
   await expect(page.locator('.timeline-bars li[aria-current="true"]')).toBeInViewport()
 })
 
+test('buildings, lit windows and the chosen week each stand out by at least 3 to 1', async ({ page }) => {
+  await page.goto('')
+  await expect(slider(page)).toBeVisible()
+  const ratios = await page.evaluate(() => {
+    const parse = (value: string) => (value.match(/[\d.]+/g) ?? []).slice(0, 3).map((n) => (value.startsWith('color(') ? Number(n) * 255 : Number(n)))
+    const light = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const ratio = (a: number[], b: number[]) => {
+      const [high, low] = [light(a), light(b)].sort((x, y) => y - x)
+      return (high + 0.05) / (low + 0.05)
+    }
+    const style = (selector: string) => getComputedStyle(document.querySelector(selector)!)
+    const panel = parse(style('.skyline').backgroundColor)
+    const building = parse(style('.skyline .building:not(.partial) rect').fill)
+    const windows = parse(style('.skyline .windows').fill)
+    const marker = style('.skyline .cursor')
+    const opacity = Number(marker.fillOpacity)
+    const markerColour = parse(marker.fill).map((channel, i) => channel * opacity + panel[i] * (1 - opacity))
+    return { building: ratio(building, panel), windows: ratio(windows, building), marker: ratio(markerColour, panel) }
+  })
+  expect(ratios.building).toBeGreaterThanOrEqual(3)
+  expect(ratios.windows).toBeGreaterThanOrEqual(3)
+  expect(ratios.marker).toBeGreaterThanOrEqual(3)
+})
+
 test('the skyline asks for nothing beyond the page itself', async ({ page }) => {
   const requests: string[] = []
   page.on('request', (request) => {
