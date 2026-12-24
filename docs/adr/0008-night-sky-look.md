@@ -9,3 +9,7 @@ The interface may borrow general messaging patterns such as chat bubbles, but ne
 ## Consequences
 
 The neon signage look of the first prototype is retired. The three prototypes stay in `spike/src/prototype-look/` as a reference and move to a throwaway branch once the repo exists.
+
+## Amendment: surface tints, 2026-12-24
+
+Depth stays flat: no shadows and no gradients on interface elements. Two surface tints are added so panels can be colour fields instead of outlined boxes: a panel tint (`#1c1838`, the heatmap, the conversation detail, open forms and selected rows) and a raised tint (`#2a2450`, hover, tooltips, pressed toggles and bar tracks). The dim text colour is lightened from `#8c86ad` to `#a8a2c8` so it keeps at least 4.5:1 on both tints. Pink stays the only accent and now also marks the one peak or hovered bar; every other bar is a muted violet.

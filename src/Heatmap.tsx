@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { legendSteps, rampStep, WEEKDAYS, type Week, type WeekCell } from './core/analyze'
 import { weekMethod } from './core/methods'
 import { Method } from './Method'
@@ -14,17 +14,17 @@ export function Heatmap({ week, timeZone, active, onPick }: Props) {
 
   return (
     <section className="week" aria-labelledby="week-title">
-      <h2 id="week-title" tabIndex={-1}>{WEEK_TITLE}</h2>
+      <div className="head">
+        <h2 id="week-title" tabIndex={-1}>{WEEK_TITLE}</h2>
+        <button type="button" className="choice link" onClick={() => setAsTable(!asTable)}>
+          {asTable ? WEEK_TO_HEATMAP : WEEK_TO_TABLE}
+        </button>
+      </div>
       <p className="note">{WEEK_INTRO}</p>
-      {!asTable && <p className="note">{WEEK_PICK}</p>}
-      <p className="note" data-testid="week-note">
-        {weekNote(timeZone)}
-      </p>
-      <button type="button" className="choice quiet" onClick={() => setAsTable(!asTable)}>
-        {asTable ? WEEK_TO_HEATMAP : WEEK_TO_TABLE}
-      </button>
       {asTable ? <WeekTable week={week} /> : <WeekGrid week={week} active={active} onPick={onPick} />}
-      <Method lines={weekMethod(week.max)} />
+      <Method lines={weekMethod(week.max)}>
+        <p data-testid="week-note">{weekNote(timeZone)}</p>
+      </Method>
     </section>
   )
 }
@@ -35,6 +35,40 @@ const cellId = ({ row, hour }: WeekCell) => `${row}-${hour}`
 function WeekGrid({ week, active, onPick }: { week: Week; active: WeekCell | null; onPick: (cell: WeekCell) => void }) {
   const [at, setAt] = useState<WeekCell>(active ?? { row: 0, hour: 0 })
   const grid = useRef<HTMLDivElement>(null)
+  const heat = useRef<HTMLDivElement>(null)
+  const [tip, setTip] = useState<{ text: string; x: number; y: number; edge: string } | null>(null)
+
+  const tipFor = useRef<{ target: HTMLElement; text: string } | null>(null)
+
+  const place = () => {
+    const frame = heat.current?.getBoundingClientRect()
+    const current = tipFor.current
+    if (!frame || !current) return
+    const box = current.target.getBoundingClientRect()
+    const view = grid.current?.parentElement?.getBoundingClientRect()
+    if (view && (box.right <= view.left || box.left >= view.right)) {
+      setTip(null)
+      return
+    }
+    const x = box.left - frame.left + box.width / 2
+    const share = x / frame.width
+    setTip({ text: current.text, x, y: box.top - frame.top, edge: share < 0.25 ? 'start' : share > 0.75 ? 'end' : '' })
+  }
+
+  const showTip = (target: HTMLElement, row: number, hour: number, count: number) => {
+    tipFor.current = { target, text: weekCellLabel(WEEKDAYS[row], hour, count) }
+    place()
+  }
+
+  const hideTip = () => {
+    tipFor.current = null
+    setTip(null)
+  }
+
+  useEffect(() => {
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  })
 
   const move = (next: WeekCell) => {
     setAt(next)
@@ -63,6 +97,9 @@ function WeekGrid({ week, active, onPick }: { week: Week; active: WeekCell | nul
       case 'End':
         move({ row, hour: 23 })
         break
+      case 'Escape':
+        hideTip()
+        return
       case 'Enter':
       case ' ':
         if (week.cells[row][hour] > 0) onPick(at)
@@ -75,7 +112,8 @@ function WeekGrid({ week, active, onPick }: { week: Week; active: WeekCell | nul
 
   return (
     <>
-      <div className="scroll" tabIndex={0} role="region" aria-label="Scrollable week view">
+      <div className="heat" ref={heat}>
+      <div className="scroll" tabIndex={0} role="region" aria-label="Scrollable week view" onScroll={place}>
         <div ref={grid} className="grid" role="grid" aria-label="Messages by weekday and hour" data-testid="heatmap" onKeyDown={onKeyDown}>
           <div role="row" className="grid-row" aria-hidden="true">
             <span />
@@ -103,7 +141,13 @@ function WeekGrid({ week, active, onPick }: { week: Week; active: WeekCell | nul
                     className={`cell step-${rampStep(count, week.max)}${chosen ? ' chosen' : ''}`}
                     data-testid="cell"
                     data-cell={cellId(here)}
-                    onFocus={() => setAt(here)}
+                    onFocus={(event) => {
+                      setAt(here)
+                      showTip(event.currentTarget, row, hour, count)
+                    }}
+                    onBlur={hideTip}
+                    onMouseEnter={(event) => showTip(event.currentTarget, row, hour, count)}
+                    onMouseLeave={hideTip}
                     onClick={() => {
                       if (count > 0) onPick(here)
                     }}
@@ -114,7 +158,14 @@ function WeekGrid({ week, active, onPick }: { week: Week; active: WeekCell | nul
           ))}
         </div>
       </div>
+      {tip && (
+        <div className={`tip ${tip.edge}`} style={{ left: tip.x, top: tip.y }} aria-hidden="true" data-testid="tip">
+          {tip.text}
+        </div>
+      )}
       <Legend max={week.max} />
+      </div>
+      <p className="note">{WEEK_PICK}</p>
     </>
   )
 }

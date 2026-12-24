@@ -33,7 +33,7 @@ export function Landing({ heading, passwordField, zipName, password, notice, not
         page and nothing is saved.
       </p>
       <div className="choices">
-        <button type="button" className="choice" aria-describedby="open-note" onClick={onOpen}>
+        <button type="button" className="choice primary" aria-describedby="open-note" onClick={onOpen}>
           Open your export
         </button>
         <button type="button" className="choice" onClick={onDemo}>
@@ -47,8 +47,9 @@ export function Landing({ heading, passwordField, zipName, password, notice, not
         Choose the folder you extracted from your Grindr export. Your browser may say it will upload the files. It only lets this page read them, and nothing is sent anywhere.
       </p>
 
-      <form className="zipform" aria-labelledby="zip-title" onSubmit={submit}>
-        <h2 id="zip-title">Or open the zip</h2>
+      <details className="zipform" open={zipName ? true : undefined}>
+      <summary>Have the zip instead?</summary>
+      <form aria-label="Open the zip" onSubmit={submit}>
         <p className="note">
           Choose the zip you downloaded from Grindr and type its password. Only the reports are read. Photos and videos inside the zip are never opened, and the password stays in this page.
         </p>
@@ -88,6 +89,7 @@ export function Landing({ heading, passwordField, zipName, password, notice, not
           </p>
         </div>
       </form>
+      </details>
 
       <p className="note">
         <a href="#check">Check it yourself</a>: see for yourself that nothing leaves your browser.

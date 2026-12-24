@@ -630,7 +630,99 @@ test.describe('busy hour filter', () => {
     await open(page)
     const cell = busiest('UTC')
     await cellOf(page, cell).click()
-    expect(await cellOf(page, cell).evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none')
+    expect(await cellOf(page, cell).evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none')
     await expect(page.getByTestId('hour-filter').getByRole('button', { name: 'Show all conversations' })).toBeVisible()
   })
+})
+
+test('the heatmap shows a tooltip on hover and on keyboard focus', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const cell = page.getByTestId('cell').nth(30)
+  await cell.hover()
+  const label = await cell.getAttribute('aria-label')
+  await expect(page.getByTestId('tip')).toHaveText(label!)
+  await page.mouse.move(0, 0)
+  await expect(page.getByTestId('tip')).toHaveCount(0)
+  await cell.focus()
+  await expect(page.getByTestId('tip')).toHaveText(label!)
+})
+
+for (const width of [375, 1280]) {
+  test(`the result page does not scroll sideways at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('')
+    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    await expect(page.getByTestId('heatmap')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  })
+}
+
+test('the heatmap tooltip stays on its cell when the grid scrolls or the window resizes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const cell = page.getByTestId('cell').nth(30)
+  await cell.focus()
+  const tip = page.getByTestId('tip')
+  await expect(tip).toBeVisible()
+  const sameColumn = async () => {
+    const [t, c] = [(await tip.boundingBox())!, (await cell.boundingBox())!]
+    return Math.abs(t.x + t.width / 2 - (c.x + c.width / 2)) < 20 || Math.abs(t.x - c.x - c.width / 2) < 20 || Math.abs(t.x + t.width - (c.x + c.width / 2)) < 20
+  }
+  await expect.poll(sameColumn).toBe(true)
+  await page.locator('.heat .scroll').evaluate((el) => (el.scrollLeft = 80))
+  await expect.poll(async () => (await tip.count()) === 0 || (await sameColumn())).toBe(true)
+  await page.setViewportSize({ width: 600, height: 800 })
+  await expect.poll(async () => (await tip.count()) === 0 || (await sameColumn())).toBe(true)
+})
+
+test('the heatmap tooltip can be dismissed with Escape', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const cell = page.getByTestId('cell').nth(30)
+  await cell.focus()
+  await expect(page.getByTestId('tip')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('tip')).toHaveCount(0)
+})
+
+test('a hovered partial month keeps its hollow bar', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const partial = page.locator('.timeline-bars .partial').first()
+  await partial.hover()
+  expect(await partial.locator('.bar').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
+})
+
+test('form fields have a visible boundary before they are focused', async ({ page }) => {
+  await page.goto('')
+  await page.getByText('Have the zip instead?').click()
+  expect(await page.getByLabel('Zip password').evaluate((el) => getComputedStyle(el).borderTopWidth)).not.toBe('0px')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  expect(await page.getByLabel('Time zone for dates and times').evaluate((el) => getComputedStyle(el).borderTopWidth)).not.toBe('0px')
+})
+
+test('the heatmap tooltip hides while its cell is scrolled out of view and the page never scrolls sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const scroller = page.locator('.heat .scroll')
+  await scroller.evaluate((el) => (el.scrollLeft = el.scrollWidth))
+  const cell = page.locator('[data-cell="2-23"]')
+  await cell.focus()
+  await expect(page.getByTestId('tip')).toBeVisible()
+  await scroller.evaluate((el) => (el.scrollLeft = 0))
+  await expect(page.getByTestId('tip')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+})
+
+test('data numerals use the display face with tabular figures', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const open = page.locator('.conversation-table .open').first()
+  await expect(open).toBeVisible()
+  const style = await open.evaluate((el) => ({ family: getComputedStyle(el).fontFamily, numeric: getComputedStyle(el).fontVariantNumeric }))
+  expect(style.family).toContain('Jost')
+  expect(style.numeric).toContain('tabular-nums')
 })

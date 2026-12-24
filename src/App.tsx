@@ -284,7 +284,7 @@ export function App() {
             <p className="lede" role="alert">
               {view.message}
             </p>
-            <button type="button" className="choice" onClick={clearAndClose}>
+            <button type="button" className="choice primary" onClick={clearAndClose}>
               Back to the start
             </button>
           </section>

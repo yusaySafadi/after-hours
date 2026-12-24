@@ -14,6 +14,7 @@ async function zipOnDisk(name = 'made-up-export.zip', bytes?: Uint8Array) {
 }
 
 async function chooseZip(page: Page, path: string) {
+  if (!(await page.locator('details.zipform').evaluate((el: HTMLDetailsElement) => el.open))) await page.getByText('Have the zip instead?').click()
   await page.getByTestId('export-zip').setInputFiles(path)
 }
 

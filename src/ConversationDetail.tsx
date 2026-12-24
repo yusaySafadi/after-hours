@@ -104,7 +104,7 @@ export function ConversationDetail({ detail, heading, reveal, onClose }: Props) 
       <h3 ref={heading} tabIndex={-1}>
         {dayText(first.date)}, {first.time}
       </h3>
-      <button type="button" className="choice quiet" onClick={onClose}>
+      <button type="button" className="choice link" onClick={onClose}>
         {DETAIL_CLOSE}
       </button>
       <h4>{DETAIL_FACTS_TITLE}</h4>

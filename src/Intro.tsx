@@ -133,15 +133,15 @@ export function Intro({ heading, facts, timeZone, onDone }: Props) {
           </button>
         )}
         {last ? (
-          <button type="button" className="choice" onClick={finish}>
+          <button type="button" className="choice primary" onClick={finish}>
             Explore your export
           </button>
         ) : (
           <>
-            <button type="button" className="choice" onClick={() => move(1)}>
+            <button type="button" className="choice primary" onClick={() => move(1)}>
               Next
             </button>
-            <button type="button" className="choice" onClick={finish}>
+            <button type="button" className="choice link" onClick={finish}>
               Skip intro
             </button>
           </>
