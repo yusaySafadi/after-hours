@@ -98,7 +98,9 @@ export function App() {
           if (stepsShown) setZipStep(response.step)
         } else {
           onLanding = false
-          stopZipBusy()
+          if (stepTimer.current) clearTimeout(stepTimer.current)
+          stepTimer.current = null
+          setZipStep(null)
           setNotice(null)
           setReading(response.step)
         }
@@ -151,7 +153,7 @@ export function App() {
   function zipChosen(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (file) {
-      if (zipBusy) {
+      if (zipBusy || reading) {
         stopWorker()
         stopZipBusy()
       }
