@@ -92,6 +92,9 @@ function WeekGrid({ week, active, onPick }: { week: Week; active: WeekCell | nul
       case 'End':
         move({ row, hour: 23 })
         break
+      case 'Escape':
+        hideTip()
+        return
       case 'Enter':
       case ' ':
         if (week.cells[row][hour] > 0) onPick(at)

@@ -676,3 +676,29 @@ test('the heatmap tooltip stays on its cell when the grid scrolls or the window 
   await page.setViewportSize({ width: 600, height: 800 })
   await expect.poll(async () => (await tip.count()) === 0 || (await sameColumn())).toBe(true)
 })
+
+test('the heatmap tooltip can be dismissed with Escape', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const cell = page.getByTestId('cell').nth(30)
+  await cell.focus()
+  await expect(page.getByTestId('tip')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('tip')).toHaveCount(0)
+})
+
+test('a hovered partial month keeps its hollow bar', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const partial = page.locator('.timeline-bars .partial').first()
+  await partial.hover()
+  expect(await partial.locator('.bar').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
+})
+
+test('form fields have a visible boundary before they are focused', async ({ page }) => {
+  await page.goto('')
+  await page.getByText('Have the zip instead?').click()
+  expect(await page.getByLabel('Zip password').evaluate((el) => getComputedStyle(el).borderTopWidth)).not.toBe('0px')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  expect(await page.getByLabel('Time zone for dates and times').evaluate((el) => getComputedStyle(el).borderTopWidth)).not.toBe('0px')
+})

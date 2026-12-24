@@ -161,7 +161,7 @@ select,
 .field input {
   min-height: 48px;
   padding: 0 var(--s3);
-  border: 0;
+  border: 1px solid var(--dusk);
   border-radius: var(--r-md);
   background: var(--surface);
   color: var(--moon);
@@ -924,6 +924,7 @@ select,
 
 .timeline-bars .partial.peak .bar,
 .timeline-bars .partial:hover .bar {
+  background: transparent;
   border-color: var(--pink);
 }
 
