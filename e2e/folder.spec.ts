@@ -1,0 +1,86 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { expect, test, type Page } from '@playwright/test'
+import { analyze } from '../src/core/analyze'
+import { demoExport } from '../src/core/demo'
+
+// Same layout as a real export: one folder per report, with the JSON inside, plus media and reports the app must ignore.
+function writeExport(reports: Record<string, string>) {
+  const root = mkdtempSync(join(tmpdir(), 'after-hours-'))
+  const folder = join(root, 'export')
+  for (const [name, text] of Object.entries(reports)) {
+    mkdirSync(join(folder, name), { recursive: true })
+    writeFileSync(join(folder, name, `${name}.json`), text)
+  }
+  mkdirSync(join(folder, 'media'), { recursive: true })
+  writeFileSync(join(folder, 'media', 'made-up.jpg'), 'not a picture')
+  return folder
+}
+
+const account = JSON.stringify({ testStatus: { hivStatus: 'made-up-status' }, ipAddress: '203.0.113.9' })
+
+async function chooseFolder(page: Page, folder: string) {
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Open your export' }).click()
+  await (await chooser).setFiles(folder)
+}
+
+test('opens an extracted export folder and shows the same summary as the demo', async ({ page }) => {
+  const expected = analyze(demoExport())
+  const folder = writeExport({ chat_report: JSON.stringify(demoExport().chat_report), account_report: account })
+
+  await page.goto('')
+  await chooseFolder(page, folder)
+
+  await expect(page.getByRole('heading', { name: 'Your export' })).toBeAttached()
+  await expect(page.getByText(/messages sent between/)).toBeVisible()
+  await expect(page.locator('.number')).toHaveText(expected.totalMessages.toLocaleString('en-GB'))
+  await expect(page.getByText('Made-up data', { exact: true })).toHaveCount(0)
+  await expect(page.getByText(/no message type in the export/)).toBeVisible()
+  await expect(page.getByText('Skipped while reading')).toHaveCount(0)
+  await expect(page.getByText(/made-up-status|203\.0\.113/)).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Clear and close' }).click()
+  await expect(page.getByRole('heading', { name: 'Look back at your own nights' })).toBeVisible()
+  expect(await page.getByTestId('export-folder').inputValue()).toBe('')
+})
+
+test('names what was expected when the folder has no chat report', async ({ page }) => {
+  await page.goto('')
+  await chooseFolder(page, writeExport({ account_report: account }))
+  await expect(page.getByRole('alert')).toContainText('chat_report.json')
+  await expect(page.getByRole('alert')).toContainText('expects a file named')
+  await page.getByRole('button', { name: 'Back to the start' }).click()
+  await expect(page.getByRole('button', { name: 'Open your export' })).toBeVisible()
+})
+
+test('names a chat report that is not valid JSON without showing any of it', async ({ page }) => {
+  await page.goto('')
+  await chooseFolder(page, writeExport({ chat_report: '{"conversations": [ planted-secret' }))
+  await expect(page.getByRole('alert')).toContainText('chat_report.json is not valid JSON')
+  await expect(page.getByText('planted-secret')).toHaveCount(0)
+})
+
+test('lists what was skipped in a partly broken chat report', async ({ page }) => {
+  const broken = { conversations: [{ messages: [{ time: 'nonsense' }, { time: '2024-01-01T00:00:00Z', type: 'Text', body: { text: 'a' } }] }, 5] }
+  await page.goto('')
+  await chooseFolder(page, writeExport({ chat_report: JSON.stringify(broken) }))
+  await expect(page.locator('.number')).toHaveText('1')
+  await expect(page.getByRole('heading', { name: 'Skipped while reading' })).toBeVisible()
+  await expect(page.getByRole('listitem')).toHaveCount(2)
+})
+
+test('makes no request to another origin while importing a folder', async ({ page, baseURL }) => {
+  const origin = new URL(baseURL!).origin
+  const foreign: string[] = []
+  page.on('request', (request) => {
+    const url = request.url()
+    if (!url.startsWith('data:') && !url.startsWith('blob:') && new URL(url).origin !== origin) foreign.push(url)
+  })
+  await page.goto('')
+  await chooseFolder(page, writeExport({ chat_report: JSON.stringify(demoExport().chat_report) }))
+  await expect(page.getByText(/messages sent between/)).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  expect(foreign).toEqual([])
+})

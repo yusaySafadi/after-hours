@@ -1,13 +1,15 @@
-import { analyze, ExportProblem, type Analysis } from './core/analyze'
+import { analyze, analyzeFiles, ExportProblem, type Analysis } from './core/analyze'
 import { demoExport } from './core/demo'
 
-export type WorkerRequest = { kind: 'demo' }
+export type WorkerRequest = { kind: 'demo' } | { kind: 'files'; files: File[] }
 export type WorkerResponse = { kind: 'done'; result: Analysis } | { kind: 'error'; message: string }
 
-onmessage = () => {
+onmessage = async (event: MessageEvent<WorkerRequest>) => {
   let response: WorkerResponse
   try {
-    response = { kind: 'done', result: analyze(demoExport()) }
+    const request = event.data
+    const result = request.kind === 'demo' ? analyze(demoExport()) : await analyzeFiles(request.files)
+    response = { kind: 'done', result }
   } catch (error) {
     response = {
       kind: 'error',

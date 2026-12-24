@@ -40,7 +40,8 @@ export function demoExport(seed = DEMO_SEED) {
     for (let m = 0; m < length && at < TO; m++) {
       const type = m === 0 ? 'Text' : weighted(TYPES)
       const body = type === 'Text' ? { text: pick(m === 0 ? OPENERS : REPLIES) } : { file: `made-up-${i}-${m}` }
-      messages.push({ time: new Date(at).toISOString(), type, body })
+      const typeless = m > 0 && rand() < 0.01
+      messages.push({ time: new Date(at).toISOString(), type: typeless ? null : type, sender: null, body: typeless ? null : body })
       at += Math.floor(rand() * 900_000) + 20_000
     }
     conversations.push({ messages })
