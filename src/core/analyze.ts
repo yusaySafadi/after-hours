@@ -12,7 +12,7 @@ import {
 import { conversationRows, type ConversationRow } from './conversations'
 import { hourCounts, weekCounts, type Week, type WeekCell } from './heatmap'
 import { localise, type Local } from './local'
-import { timeline, type TimelineMonth } from './timeline'
+import { timeline, type Timeline } from './timeline'
 import { localTime } from './time'
 
 export { DEFAULT_SORT, rowsInHour, sortRows, spanText, type ConversationRow, type SortDirection, type SortKey } from './conversations'
@@ -38,7 +38,7 @@ export type Analysis = {
   firstDate: string | null
   lastDate: string | null
   week: Week
-  timeline: TimelineMonth[]
+  timeline: Timeline
   conversations: ConversationRow[]
   // Per-conversation counts for the chosen week cell, by conversation key. Null when no cell is chosen.
   hourCounts: Record<number, number> | null

@@ -51,19 +51,31 @@ export function legendRange(from: number, to: number) {
   return from === to ? formatCount(from) : `${formatCount(from)} to ${formatCount(to)}`
 }
 
-export const TIMELINE_TITLE = 'Your months'
+export const TIMELINE_UNIT = {
+  month: { title: 'Your months', noun: 'month', scroll: 'Scrollable month view', column: 'Month', caption: 'Messages sent in each month' },
+  week: { title: 'Your weeks', noun: 'week', scroll: 'Scrollable weekly view', column: 'Week starting', caption: 'Messages sent in each week' },
+  day: { title: 'Your days', noun: 'day', scroll: 'Scrollable daily view', column: 'Day', caption: 'Messages sent on each day' },
+} as const
 
-export const TIMELINE_NOTE =
-  'Messages you sent in each calendar month, in the time zone you chose. Hatched months are outside the chat report, so they are unknown, not empty. A partial month is only covered for part of it.'
+export const TIMELINE_ZOOM_LABEL = 'Zoom the timeline'
+export const TIMELINE_ZOOM_TEXT = { day: 'Days', week: 'Weeks', month: 'Months' } as const
+
+export function timelineNote(zoom: 'day' | 'week' | 'month') {
+  const unit = zoom === 'month' ? 'calendar month' : zoom
+  const base = `Messages you sent in each ${unit}, in the time zone you chose. Hatched ${TIMELINE_UNIT[zoom].noun}s are outside the chat report, so they are unknown, not empty.`
+  if (zoom === 'day') return base
+  const partial = zoom === 'week' ? 'A partial week starts on a Monday and is only covered for part of it.' : 'A partial month is only covered for part of it.'
+  return `${base} ${partial}`
+}
 
 export const TIMELINE_TO_CHART = 'Show as a chart'
 export const TIMELINE_TO_TABLE = 'Show as a table'
 
-export const TIMELINE_STATE_TEXT = {
-  full: 'whole month in the export',
-  partial: 'partial month',
-  outside: 'outside the chat report, unknown',
-} as const
+export function timelineStateText(zoom: 'day' | 'week' | 'month', state: 'full' | 'partial' | 'outside') {
+  if (state === 'outside') return 'outside the chat report, unknown'
+  if (state === 'partial') return `partial ${zoom}`
+  return zoom === 'day' ? 'in the export' : `whole ${zoom} in the export`
+}
 
 export function timelineCountText(count: number) {
   return `${formatCount(count)} ${count === 1 ? 'message' : 'messages'}`

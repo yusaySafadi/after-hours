@@ -65,8 +65,9 @@ export function Result({ heading, result, demo, timeZone, onZone, cell, onCell, 
       )}
       <TimeZonePicker timeZone={timeZone} onChange={onZone} />
       <Heatmap week={result.week} timeZone={result.timeZone} active={cell} onPick={pick} />
-      <Timeline months={result.timeline} />
+      <Timeline timeline={result.timeline} />
       <ConversationList rows={result.conversations} cell={cell ? result.hourCell : null} counts={cell ? result.hourCounts : null} title={listTitle} onShowAll={showAll} opened={opened} detail={detail} onOpen={onOpen} />
+
       <Coverage result={result} />
       <button type="button" className="choice quiet" onClick={onClear}>
         Clear and close

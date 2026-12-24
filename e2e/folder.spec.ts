@@ -239,6 +239,58 @@ test('months outside the chat report are marked unknown, not zero', async ({ pag
   await expect(rows.nth(3)).not.toContainText('Unknown')
 })
 
+test('zooms the timeline to weeks and days by keyboard, with partial weeks and unknown periods marked', async ({ page }) => {
+  const chat = {
+    conversations: [
+      {
+        messages: [
+          { time: '2025-02-12T12:00:00Z', type: 'Text', body: { text: 'a' } },
+          { time: '2025-04-18T12:00:00Z', type: 'Text', body: { text: 'b' } },
+        ],
+      },
+    ],
+  }
+  const login = { loginActivity: [{ timestamp: '2024-12-05 08:00:00.000' }, { timestamp: '2025-06-05 08:00:00.000' }] }
+  await page.goto('')
+  await chooseFolder(page, writeExport({ chat_report: JSON.stringify(chat), login_report: JSON.stringify(login) }))
+  await page.getByLabel('Time zone for dates and times').selectOption('UTC')
+  const section = page.locator('section.timeline')
+  const zoom = section.getByRole('group', { name: 'Zoom the timeline' })
+  await expect(zoom.getByRole('button', { name: 'Months' })).toHaveAttribute('aria-pressed', 'true')
+
+  await zoom.getByRole('button', { name: 'Days' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(section.getByRole('heading', { name: 'Your days' })).toBeVisible()
+  await expect(zoom.getByRole('button', { name: 'Days' })).toBeFocused()
+  const days = section.getByTestId('day').locator('.sr-only')
+  await expect(days).toHaveCount(183)
+  await expect(days.nth(0)).toHaveText('5 December 2024: outside the chat report, unknown')
+  await expect(days.nth(68)).toHaveText('11 February 2025: outside the chat report, unknown')
+  await expect(days.nth(69)).toHaveText('12 February 2025: 1 message, in the export')
+  await expect(days.nth(70)).toHaveText('13 February 2025: 0 messages, in the export')
+  await expect(section.getByRole('list', { name: 'Day marks' }).getByRole('listitem')).toHaveCount(2)
+
+  await page.keyboard.press('Tab')
+  await expect(zoom.getByRole('button', { name: 'Weeks' })).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(section.getByRole('heading', { name: 'Your weeks' })).toBeVisible()
+  const weeks = section.getByTestId('week').locator('.sr-only')
+  await expect(weeks).toHaveCount(27)
+  await expect(weeks.nth(0)).toHaveText('Week of 2 December 2024: outside the chat report, unknown')
+  await expect(weeks.nth(9)).toHaveText('Week of 3 February 2025: outside the chat report, unknown')
+  await expect(weeks.nth(10)).toHaveText('Week of 10 February 2025: 1 message, partial week')
+  await expect(weeks.nth(11)).toHaveText('Week of 17 February 2025: 0 messages, whole week in the export')
+  await expect(weeks.nth(19)).toHaveText('Week of 14 April 2025: 1 message, partial week')
+  await expect(section.getByTestId('week').nth(10)).toHaveClass(/partial/)
+
+  await section.getByRole('button', { name: 'Show as a table' }).click()
+  const table = section.getByRole('table', { name: 'Messages sent in each week' })
+  await expect(table.locator('tbody tr')).toHaveCount(27)
+  await expect(table.getByRole('columnheader').first()).toHaveText('Week starting')
+  const counts = await table.locator('tbody tr td:nth-child(2)').allInnerTexts()
+  expect(counts.filter((text) => text !== 'Unknown').reduce((sum, text) => sum + Number(text), 0)).toBe(2)
+})
+
 test('moves messages across month edges when the viewing time zone changes', async ({ page }) => {
   const chat = {
     conversations: [

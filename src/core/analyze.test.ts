@@ -35,11 +35,15 @@ describe('analyze', () => {
       firstDate: '2024-01-05',
       lastDate: '2024-03-31',
       week: { cells: expect.any(Array), max: 2 },
-      timeline: [
-        { month: '2024-01', count: 1, state: 'partial' },
-        { month: '2024-02', count: 0, state: 'full' },
-        { month: '2024-03', count: 4, state: 'full' },
-      ],
+      timeline: {
+        day: expect.any(Array),
+        week: expect.any(Array),
+        month: [
+          { start: '2024-01-01', count: 1, state: 'partial' },
+          { start: '2024-02-01', count: 0, state: 'full' },
+          { start: '2024-03-01', count: 4, state: 'full' },
+        ],
+      },
       conversations: [
         { key: 0, startAt: Date.UTC(2024, 2, 30, 23, 59), startDate: '2024-03-30', startTime: '23:59', size: 3, spanMs: 120000 },
         { key: 1, startAt: Date.UTC(2024, 0, 5, 10, 0), startDate: '2024-01-05', startTime: '10:00', size: 2, spanMs: 7_394_340_000 },
@@ -215,7 +219,8 @@ describe('allowlist', () => {
         'cells',
         'conversationCount',
         'count',
-        'month',
+        'day',
+        'start',
         'timeline',
         'conversations',
         'key',
@@ -233,6 +238,7 @@ describe('allowlist', () => {
         'lastAt',
         'lastDate',
         'max',
+        'month',
         'problems',
         'report',
         'state',

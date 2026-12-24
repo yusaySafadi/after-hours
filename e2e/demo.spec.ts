@@ -50,6 +50,10 @@ test('demo works from the keyboard', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Scrollable week view' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.locator('[data-cell="0-0"]')).toBeFocused()
+  for (const name of ['Days', 'Weeks', 'Months']) {
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('region', { name: 'Your months' }).getByRole('button', { name })).toBeFocused()
+  }
   await page.keyboard.press('Tab')
   await expect(page.getByRole('region', { name: 'Your months' }).getByRole('button', { name: 'Show as a table' })).toBeFocused()
   await page.keyboard.press('Tab')
@@ -297,7 +301,7 @@ test('changing the viewing time zone changes the months without reading again', 
   const seen: number[][] = []
   for (const zone of ['UTC', 'Pacific/Kiritimati']) {
     await picker.selectOption(zone)
-    const expected = analyze(demoExport(), { timeZone: zone }).timeline.map((m) => m.count)
+    const expected = analyze(demoExport(), { timeZone: zone }).timeline.month.map((m) => m.count)
     await expect.poll(counts).toEqual(expected)
     seen.push(expected)
   }
