@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { query } from './usePhone'
 import { STEP, type Analysis, type WeekCell } from './core/analyze'
 import type { ConversationDetail } from './core/detail'
 import type { RevealedText } from './core/reveal'
@@ -50,8 +51,15 @@ export function App() {
   useEffect(() => () => worker.current?.terminate(), [])
   useEffect(() => {
     const sync = () => setOnCheck(location.hash === '#check')
+    const back = () => {
+      if (!history.state?.conversation) closeConversation()
+    }
     addEventListener('hashchange', sync)
-    return () => removeEventListener('hashchange', sync)
+    addEventListener('popstate', back)
+    return () => {
+      removeEventListener('hashchange', sync)
+      removeEventListener('popstate', back)
+    }
   }, [])
   const firstRender = useRef(true)
   useLayoutEffect(() => {
@@ -187,13 +195,19 @@ export function App() {
     if (on && openedRef.current !== null) worker.current?.postMessage({ kind: 'reveal', key: openedRef.current } satisfies WorkerRequest)
   }
 
-  function openConversation(key: number | null) {
-    if (key === null) return closeConversation()
+  // On a phone a conversation is its own screen, so the browser's back button has to leave it.
+  function openConversation(key: number) {
+    if (matchMedia(query).matches && !history.state?.conversation) history.pushState({ conversation: true }, '')
     openedRef.current = key
     setOpened(key)
     setDetail(null)
     chooseShowText(false)
     worker.current?.postMessage({ kind: 'open', key, timeZone } satisfies WorkerRequest)
+  }
+
+  function leaveConversation() {
+    if (history.state?.conversation) history.back()
+    else closeConversation()
   }
 
   function chooseCell(next: WeekCell | null) {
@@ -273,7 +287,7 @@ export function App() {
         )}
 
         {!onCheck && view.name === 'result' && (
-          <Result heading={heading} result={view.result} demo={view.demo} timeZone={timeZone} onZone={chooseZone} cell={cell} onCell={chooseCell} opened={opened} detail={detail} reveal={{ shown: showText, texts, onChange: chooseShowText }} onOpen={openConversation} onClear={clearAndClose} />
+          <Result heading={heading} result={view.result} demo={view.demo} timeZone={timeZone} onZone={chooseZone} cell={cell} onCell={chooseCell} opened={opened} detail={detail} reveal={{ shown: showText, texts, onChange: chooseShowText }} onOpen={openConversation} onClose={leaveConversation} onClear={clearAndClose} />
         )}
 
         {!onCheck && view.name === 'error' && (

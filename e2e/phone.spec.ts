@@ -1,0 +1,179 @@
+import { expect, test } from './fixtures'
+import { test as plain } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { analyze } from '../src/core/analyze'
+import { demoExport } from '../src/core/demo'
+
+const result = analyze(demoExport(), { timeZone: 'UTC' })
+
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, timezoneId: 'UTC' })
+
+async function swipe(page: Page, from: number, to: number) {
+  const cdp = await page.context().newCDPSession(page)
+  const y = 300
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from, y }] })
+  for (let step = 1; step <= 5; step++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from + ((to - from) * step) / 5, y }] })
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+}
+
+const noSideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+
+test('the week is 7 days by 6 four-hour blocks, adding up to the same total', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const week = page.getByRole('region', { name: 'Your week' })
+  const blocks = week.getByTestId('week-blocks')
+  await expect(blocks.locator('tbody tr')).toHaveCount(7)
+  await expect(blocks.locator('tbody tr').first().locator('td')).toHaveCount(6)
+  await expect(blocks.getByRole('columnheader', { name: '00:00 to 03:59' })).toHaveCount(1)
+  await expect(blocks.getByRole('columnheader', { name: '20:00 to 23:59' })).toHaveCount(1)
+  await expect(week.getByTestId('heatmap')).toHaveCount(0)
+
+  const texts = await blocks.locator('tbody td').allInnerTexts()
+  const counts = texts.map((text) => Number(text.replaceAll(',', '')))
+  const monday = result.week.cells[0]
+  const mondayBlocks = [0, 1, 2, 3, 4, 5].map((block) => monday.slice(block * 4, block * 4 + 4).reduce((a, b) => a + b, 0))
+  expect(counts.slice(0, 6)).toEqual(mondayBlocks)
+  expect(counts.reduce((a, b) => a + b, 0)).toBe(result.totalMessages)
+  await expect(week.getByTestId('legend').getByRole('listitem').first()).toHaveText('No messages')
+  expect(await noSideways(page)).toBe(true)
+})
+
+test('the week note explains the blocks and the width they start at', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const week = page.getByRole('region', { name: 'Your week' })
+  await week.getByText('How this is counted').click()
+  await expect(week).toContainText('640 pixels wide or narrower, the day has 6 blocks of 4 hours')
+})
+
+test('a wide screen keeps the 24 hour heatmap', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const week = page.getByRole('region', { name: 'Your week' })
+  await expect(week.getByTestId('cell')).toHaveCount(7 * 24)
+  await expect(week.getByTestId('week-blocks')).toHaveCount(0)
+})
+
+test('the list and a conversation are separate screens, and the back button and browser back both return', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const list = page.getByRole('region', { name: 'Scrollable conversation list' })
+  await list.scrollIntoViewIfNeeded()
+  const row = list.locator('[data-open]').nth(2)
+  const key = await row.getAttribute('data-open')
+  const scrolled = await page.evaluate(() => window.scrollY)
+  expect(scrolled).toBeGreaterThan(0)
+
+  await row.tap()
+  const detail = page.getByTestId('conversation-detail')
+  await expect(detail.getByRole('heading', { level: 3 })).toBeFocused()
+  await expect(list).toBeHidden()
+  await expect(page.getByRole('region', { name: 'Your week' })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Back to your conversations' })).toBeVisible()
+  expect(await noSideways(page)).toBe(true)
+
+  await page.getByRole('button', { name: 'Back to your conversations' }).tap()
+  await expect(list).toBeVisible()
+  await expect(page.locator(`[data-open="${key}"]`)).toBeFocused()
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrolled)).toBeLessThan(60)
+
+  await page.locator(`[data-open="${key}"]`).tap()
+  await expect(list).toBeHidden()
+  await page.goBack()
+  await expect(list).toBeVisible()
+  await expect(page.locator(`[data-open="${key}"]`)).toBeFocused()
+  await expect(page.getByTestId('total')).toBeVisible()
+})
+
+test('going back from a conversation does not leave the Explorer when the back button was used', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const list = page.getByRole('region', { name: 'Scrollable conversation list' })
+  await list.locator('[data-open]').first().tap()
+  await page.getByRole('button', { name: 'Back to your conversations' }).tap()
+  await list.locator('[data-open]').first().tap()
+  await page.goBack()
+  await expect(page.getByTestId('total')).toBeVisible()
+  await expect(list).toBeVisible()
+})
+
+plain('the intro is usable by touch: tap, swipe and large buttons', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const title = page.getByRole('heading', { level: 1 })
+  await expect(title).toHaveText('What your export covers')
+  for (const name of ['Next', 'Skip intro']) {
+    const box = await page.getByRole('button', { name }).boundingBox()
+    expect(box!.height).toBeGreaterThanOrEqual(44)
+  }
+  await swipe(page, 320, 60)
+  await expect(title).toHaveText('How much you wrote')
+  await swipe(page, 60, 320)
+  await expect(title).toHaveText('What your export covers')
+  await page.getByRole('button', { name: 'Next' }).tap()
+  await expect(title).toHaveText('How much you wrote')
+  await page.getByText('How this is counted').first().tap()
+  await expect(title).toHaveText('How much you wrote')
+  expect(await noSideways(page)).toBe(true)
+  await page.getByRole('button', { name: 'Skip intro' }).tap()
+  await expect(page.getByTestId('total')).toBeVisible()
+})
+
+plain('the intro fits a phone with no sideways scroll on every slide', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  for (let slide = 0; slide < 4; slide++) {
+    expect(await noSideways(page)).toBe(true)
+    await page.getByRole('button', { name: 'Next' }).click()
+  }
+  expect(await noSideways(page)).toBe(true)
+})
+
+test('the evening blocks are on screen and every block is at least 24 by 24 pixels', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const blocks = page.getByTestId('week-blocks')
+  const evening = blocks.locator('tbody tr').first().locator('td').last()
+  const box = (await evening.boundingBox())!
+  expect(box.x + box.width).toBeLessThanOrEqual(390)
+  for (const cell of await blocks.locator('tbody td').all()) {
+    const size = (await cell.boundingBox())!
+    expect(size.width).toBeGreaterThanOrEqual(24)
+    expect(size.height).toBeGreaterThanOrEqual(24)
+  }
+})
+
+test.describe('without the mobile viewport', () => {
+  test.use({ isMobile: false })
+
+  test('nothing makes the page scroll sideways at 320 pixels', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.goto('')
+    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    await page.getByRole('region', { name: 'Your week' }).scrollIntoViewIfNeeded()
+    expect(await noSideways(page)).toBe(true)
+  })
+})
+
+test('the timeline legend stays inside the screen', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  for (const item of await page.locator('.timeline .legend li').all()) {
+    const box = (await item.boundingBox())!
+    expect(box.x + box.width).toBeLessThanOrEqual(390)
+  }
+})
+
+plain('on a touch screen Back is not filled by a leftover hover', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Next' }).tap()
+  const back = page.getByRole('button', { name: 'Back' })
+  await expect(back).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+})

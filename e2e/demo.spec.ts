@@ -656,15 +656,16 @@ for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('')
     await page.getByRole('button', { name: 'Try with made-up data' }).click()
-    await expect(page.getByTestId('heatmap')).toBeVisible()
+    await expect(page.getByTestId(width <= 640 ? 'week-blocks' : 'heatmap')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   })
 }
 
 test('the heatmap tooltip stays on its cell when the grid scrolls or the window resizes', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 800 })
+  await page.setViewportSize({ width: 700, height: 800 })
   await page.goto('')
   await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByTestId('heatmap').evaluate((el) => (el.style.minWidth = '60rem'))
   const cell = page.getByTestId('cell').nth(30)
   await cell.focus()
   const tip = page.getByTestId('tip')
@@ -676,7 +677,7 @@ test('the heatmap tooltip stays on its cell when the grid scrolls or the window 
   await expect.poll(sameColumn).toBe(true)
   await page.locator('.heat .scroll').evaluate((el) => (el.scrollLeft = 80))
   await expect.poll(async () => (await tip.count()) === 0 || (await sameColumn())).toBe(true)
-  await page.setViewportSize({ width: 600, height: 800 })
+  await page.setViewportSize({ width: 800, height: 800 })
   await expect.poll(async () => (await tip.count()) === 0 || (await sameColumn())).toBe(true)
 })
 
@@ -707,9 +708,10 @@ test('form fields have a visible boundary before they are focused', async ({ pag
 })
 
 test('the heatmap tooltip hides while its cell is scrolled out of view and the page never scrolls sideways', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 800 })
+  await page.setViewportSize({ width: 700, height: 800 })
   await page.goto('')
   await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByTestId('heatmap').evaluate((el) => (el.style.minWidth = '60rem'))
   const scroller = page.locator('.heat .scroll')
   await scroller.evaluate((el) => (el.scrollLeft = el.scrollWidth))
   const cell = page.locator('[data-cell="2-23"]')

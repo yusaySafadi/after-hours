@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { analyze, legendSteps, rampStep, WEEKDAYS } from './analyze'
 import { demoExport } from './demo'
+import { BLOCK_HOURS, BLOCKS, blockCounts, blockName } from './heatmap'
 
 const msg = (time: string, text: string) => ({ time, type: 'Text', body: { text } })
 
@@ -112,5 +113,26 @@ describe('ramp', () => {
       { step: 5, from: 2, to: 2 },
     ])
     expect(legendSteps(0)).toEqual([])
+  })
+})
+
+describe('blocks for a phone', () => {
+  it('adds the 24 hours of each weekday into 6 blocks of 4 hours', () => {
+    const row = new Array<number>(24).fill(0)
+    row[0] = 1
+    row[3] = 2
+    row[4] = 4
+    row[23] = 8
+    const week = { cells: [row, ...Array.from({ length: 6 }, () => new Array<number>(24).fill(0))], max: 8 }
+    const blocks = blockCounts(week)
+    expect(blocks.cells).toHaveLength(7)
+    expect(blocks.cells[0]).toEqual([3, 4, 0, 0, 0, 8])
+    expect(blocks.max).toBe(8)
+    expect(BLOCKS * BLOCK_HOURS).toBe(24)
+  })
+
+  it('names a block by its first and last minute', () => {
+    expect(blockName(0)).toBe('00:00 to 03:59')
+    expect(blockName(5)).toBe('20:00 to 23:59')
   })
 })

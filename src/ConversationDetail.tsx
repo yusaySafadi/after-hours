@@ -3,6 +3,7 @@ import type { Category, ConversationDetail as Detail } from './core/detail'
 import { spanText } from './core/conversations'
 import {
   CATEGORIES_FACT,
+  DETAIL_BACK,
   DETAIL_CLOSE,
   DETAIL_FACTS_TITLE,
   DETAIL_LOADING,
@@ -60,6 +61,7 @@ type Props = {
   heading: Ref<HTMLHeadingElement>
   reveal: Reveal
   onClose: () => void
+  phone: boolean
 }
 
 const MESSAGE_CHUNK = 200
@@ -91,25 +93,32 @@ const MessageChunk = memo(function MessageChunk({ messages, start, end, texts }:
   })
 })
 
-export function ConversationDetail({ detail, heading, reveal, onClose }: Props) {
+export function ConversationDetail({ detail, heading, reveal, onClose, phone }: Props) {
   const { shown } = useProgressive(detail?.messages ?? NONE, MESSAGE_CHUNK)
+  const close = (
+    <button type="button" className="choice link" onClick={onClose}>
+      {phone ? DETAIL_BACK : DETAIL_CLOSE}
+    </button>
+  )
   if (!detail) {
     return (
-      <p role="status" className="note">
-        {DETAIL_LOADING}
-      </p>
+      <>
+        {phone && close}
+        <p role="status" className="note">
+          {DETAIL_LOADING}
+        </p>
+      </>
     )
   }
   const first = detail.messages[0]
   const insight = detailInsight(detail)
   return (
     <>
+      {phone && close}
       <h3 ref={heading} tabIndex={-1}>
         {dayText(first.date)}, {first.time}
       </h3>
-      <button type="button" className="choice link" onClick={onClose}>
-        {DETAIL_CLOSE}
-      </button>
+      {!phone && close}
       <Insight insight={insight} testId="insight-detail" />
       <h4>{DETAIL_FACTS_TITLE}</h4>
       <dl className="facts">

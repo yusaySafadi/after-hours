@@ -40,4 +40,9 @@ describe('styles.css tokens', () => {
     expect(names('t-[a-z]+')).toBe(6)
     expect(names('r-[a-z]+')).toBe(3)
   })
+
+  it('applies button and link hover colours only where a pointer can hover', () => {
+    const loose = [...css.matchAll(/(?:^|\})\s*([^{}@]*:hover[^{}]*)\{/g)].map((match) => match[1].trim()).filter((selector) => /^\.(choice|zipform|method)/.test(selector))
+    expect(loose).toEqual([])
+  })
 })

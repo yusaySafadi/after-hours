@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { analyze } from './analyze'
 import { DUPLICATE_RULE, FIRST_MESSAGE_CAVEAT, NIGHT_SPAN, timelineNote } from './copy'
 import { CATEGORIES } from './detail'
-import { RAMP_STEPS, legendSteps } from './heatmap'
+import { BLOCK_HOURS, BLOCKS, PHONE_MAX_WIDTH, RAMP_STEPS, legendSteps } from './heatmap'
 import { introFacts } from './intro'
 import { FACTS_METHOD, hourMethod, INSIGHT_METHOD, INTRO_METHOD, LIST_METHOD, NIGHT_RULE, timelineMethod, TOTAL_METHOD, weekMethod } from './methods'
 import { isNightHour, nightOf, NIGHT_ENDS, NIGHT_STARTS } from './time'
@@ -86,4 +86,14 @@ describe('methods text', () => {
     expect(text).toContain('adds up your messages from that hour only')
   })
 
+})
+
+describe('the phone week note', () => {
+  it('states the block size and the phone width from the same constants', () => {
+    const text = weekMethod(40, 25).join(' ')
+    expect(text).toContain(`${BLOCKS} blocks of ${BLOCK_HOURS} hours`)
+    expect(text).toContain(`${PHONE_MAX_WIDTH} pixels`)
+    expect(text).toContain('25 messages')
+    expect(weekMethod(40).join(' ')).not.toContain('blocks of')
+  })
 })

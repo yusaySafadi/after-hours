@@ -1,5 +1,5 @@
 // What each number counts and leaves out. The rules here reuse the wording and constants the rest of the site already uses, so a note and its explanation cannot drift apart.
-import { RAMP_STEPS } from './heatmap'
+import { BLOCK_HOURS, BLOCKS, blockName, PHONE_MAX_WIDTH, RAMP_STEPS } from './heatmap'
 import {
   DUPLICATE_RULE,
   FIRST_MESSAGE_CAVEAT,
@@ -34,11 +34,17 @@ export const TOTAL_METHOD = [
   'The two dates are the days of your first and last message.',
 ]
 
-export function weekMethod(max: number) {
+// blockMax is given on a phone, where each cell is a block of hours.
+export function weekMethod(max: number, blockMax?: number) {
+  const blocks = blockMax !== undefined
+  const busiest = blocks ? blockMax : max
   return [
     'Each cell counts the messages you sent in that hour of that weekday, added up over your whole export. So Monday 21:00 adds up every Monday.',
+    ...(blocks
+      ? [`On a screen ${PHONE_MAX_WIDTH} pixels wide or narrower, the day has ${BLOCKS} blocks of ${BLOCK_HOURS} hours, such as ${blockName(0)}. Each cell adds up the messages in its block.`]
+      : []),
     VIEWING_ZONE_RULE,
-    `The colour has ${RAMP_STEPS} steps. Each step covers an equal share of the busiest hour, which has ${formatCount(max)} ${max === 1 ? 'message' : 'messages'}. Hours with none have no colour.`,
+    `The colour has ${RAMP_STEPS} steps. Each step covers an equal share of the busiest ${blocks ? 'block' : 'hour'}, which has ${formatCount(busiest)} ${busiest === 1 ? 'message' : 'messages'}. ${blocks ? 'Blocks' : 'Hours'} with none have no colour.`,
     DUPLICATE_RULE,
   ]
 }

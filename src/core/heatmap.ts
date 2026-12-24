@@ -49,6 +49,21 @@ export function legendSteps(max: number): LegendStep[] {
   return steps
 }
 
+// Up to this width (in CSS pixels) the week shows 6 blocks a day instead of 24 hours.
+export const PHONE_MAX_WIDTH = 640
+export const BLOCK_HOURS = 4
+export const BLOCKS = 24 / BLOCK_HOURS
+
+const clock = (hour: number, minute: string) => `${String(hour).padStart(2, '0')}:${minute}`
+
+export const blockName = (block: number) => `${clock(block * BLOCK_HOURS, '00')} to ${clock((block + 1) * BLOCK_HOURS - 1, '59')}`
+
+// cells[row][block], rows Monday to Sunday, each block adding up BLOCK_HOURS hours
+export function blockCounts({ cells }: Week): Week {
+  const blocks = cells.map((hours) => Array.from({ length: BLOCKS }, (_, block) => hours.slice(block * BLOCK_HOURS, (block + 1) * BLOCK_HOURS).reduce((sum, count) => sum + count, 0)))
+  return { cells: blocks, max: Math.max(0, ...blocks.flat()) }
+}
+
 export type WeekCell = { row: number; hour: number }
 
 // How many messages each conversation has in one cell, by conversation key. Conversations with none are left out.
