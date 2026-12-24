@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analyze, analyzeFiles, ExportProblem, load, PROBLEM_TEXT, type Analysis, type ExportFile } from './analyze'
+import { analyze, analyzeFiles, ExportProblem, load, loadFiles, MAX_REPORT_BYTES, PROBLEM_TEXT, reportTooBig, type Analysis, type ExportFile } from './analyze'
 import { MESSAGE_KEYS, normaliseChat } from './normalise'
 import { revealText } from './reveal'
 
@@ -125,6 +125,16 @@ describe('analyzeFiles', () => {
       { name: 'photo.jpg', text: async () => Promise.reject(new Error('media must not be opened')) },
     ]
     expect((await analyzeFiles(files)).totalMessages).toBe(5)
+  })
+
+  it('refuses a chat report over the size limit without reading it, and skips an oversized other report', async () => {
+    const limit = 1024 * 1024
+    const unread = (name: string): ExportFile => ({ name, size: limit + 1, text: () => Promise.reject(new Error('must not be read')) })
+    await expect(loadFiles([unread('chat_report.json')], undefined, limit)).rejects.toThrow(reportTooBig(limit))
+    const chat = file('chat_report.json', JSON.stringify(fixture.chat_report))
+    const loaded = await loadFiles([chat, unread('location_report.json')], undefined, limit)
+    expect(loaded.model.conversations.length).toBeGreaterThan(0)
+    expect(MAX_REPORT_BYTES).toBe(500 * 1024 * 1024)
   })
 
   it('names what was expected when the folder has no chat report', async () => {

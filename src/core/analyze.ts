@@ -51,7 +51,13 @@ export type Analysis = {
 
 export class WrongPassword extends ExportProblem {}
 
-export type ExportFile ={ name: string; text(): Promise<string> }
+// The most a single report may hold. Bigger than any real export, small enough that reading it cannot freeze or crash the tab.
+export const MAX_REPORT_BYTES = 500 * 1024 * 1024
+
+export const reportTooBig = (limitBytes: number) =>
+  `One of the reports in that export is bigger than the ${Math.round(limitBytes / (1024 * 1024))} MB After Hours will open. Check that you chose the export from Grindr and not another folder.`
+
+export type ExportFile = { name: string; size?: number; text(): Promise<string> }
 export type Loaded = { model: ChatModel; texts: ChatTexts; others: Coverage[]; problems: Problem[] }
 export type Options = { timeZone?: string; cell?: WeekCell | null }
 export type Reports = { chat_report?: unknown } & Partial<Record<OtherReportName, unknown>>
@@ -128,9 +134,10 @@ export async function analyzeFiles(files: ExportFile[], options: Options = {}): 
   return view(await loadFiles(files), options.timeZone ?? 'UTC', options.cell)
 }
 
-export async function loadFiles(files: ExportFile[], onStep: (step: string) => void = () => {}): Promise<Loaded> {
+export async function loadFiles(files: ExportFile[], onStep: (step: string) => void = () => {}, limitBytes = MAX_REPORT_BYTES): Promise<Loaded> {
   const chatFile = files.find((f) => f.name === 'chat_report.json')
   if (!chatFile) throw new ExportProblem(missingChatReport)
+  if ((chatFile.size ?? 0) > limitBytes) throw new ExportProblem(reportTooBig(limitBytes))
   onStep(STEP.chat)
   let chat: unknown
   try {
@@ -144,6 +151,10 @@ export async function loadFiles(files: ExportFile[], onStep: (step: string) => v
   for (const report of OTHER_REPORTS) {
     const file = files.find((f) => f.name === `${report}.json`)
     if (!file) continue
+    if ((file.size ?? 0) > limitBytes) {
+      reports[report] = null
+      continue
+    }
     try {
       reports[report] = JSON.parse(await file.text())
     } catch (error) {
