@@ -30,6 +30,7 @@ test('footer links the build commit to the source', async ({ page }) => {
   await expect(link).toHaveAttribute('href', /^https:\/\/github\.com\/yusaySafadi\/after-hours\/commit\/[0-9a-f]{40}$/)
   const sha = (await link.getAttribute('href'))!.split('/').pop()!
   await expect(link).toHaveText(sha.slice(0, 7))
+  await expect(page.getByRole('contentinfo')).toContainText(`Built from commit ${sha.slice(0, 7)}. Check it yourself`)
 })
 
 test('demo works from the keyboard', async ({ page }) => {
@@ -42,6 +43,10 @@ test('demo works from the keyboard', async ({ page }) => {
   await expect(page.getByText(/messages sent between/)).toBeVisible()
   await page.keyboard.press('Tab')
   await expect(page.getByLabel('Time zone for dates and times')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Show as a table' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('region', { name: 'Scrollable week view' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Clear and close' })).toBeFocused()
   await page.keyboard.press('Enter')
@@ -181,3 +186,58 @@ test('coverage dates follow the viewing time zone without reading again', async 
 function coverageText(first: string, last: string, long: (iso: string) => string) {
   return first === last ? `Only ${long(first)}` : `${long(first)} to ${long(last)}`
 }
+
+test('shows the week as a heatmap with a legend and a note, and as a table by keyboard', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const week = page.getByRole('region', { name: 'Your week' })
+  const grid = week.getByTestId('heatmap')
+  await expect(grid.getByTestId('cell')).toHaveCount(7 * 24)
+  await expect(grid.getByText('Mon', { exact: true })).toHaveCount(1)
+  await expect(grid.getByRole('img', { name: /^Monday 00:00, [\d,]+ messages?$/ })).toHaveCount(1)
+  await expect(week.getByTestId('legend').getByRole('listitem').first()).toHaveText('No messages')
+  expect(await week.getByTestId('legend').getByRole('listitem').count()).toBeGreaterThan(1)
+  await expect(week.getByTestId('week-note')).toContainText('Each row is one calendar day, midnight to midnight.')
+  await expect(week.getByTestId('week-note')).not.toContainText('18:00')
+
+  const total = Number((await page.locator('.number').innerText()).replaceAll(',', ''))
+  const toggle = week.getByRole('button', { name: 'Show as a table' })
+  await toggle.focus()
+  await page.keyboard.press('Enter')
+  const table = week.getByRole('table', { name: 'Messages by weekday and hour' })
+  await expect(table.locator('tbody tr')).toHaveCount(7)
+  await expect(table.locator('thead th[scope="col"]')).toHaveCount(25)
+  await expect(table.locator('thead th[scope="col"]').first()).toHaveText('Weekday')
+  await expect(table.locator('tbody th[scope="row"]')).toHaveCount(7)
+  const counts = await table.locator('tbody td').allInnerTexts()
+  expect(counts).toHaveLength(7 * 24)
+  expect(counts.reduce((sum, text) => sum + Number(text.replaceAll(',', '')), 0)).toBe(total)
+  await expect(week.getByTestId('heatmap')).toHaveCount(0)
+
+  await expect(week.getByRole('button', { name: 'Show as a heatmap' })).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(week.getByTestId('heatmap')).toBeVisible()
+  await expect(table).toHaveCount(0)
+})
+
+test('changing the viewing time zone changes the heatmap without reading again', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const picker = page.getByLabel('Time zone for dates and times')
+  const week = page.getByRole('region', { name: 'Your week' })
+  for (const zone of ['UTC', 'Pacific/Kiritimati']) {
+    await picker.selectOption(zone)
+    await expect(week.getByTestId('week-note')).toContainText(`Hours are in ${zone.replaceAll('_', ' ')}.`)
+    const expected = analyze(demoExport(), { timeZone: zone }).week.cells
+    const labels = await week.getByTestId('cell').evaluateAll((cells) => cells.map((cell) => cell.getAttribute('aria-label')))
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+    expect(labels).toEqual(
+      expected.flatMap((row, day) => row.map((count, hour) => `${days[day]} ${String(hour).padStart(2, '0')}:00, ${count === 1 ? '1 message' : `${count.toLocaleString('en-GB')} messages`}`)),
+    )
+  }
+  const kiritimati = await week.getByTestId('cell').evaluateAll((cells) => cells.map((cell) => cell.getAttribute('aria-label')))
+  await picker.selectOption('UTC')
+  await expect(week.getByTestId('week-note')).toContainText('Hours are in UTC.')
+  const back = await week.getByTestId('cell').evaluateAll((cells) => cells.map((cell) => cell.getAttribute('aria-label')))
+  expect(back).not.toEqual(kiritimati)
+})

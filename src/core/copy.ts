@@ -24,3 +24,25 @@ export const PANEL_ITEMS = [
   'A conversation has no name and no link to the other person, so it cannot say who anyone was or whether two conversations were with the same person.',
   'Each report covers its own span of time. Dates outside that span are unknown, not quiet.',
 ]
+
+export const WEEK_TITLE = 'Your week'
+
+export const WEEK_INTRO = 'How many messages you sent in each hour of the week.'
+
+export function weekNote(timeZone: string) {
+  return `Hours are in ${timeZone.replaceAll('_', ' ')}. Each row is one calendar day, midnight to midnight.`
+}
+
+export const formatCount = (count: number) => count.toLocaleString('en-GB')
+
+export const WEEK_TO_TABLE = 'Show as a table'
+export const WEEK_TO_HEATMAP = 'Show as a heatmap'
+export const WEEK_NONE = 'No messages'
+
+export function weekCellLabel(weekday: string, hour: number, count: number) {
+  return `${weekday} ${String(hour).padStart(2, '0')}:00, ${count === 1 ? '1 message' : `${formatCount(count)} messages`}`
+}
+
+export function legendRange(from: number, to: number) {
+  return from === to ? formatCount(from) : `${formatCount(from)} to ${formatCount(to)}`
+}

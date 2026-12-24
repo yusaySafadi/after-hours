@@ -9,8 +9,10 @@ import {
   type Problem,
   type ReportName,
 } from './normalise'
+import { weekCounts, type Week } from './heatmap'
 import { localTime } from './time'
 
+export { legendSteps, rampStep, WEEKDAYS, type LegendStep, type Week } from './heatmap'
 export { ExportProblem, PROBLEM_TEXT, problemText, type Problem, type ReportName } from './normalise'
 export { localTime, nightOf, type LocalTime } from './time'
 
@@ -31,6 +33,7 @@ export type Analysis = {
   lastAt: number | null
   firstDate: string | null
   lastDate: string | null
+  week: Week
   coverage: CoverageRow[]
   problems: Problem[]
 }
@@ -90,6 +93,7 @@ export function view({ model, others, problems }: Loaded, timeZone: string): Ana
     lastAt,
     firstDate: day(firstAt),
     lastDate: day(lastAt),
+    week: weekCounts(model, timeZone),
     coverage,
     problems,
   }

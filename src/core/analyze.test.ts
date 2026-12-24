@@ -34,6 +34,7 @@ describe('analyze', () => {
       lastAt: Date.UTC(2024, 2, 31, 0, 1),
       firstDate: '2024-01-05',
       lastDate: '2024-03-31',
+      week: { cells: expect.any(Array), max: 2 },
       coverage: [
         { report: 'chat_report', label: 'Chat report', state: 'read', firstDate: '2024-01-05', lastDate: '2024-03-31' },
         { report: 'location_report', label: 'Location report', state: 'missing', firstDate: null, lastDate: null },
@@ -192,6 +193,7 @@ describe('allowlist', () => {
     const result: Analysis = analyze({ chat_report: dirty, ...otherReports })
     expect([...keysOf(result)].sort()).toEqual(
       [
+        'cells',
         'conversationCount',
         'coverage',
         'firstAt',
@@ -199,12 +201,14 @@ describe('allowlist', () => {
         'label',
         'lastAt',
         'lastDate',
+        'max',
         'problems',
         'report',
         'state',
         'timeZone',
         'totalMessages',
         'unknownTypeCount',
+        'week',
       ].sort(),
     )
     const text = JSON.stringify(result)
