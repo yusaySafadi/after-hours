@@ -16,10 +16,10 @@ Working towards the first release, 0.1.
 
 **Done**
 - Try the site with made-up data
+- Check for yourself that nothing leaves the browser
 
 **Now**
 - Open your own extracted export folder
-- Check for yourself that nothing leaves the browser
 - Choose the time zone the times are shown in
 
 **Next**
