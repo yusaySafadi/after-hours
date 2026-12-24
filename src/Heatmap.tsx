@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { legendSteps, rampStep, WEEKDAYS, type Week } from './core/analyze'
-import { legendRange, weekCellLabel, weekNote, WEEK_INTRO, WEEK_NONE, WEEK_TITLE, WEEK_TO_HEATMAP, WEEK_TO_TABLE } from './core/copy'
+import { formatCount, legendRange, weekCellLabel, weekNote, WEEK_INTRO, WEEK_NONE, WEEK_TITLE, WEEK_TO_HEATMAP, WEEK_TO_TABLE } from './core/copy'
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
 const hourText = (hour: number) => String(hour).padStart(2, '0')
@@ -25,20 +25,22 @@ export function Heatmap({ week, timeZone }: { week: Week; timeZone: string }) {
 
 function WeekGrid({ week }: { week: Week }) {
   return (
-    <div className="scroll" tabIndex={0} role="region" aria-label="Scrollable week view">
-      <div className="grid" role="group" aria-label="Messages by weekday and hour" data-testid="heatmap">
-        <span />
-        {HOURS.map((hour) => (
-          <span key={hour} className="hour" aria-hidden="true">
-            {hour % 3 === 0 ? hourText(hour) : ''}
-          </span>
-        ))}
-        {week.cells.map((row, day) => (
-          <Row key={WEEKDAYS[day]} day={day} row={row} max={week.max} />
-        ))}
+    <>
+      <div className="scroll" tabIndex={0} role="region" aria-label="Scrollable week view">
+        <div className="grid" role="group" aria-label="Messages by weekday and hour" data-testid="heatmap">
+          <span />
+          {HOURS.map((hour) => (
+            <span key={hour} className="hour" aria-hidden="true">
+              {hour % 3 === 0 ? hourText(hour) : ''}
+            </span>
+          ))}
+          {week.cells.map((row, day) => (
+            <Row key={WEEKDAYS[day]} day={day} row={row} max={week.max} />
+          ))}
+        </div>
       </div>
       <Legend max={week.max} />
-    </div>
+    </>
   )
 }
 
@@ -85,7 +87,9 @@ function WeekTable({ week }: { week: Week }) {
         <caption className="sr-only">Messages by weekday and hour</caption>
         <thead>
           <tr>
-            <td />
+            <th scope="col">
+              <span className="sr-only">Weekday</span>
+            </th>
             {HOURS.map((hour) => (
               <th key={hour} scope="col">
                 {hourText(hour)}
@@ -98,7 +102,7 @@ function WeekTable({ week }: { week: Week }) {
             <tr key={WEEKDAYS[day]}>
               <th scope="row">{WEEKDAYS[day]}</th>
               {row.map((count, hour) => (
-                <td key={hour}>{count}</td>
+                <td key={hour}>{formatCount(count)}</td>
               ))}
             </tr>
           ))}

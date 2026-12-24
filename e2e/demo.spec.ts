@@ -194,11 +194,11 @@ test('shows the week as a heatmap with a legend and a note, and as a table by ke
   const grid = week.getByTestId('heatmap')
   await expect(grid.getByTestId('cell')).toHaveCount(7 * 24)
   await expect(grid.getByText('Mon', { exact: true })).toHaveCount(1)
-  await expect(grid.getByRole('img', { name: /^Monday 00:00, \d+ messages?$/ })).toHaveCount(1)
+  await expect(grid.getByRole('img', { name: /^Monday 00:00, [\d,]+ messages?$/ })).toHaveCount(1)
   await expect(week.getByTestId('legend').getByRole('listitem').first()).toHaveText('No messages')
   expect(await week.getByTestId('legend').getByRole('listitem').count()).toBeGreaterThan(1)
-  await expect(week.getByTestId('week-note')).toContainText('18:00 to 06:00')
-  await expect(week.getByTestId('week-note')).toContainText('belongs to the evening it starts')
+  await expect(week.getByTestId('week-note')).toContainText('Each row is one calendar day, midnight to midnight.')
+  await expect(week.getByTestId('week-note')).not.toContainText('18:00')
 
   const total = Number((await page.locator('.number').innerText()).replaceAll(',', ''))
   const toggle = week.getByRole('button', { name: 'Show as a table' })
@@ -206,11 +206,12 @@ test('shows the week as a heatmap with a legend and a note, and as a table by ke
   await page.keyboard.press('Enter')
   const table = week.getByRole('table', { name: 'Messages by weekday and hour' })
   await expect(table.locator('tbody tr')).toHaveCount(7)
-  await expect(table.locator('thead th[scope="col"]')).toHaveCount(24)
+  await expect(table.locator('thead th[scope="col"]')).toHaveCount(25)
+  await expect(table.locator('thead th[scope="col"]').first()).toHaveText('Weekday')
   await expect(table.locator('tbody th[scope="row"]')).toHaveCount(7)
   const counts = await table.locator('tbody td').allInnerTexts()
   expect(counts).toHaveLength(7 * 24)
-  expect(counts.reduce((sum, text) => sum + Number(text), 0)).toBe(total)
+  expect(counts.reduce((sum, text) => sum + Number(text.replaceAll(',', '')), 0)).toBe(total)
   await expect(week.getByTestId('heatmap')).toHaveCount(0)
 
   await expect(week.getByRole('button', { name: 'Show as a heatmap' })).toBeFocused()
@@ -231,7 +232,7 @@ test('changing the viewing time zone changes the heatmap without reading again',
     const labels = await week.getByTestId('cell').evaluateAll((cells) => cells.map((cell) => cell.getAttribute('aria-label')))
     const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
     expect(labels).toEqual(
-      expected.flatMap((row, day) => row.map((count, hour) => `${days[day]} ${String(hour).padStart(2, '0')}:00, ${count === 1 ? '1 message' : `${count} messages`}`)),
+      expected.flatMap((row, day) => row.map((count, hour) => `${days[day]} ${String(hour).padStart(2, '0')}:00, ${count === 1 ? '1 message' : `${count.toLocaleString('en-GB')} messages`}`)),
     )
   }
   const kiritimati = await week.getByTestId('cell').evaluateAll((cells) => cells.map((cell) => cell.getAttribute('aria-label')))
