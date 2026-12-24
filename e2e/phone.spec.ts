@@ -232,6 +232,46 @@ test('forward after clearing the export does not open a conversation of the old 
   await expect(list).toBeVisible()
 })
 
+test('an ignored old entry does not trap Back on a conversation', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const list = page.getByRole('region', { name: 'Scrollable conversation list' })
+  await list.locator('[data-open]').first().tap()
+  await page.goBack()
+  await page.getByRole('button', { name: 'Clear and close' }).tap()
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.goForward()
+  await list.locator('[data-open]').first().tap()
+  await expect(list).toBeHidden()
+  await page.goBack()
+  await expect(list).toBeVisible()
+})
+
+test('forward after a reload and a new import does not open an old conversation', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const list = page.getByRole('region', { name: 'Scrollable conversation list' })
+  await list.locator('[data-open]').first().tap()
+  await page.goBack()
+  await page.reload()
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.goForward()
+  await expect(page.getByTestId('total')).toBeVisible()
+  await expect(list).toBeVisible()
+})
+
+test('narrowing the screen on the check page adds no history entry', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 800 })
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('region', { name: 'Scrollable conversation list' }).locator('[data-open]').first().click()
+  await page.getByRole('link', { name: 'Check it yourself' }).click()
+  await expect(page).toHaveURL(/#check$/)
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goBack()
+  await expect(page).not.toHaveURL(/#check/)
+})
+
 test('choosing another conversation updates the history entry', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 800 })
   await page.goto('')

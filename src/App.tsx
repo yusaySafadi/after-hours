@@ -28,7 +28,7 @@ export function App() {
   const showTextRef = useRef(false)
   const worker = useRef<Worker | null>(null)
   const pushed = useRef(false)
-  const importId = useRef(0)
+  const importId = useRef(crypto.randomUUID())
   const openRef = useRef<(key: number) => void>(() => {})
   const heading = useRef<HTMLHeadingElement>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -56,8 +56,7 @@ export function App() {
     const sync = () => setOnCheck(location.hash === '#check')
     const back = () => {
       const key = history.state?.conversation
-      if (typeof key === 'number') {
-        if (history.state.importId !== importId.current) return
+      if (typeof key === 'number' && history.state.importId === importId.current) {
         pushed.current = true
         if (openedRef.current !== key) openRef.current(key)
       } else if (pushed.current) {
@@ -79,14 +78,14 @@ export function App() {
   // On a phone a conversation is its own screen, so the browser's back button has to leave it. This also covers a screen that turns narrow while a conversation is open.
   const phone = usePhone()
   useEffect(() => {
-    if (opened === null) return
+    if (opened === null || location.hash === '#check') return
     const state = { conversation: opened, importId: importId.current }
     if (pushed.current) history.replaceState(state, '')
     else if (phone) {
       pushed.current = true
       history.pushState(state, '')
     }
-  }, [phone, opened])
+  }, [phone, opened, onCheck])
   const firstRender = useRef(true)
   useLayoutEffect(() => {
     if (firstRender.current) firstRender.current = false
@@ -106,7 +105,7 @@ export function App() {
     stopWorker()
     stopZipBusy()
     requested.current = null
-    importId.current++
+    importId.current = crypto.randomUUID()
     setCell(null)
     closeConversation()
     // A zip stays on the landing page until its password is confirmed, so a wrong password does not redraw the page.
@@ -250,7 +249,7 @@ export function App() {
   function clearAndClose() {
     stopWorker()
     requested.current = null
-    importId.current++
+    importId.current = crypto.randomUUID()
     setCell(null)
     closeConversation()
     if (picker.current) picker.current.value = ''
