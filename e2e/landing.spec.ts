@@ -348,6 +348,19 @@ test('Explore this week is off for a week the export does not reach, and works f
   await expect(explore).not.toHaveAttribute('aria-disabled', 'true')
 })
 
+test('Explore this week is also off for a week the timeline holds but the chat report does not reach', async ({ page }) => {
+  const edge = data.buildings.find((week) => week.state === 'outside')!
+  const slots = yearView(data, Number(edge.start.slice(0, 4))).buildings
+  const index = slots.findIndex((week) => week.start === edge.start)
+  await page.goto('')
+  await yearButton(page, Number(edge.start.slice(0, 4))).click()
+  await slider(page).focus()
+  await page.keyboard.press('Home')
+  for (let step = 0; step < index; step++) await page.keyboard.press('ArrowRight')
+  await expect(readout(page)).toContainText(`Week of ${dayText(edge.start)}: not in your export.`)
+  await expect(page.getByRole('button', { name: 'Explore this week' })).toHaveAttribute('aria-disabled', 'true')
+})
+
 test('dragging across the skyline scrubs through the weeks', async ({ page }) => {
   await page.goto('')
   const box = (await visibleBox(page))!

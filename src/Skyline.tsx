@@ -75,8 +75,8 @@ function YearSkyline({ skyline, onExplore }: Props) {
   const shownIndex = preview ?? pinnedIndex
   const shown = buildings[shownIndex]
   const current = buildings[pinnedIndex]
-  // The Explorer's timeline holds only the weeks the export reaches, so an empty lot has nothing to open.
-  const inTimeline = useMemo(() => skyline.buildings.some((b) => b.start === current.start), [skyline, current.start])
+  // A week the chat report does not reach, whether an empty lot or a gap between reports, is labelled "not in your export" and has nothing to open.
+  const canExplore = current.state !== 'outside'
   const moonIndex =buildings.findIndex((b) => b.start === busiest)
   const clamp = (index: number) => Math.max(0, Math.min(count - 1, index))
   const weekAt = (clientX: number) => {
@@ -181,7 +181,7 @@ function YearSkyline({ skyline, onExplore }: Props) {
             {skylineHeadline(dayText(shown.start), shown, shown.start === busiest, year)}
             <span className="insight-support">{skylineDetail(shown, perWindow)}</span>
           </p>
-          <button type="button" className="choice" aria-disabled={!inTimeline || undefined} onClick={() => inTimeline && onExplore(current.start)}>
+          <button type="button" className="choice" aria-disabled={!canExplore || undefined} onClick={() => canExplore && onExplore(current.start)}>
             {SKYLINE_EXPLORE}
           </button>
         </div>
