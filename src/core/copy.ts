@@ -112,4 +112,5 @@ export const NO_CONVERSATIONS = 'There are no conversations in this export.'
 export const SHOW_TEXT = 'Show text'
 export const SHOW_TEXT_NOTE = 'Off each time you open a conversation. Phone numbers, email addresses, links and @handles stay hidden even when text is shown.'
 export const TEXT_LOADING = 'Reading the text.'
-export const textCutText = (shown: number, length: number) => `Showing the first ${formatCount(shown)} of ${formatCount(length)} characters.`
+export const textCutText = (preview: number, length: number) =>
+  `This message is ${formatCount(length)} characters long. The preview stops after ${formatCount(preview)} characters, counted after contact details are hidden.`

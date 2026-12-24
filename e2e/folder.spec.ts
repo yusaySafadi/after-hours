@@ -475,7 +475,7 @@ test.describe('showing a conversation text', () => {
     await page.getByRole('button', { name: '1 May 2024, 10:00' }).click()
     await detail.getByRole('checkbox', { name: 'Show text' }).check()
     const long = detail.locator('.message-timeline li .words').nth(1)
-    await expect(long).toContainText('Showing the first 280 of 400 characters.')
+    await expect(long).toContainText('This message is 400 characters long. The preview stops after 280 characters')
     expect((await long.innerText()).startsWith('y'.repeat(280))).toBe(true)
   })
 

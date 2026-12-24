@@ -11,8 +11,13 @@ export type RevealedText = {
 }
 
 const EMAIL = /[^\s@<>()[\]]+@[^\s@<>()[\]]+\.[^\s@<>()[\]]+/g
-const LINK = /\b(?:https?:\/\/|www\.)\S+|\b[\w-]+(?:\.[\w-]+)*\.(?:com|net|org|io|co|app|me|de|uk|ly|gl|link|info|xyz)\b(?:\/\S*)?/gi
-const HANDLE = /(?<![\w@])@\w{2,}/g
+// A link ends before trailing punctuation. Without a scheme it is a dotted name ending in a lowercase 2 to 24 letter part, optionally followed by a port and a path, query or fragment.
+const LINK_END = String.raw`(?=[.,;:!?)\]'"]*(?:\s|$))`
+const LINK = new RegExp(
+  String.raw`\b(?:https?:\/\/|www\.)\S+?${LINK_END}|(?<![@\w.-])[\w-]+(?:\.[\w-]+)*\.[a-z]{2,24}(?![\w-])(?::\d+)?(?:[/?#]\S*?)?${LINK_END}`,
+  'gi',
+)
+const HANDLE = /(?<![\p{L}\p{N}_@])@[\p{L}\p{N}_]+(?:[.-][\p{L}\p{N}_]+)*/gu
 // A digit run that may be broken by spaces, dots, dashes or brackets, so "0151 234 5678" and "0 1 5 1" are both caught.
 const NUMBER = /[+(]?\d(?:[\s().-]*\d){6,}/g
 

@@ -131,7 +131,7 @@ export function normaliseChat(chat: unknown): { model: ChatModel; texts: ChatTex
       if (seen.has(key)) continue
       seen.add(key)
       messages.push({ at, type: label === null ? null : (Object.hasOwn(TYPE_LABELS, label) ? TYPE_LABELS[label] : 'Other') })
-      words.push(isRecord(record.body) && typeof record.body.text === 'string' ? record.body.text : null)
+      words.push(label === 'Text' && isRecord(record.body) && typeof record.body.text === 'string' ? record.body.text : null)
     }
     conversations.push({ messages })
     texts.push(words)
