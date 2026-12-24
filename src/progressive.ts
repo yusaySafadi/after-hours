@@ -10,10 +10,14 @@ export function useProgressive(items: readonly unknown[], chunk: number, restart
   const generation = fresh ? progress.generation + 1 : progress.generation
 
   useEffect(() => {
+    if (fresh) {
+      setProgress({ restartOn, count, generation })
+      return
+    }
     if (count >= items.length) return
     const frame = requestAnimationFrame(() => setProgress({ restartOn, count: count + chunk, generation }))
     return () => cancelAnimationFrame(frame)
-  }, [items.length, restartOn, count, chunk, generation])
+  }, [items.length, restartOn, count, chunk, generation, fresh])
 
   return { shown: Math.min(count, items.length), generation }
 }

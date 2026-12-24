@@ -1,4 +1,4 @@
-import type { Ref } from 'react'
+import { memo, type Ref } from 'react'
 import type { Category, ConversationDetail as Detail } from './core/detail'
 import { spanText } from './core/conversations'
 import {
@@ -62,6 +62,33 @@ type Props = {
 
 const MESSAGE_CHUNK = 200
 
+// A full chunk keeps the same props while later ones are added, so React skips it and a long conversation is not rebuilt on every frame.
+const MessageChunk = memo(function MessageChunk({ messages, start, end, texts }: { messages: Detail['messages']; start: number; end: number; texts: RevealedText[] | null }) {
+  return messages.slice(start, end).map((message, offset) => {
+    const words = texts?.[start + offset]
+    return (
+      <li key={start + offset}>
+        <CategoryIcon category={message.category} />
+        <span className="what">{message.category}</span>
+        <span className="when">
+          {dayText(message.date)}, {message.time}
+        </span>
+        {words?.text && (
+          <span className="words">
+            {words.text}
+            {words.truncated && (
+              <>
+                {'… '}
+                <span className="when">{textCutText(TEXT_LIMIT, words.length)}</span>
+              </>
+            )}
+          </span>
+        )}
+      </li>
+    )
+  })
+})
+
 export function ConversationDetail({ detail, heading, reveal, onClose }: Props) {
   const { shown } = useProgressive(detail?.messages ?? NONE, MESSAGE_CHUNK)
   if (!detail) {
@@ -122,29 +149,9 @@ export function ConversationDetail({ detail, heading, reveal, onClose }: Props) 
       )}
       <div className="scroll bounded detail-scroll" tabIndex={0} role="region" aria-label="Scrollable message timeline">
         <ol className="message-timeline">
-          {detail.messages.slice(0, shown).map((message, i) => {
-            const words = reveal.shown ? reveal.texts?.[i] : undefined
-            return (
-              <li key={i}>
-                <CategoryIcon category={message.category} />
-                <span className="what">{message.category}</span>
-                <span className="when">
-                  {dayText(message.date)}, {message.time}
-                </span>
-                {words?.text && (
-                  <span className="words">
-                    {words.text}
-                    {words.truncated && (
-                      <>
-                        {'… '}
-                        <span className="when">{textCutText(TEXT_LIMIT, words.length)}</span>
-                      </>
-                    )}
-                  </span>
-                )}
-              </li>
-            )
-          })}
+          {Array.from({ length: Math.ceil(shown / MESSAGE_CHUNK) }, (_, chunk) => (
+            <MessageChunk key={chunk} messages={detail.messages} start={chunk * MESSAGE_CHUNK} end={Math.min((chunk + 1) * MESSAGE_CHUNK, shown)} texts={reveal.shown ? reveal.texts : null} />
+          ))}
         </ol>
       </div>
     </>
