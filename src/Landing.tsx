@@ -1,8 +1,27 @@
-import type { Ref } from 'react'
+import type { FormEvent, Ref } from 'react'
 
-type Props = { heading: Ref<HTMLHeadingElement>; onOpen: () => void; onDemo: () => void }
+type Props = {
+  heading: Ref<HTMLHeadingElement>
+  passwordField: Ref<HTMLInputElement>
+  zipName: string | null
+  password: string
+  notice: string | null
+  noticeKey: number
+  busy: boolean
+  busyStep: string | null
+  onOpen: () => void
+  onDemo: () => void
+  onPickZip: () => void
+  onPassword: (value: string) => void
+  onOpenZip: () => void
+}
 
-export function Landing({ heading, onOpen, onDemo }: Props) {
+export function Landing({ heading, passwordField, zipName, password, notice, noticeKey, busy, busyStep, onOpen, onDemo, onPickZip, onPassword, onOpenZip }: Props) {
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    if (zipName && !busy) onOpenZip()
+  }
+
   return (
     <section aria-labelledby="title">
       <h1 id="title" ref={heading} tabIndex={-1}>
@@ -23,6 +42,49 @@ export function Landing({ heading, onOpen, onDemo }: Props) {
       <p className="note" id="open-note">
         Choose the folder you extracted from your Grindr export. Your browser may say it will upload the files. It only lets this page read them, and nothing is sent anywhere.
       </p>
+
+      <form className="zipform" aria-labelledby="zip-title" onSubmit={submit}>
+        <h2 id="zip-title">Or open the zip</h2>
+        <p className="note">
+          Choose the zip you downloaded from Grindr and type its password. Only the reports are read. Photos and videos inside the zip are never opened, and the password stays in this page.
+        </p>
+        <div className="choices">
+          <button type="button" className="choice" onClick={onPickZip}>
+            {zipName ? 'Choose a different zip' : 'Choose the zip'}
+          </button>
+        </div>
+        <p className="note" data-testid="zip-name">
+          {zipName ? `Chosen: ${zipName}` : 'No zip chosen yet.'}
+        </p>
+        <label className="field" htmlFor="zip-password">
+          Zip password
+          <input
+            id="zip-password"
+            ref={passwordField}
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            value={password}
+            aria-describedby={notice ? 'zip-notice' : undefined}
+            aria-invalid={notice ? true : undefined}
+            onChange={(event) => onPassword(event.target.value)}
+          />
+        </label>
+        <div className="choices">
+          <button type="submit" className="choice" aria-disabled={!zipName} aria-busy={busy || undefined}>
+            Open the zip
+          </button>
+        </div>
+        <div className="zip-message">
+          <p className="notice" id="zip-notice" role="alert" key={noticeKey}>
+            {busyStep ? '' : (notice ?? '')}
+          </p>
+          <p className="step" role="status" data-testid="zip-step">
+            {busyStep ?? ''}
+          </p>
+        </div>
+      </form>
+
       <p className="note">
         <a href="#check">Check it yourself</a>: see for yourself that nothing leaves your browser.
       </p>

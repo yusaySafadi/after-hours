@@ -48,7 +48,9 @@ export type Analysis = {
   problems: Problem[]
 }
 
-export type ExportFile = { name: string; text(): Promise<string> }
+export class WrongPassword extends ExportProblem {}
+
+export type ExportFile ={ name: string; text(): Promise<string> }
 export type Loaded = { model: ChatModel; others: Coverage[]; problems: Problem[] }
 export type Options = { timeZone?: string; cell?: WeekCell | null }
 export type Reports = { chat_report?: unknown } & Partial<Record<OtherReportName, unknown>>
@@ -113,13 +115,22 @@ export function view({ model, others, problems }: Loaded, timeZone: string, cell
 const missingChatReport =
   'There is no chat report in what you chose. After Hours expects a file named chat_report.json, which sits in the chat_report folder of a Grindr export.'
 
+export const STEP = {
+  opening: 'Opening the zip',
+  password: 'Checking the password',
+  chat: 'Reading the chat report',
+  others: 'Reading the other reports',
+  counting: 'Counting',
+}
+
 export async function analyzeFiles(files: ExportFile[], options: Options = {}): Promise<Analysis> {
   return view(await loadFiles(files), options.timeZone ?? 'UTC', options.cell)
 }
 
-export async function loadFiles(files: ExportFile[]): Promise<Loaded> {
+export async function loadFiles(files: ExportFile[], onStep: (step: string) => void = () => {}): Promise<Loaded> {
   const chatFile = files.find((f) => f.name === 'chat_report.json')
   if (!chatFile) throw new ExportProblem(missingChatReport)
+  onStep(STEP.chat)
   let chat: unknown
   try {
     chat = JSON.parse(await chatFile.text())
@@ -128,12 +139,14 @@ export async function loadFiles(files: ExportFile[]): Promise<Loaded> {
   }
 
   const reports: Reports = { chat_report: chat }
+  onStep(STEP.others)
   for (const report of OTHER_REPORTS) {
     const file = files.find((f) => f.name === `${report}.json`)
     if (!file) continue
     try {
       reports[report] = JSON.parse(await file.text())
-    } catch {
+    } catch (error) {
+      if (error instanceof WrongPassword) throw error
       reports[report] = null
     }
   }
