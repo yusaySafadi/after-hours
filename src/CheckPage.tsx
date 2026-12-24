@@ -16,6 +16,8 @@ const RULES: Record<string, string> = {
   "script-src 'self'": 'Scripts can only come from this site. No script from anywhere else, and none written into the page itself.',
   "style-src 'self'": 'Styles can only come from this site.',
   "connect-src 'self'": 'The page can only make network requests to this site. Links you choose to click, like the one to the source code, still open other sites.',
+  'worker-src blob:':
+    'The background worker that reads your export can only be started from code the page itself carries, never from an address. That makes it follow every rule on this list, including the one that stops network requests to other sites.',
   "object-src 'none'": 'No plug-ins or embedded objects.',
   "base-uri 'none'": 'The page cannot change the base address its relative links are built from.',
   "form-action 'none'": 'No form on the page can send anything anywhere.',

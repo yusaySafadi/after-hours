@@ -25,6 +25,8 @@ function csp(): Plugin {
         dev ? "script-src 'self' 'unsafe-inline'" : "script-src 'self'",
         dev ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'",
         dev ? "connect-src 'self' ws://localhost:* ws://127.0.0.1:*" : "connect-src 'self'",
+        // The dev server's blob worker imports the worker from the dev server, which the build does not.
+        dev ? "worker-src blob: 'self'" : 'worker-src blob:',
         "object-src 'none'",
         "base-uri 'none'",
         "form-action 'none'",

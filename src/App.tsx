@@ -8,6 +8,7 @@ import { Intro, introSeen } from './Intro'
 import { Landing } from './Landing'
 import { introFacts } from './core/intro'
 import { Result } from './Result'
+import { startWorker } from './startWorker'
 import { browserZone } from './TimeZonePicker'
 
 type View = { name: 'landing' } | { name: 'intro' | 'result'; result: Analysis; demo: boolean } | { name: 'error'; message: string }
@@ -88,7 +89,7 @@ export function App() {
       setNotice(null)
       setReading(demo ? 'Reading the made-up export.' : 'Reading your export.')
     }
-    const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+    const w = startWorker()
     worker.current = w
     w.onmessage = (event: MessageEvent<WorkerResponse>) => {
       const response = event.data

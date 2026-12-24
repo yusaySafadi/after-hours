@@ -1,7 +1,8 @@
 import { BlobReader, ZipReader } from '@zip.js/zip.js/lib/zip-core-native.js'
 import { describe, expect, it } from 'vitest'
-import { analyze, loadFiles, STEP, view } from './analyze'
+import { analyze, loadFiles, MAX_REPORT_BYTES, reportTooBig, STEP, view } from './analyze'
 import { demoExport } from './demo'
+import { ExportProblem } from './normalise'
 import { WrongPassword, ZIP_TEXT, zipFiles } from './zip'
 import { makeZip, MADE_UP_PASSWORD, MEDIA_BYTES } from './zipFixture'
 
@@ -55,6 +56,28 @@ describe('zipFiles', () => {
   it('says what it expected when the zip has no chat report', async () => {
     const zip = blob(await makeZip({ reports: { login_report: '{}' } }))
     await expect(zipFiles(zip, MADE_UP_PASSWORD)).rejects.toThrow(ZIP_TEXT.noChat)
+  })
+
+  it('refuses a zip with more files than the limit, naming the limit and not anything from the file', async () => {
+    const zip = blob(await makeZip({ media: ['export/media/secret-name.jpg', 'export/media/b.jpg', 'export/media/c.jpg'] }))
+    const error = await zipFiles(zip, MADE_UP_PASSWORD, undefined, { entries: 5, reportBytes: MAX_REPORT_BYTES }).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ExportProblem)
+    expect((error as Error).message).toBe(ZIP_TEXT.tooManyFiles(5))
+    expect((error as Error).message).toContain('5')
+    expect((error as Error).message).not.toContain('secret-name')
+    await expect(zipFiles(zip, MADE_UP_PASSWORD, undefined, { entries: 7, reportBytes: MAX_REPORT_BYTES })).resolves.toHaveLength(4)
+  })
+
+  it('refuses a report whose size is over the limit before reading any of it', async () => {
+    const big = JSON.stringify({ conversations: [], padding: ' '.repeat(2 * 1024 * 1024) })
+    const zip = blob(await makeZip({ reports: { chat_report: big } }))
+    const reader = new RecordingReader(zip)
+    const error = await zipFiles(reader, MADE_UP_PASSWORD, undefined, { entries: 10_000, reportBytes: 1024 * 1024 }).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ExportProblem)
+    expect((error as Error).message).toBe(reportTooBig(1024 * 1024))
+    expect((error as Error).message).toContain('1 MB')
+    expect(reader.ranges.every(([from]) => from >= zip.size - 65_557)).toBe(true)
+    await expect(zipFiles(zip, MADE_UP_PASSWORD, undefined, { entries: 10_000, reportBytes: 4 * 1024 * 1024 })).resolves.toHaveLength(1)
   })
 
   it('never reads a byte inside a media entry and only exposes report files', async () => {
