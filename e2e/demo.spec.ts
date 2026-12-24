@@ -372,3 +372,62 @@ test.describe('conversation list', () => {
     await expect(newest).toHaveText('10 December 2026, 11:05')
   })
 })
+
+test.describe('bounded tables', () => {
+  const VIEWPORT = { width: 1280, height: 800 }
+  const MAX_REGION = VIEWPORT.height * 0.6
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize(VIEWPORT)
+    await page.goto('')
+    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  })
+
+  test('the conversation list scrolls inside a bounded region and keeps its header in view', async ({ page }) => {
+    const region = page.getByRole('region', { name: 'Scrollable conversation list' })
+    await expect(region.locator('tbody tr')).toHaveCount(150)
+    expect((await region.boundingBox())!.height).toBeLessThanOrEqual(MAX_REGION + 1)
+    expect(await region.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(5000)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+
+    await region.scrollIntoViewIfNeeded()
+    await region.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+    const sort = region.getByRole('button', { name: 'Size' })
+    await expect(sort).toBeInViewport()
+    const box = (await region.boundingBox())!
+    const header = (await sort.boundingBox())!
+    expect(header.y).toBeGreaterThanOrEqual(box.y)
+    expect(header.y + header.height).toBeLessThanOrEqual(box.y + box.height)
+    await expect(page.getByTestId('conversation-detail')).toBeInViewport()
+  })
+
+  test('the timeline table scrolls inside a bounded region and keeps its header in view', async ({ page }) => {
+    const months = page.getByRole('region', { name: 'Your months' })
+    await months.getByRole('button', { name: 'Show as a table' }).click()
+    const region = months.getByRole('region', { name: 'Scrollable month view' })
+    await expect(region.locator('tbody tr').first()).toBeVisible()
+    expect((await region.boundingBox())!.height).toBeLessThanOrEqual(MAX_REGION + 1)
+
+    await region.scrollIntoViewIfNeeded()
+    await region.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+    const heading = region.getByRole('columnheader', { name: 'Messages sent' })
+    const box = (await region.boundingBox())!
+    const header = (await heading.boundingBox())!
+    expect(header.y).toBeGreaterThanOrEqual(box.y)
+    expect(header.y + header.height).toBeLessThanOrEqual(box.y + box.height)
+    await expect(region.locator('tbody tr').last()).toBeInViewport()
+  })
+
+  test('the scroll regions stay focusable and a sort button shows its focus in the sticky header', async ({ page }) => {
+    const region = page.getByRole('region', { name: 'Scrollable conversation list' })
+    await region.focus()
+    await expect(region).toBeFocused()
+    await page.keyboard.press('Tab')
+    const sort = region.getByRole('button', { name: 'Start' })
+    await expect(sort).toBeFocused()
+    expect(await sort.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid')
+    await region.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+    await expect(sort).toBeInViewport()
+  })
+})

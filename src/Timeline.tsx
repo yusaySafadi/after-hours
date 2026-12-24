@@ -80,7 +80,7 @@ function MonthBars({ months }: { months: TimelineMonth[] }) {
 
 function MonthTable({ months }: { months: TimelineMonth[] }) {
   return (
-    <div className="scroll" tabIndex={0} role="region" aria-label="Scrollable month view">
+    <div className="scroll bounded" tabIndex={0} role="region" aria-label="Scrollable month view">
       <table className="week-table" data-testid="timeline-table">
         <caption className="sr-only">Messages sent in each month</caption>
         <thead>

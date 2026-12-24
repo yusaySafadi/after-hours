@@ -31,7 +31,7 @@ export function ConversationList({ rows }: { rows: ConversationRow[] }) {
         <p className="note">{NO_CONVERSATIONS}</p>
       ) : (
         <div className="conversations-split">
-          <div className="scroll" tabIndex={0} role="region" aria-label="Scrollable conversation list">
+          <div className="scroll bounded" tabIndex={0} role="region" aria-label="Scrollable conversation list">
             <table className="conversation-table">
               <thead>
                 <tr>

@@ -4,6 +4,7 @@
   --dusk: #8c86ad;
   --pink: #f3a8d8;
   --pink-ink: #1a1433;
+  --table-max-height: 60vh;
   --display: 'Jost', system-ui, sans-serif;
   --body: 'Atkinson Hyperlegible', system-ui, sans-serif;
   color-scheme: dark;
@@ -406,6 +407,23 @@ h1 {
 
 .scroll:focus-visible {
   outline-offset: 0;
+}
+
+.scroll.bounded {
+  max-height: var(--table-max-height);
+  overflow-y: auto;
+}
+
+.bounded thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--sky);
+  box-shadow: inset 0 -1px 0 #2a2547;
+}
+
+.bounded thead .sort:focus-visible {
+  outline-offset: -3px;
 }
 
 .conversations h2 {
