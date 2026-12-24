@@ -702,3 +702,17 @@ test('form fields have a visible boundary before they are focused', async ({ pag
   await page.getByRole('button', { name: 'Try with made-up data' }).click()
   expect(await page.getByLabel('Time zone for dates and times').evaluate((el) => getComputedStyle(el).borderTopWidth)).not.toBe('0px')
 })
+
+test('the heatmap tooltip hides while its cell is scrolled out of view and the page never scrolls sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const scroller = page.locator('.heat .scroll')
+  await scroller.evaluate((el) => (el.scrollLeft = el.scrollWidth))
+  const cell = page.locator('[data-cell="2-23"]')
+  await cell.focus()
+  await expect(page.getByTestId('tip')).toBeVisible()
+  await scroller.evaluate((el) => (el.scrollLeft = 0))
+  await expect(page.getByTestId('tip')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+})

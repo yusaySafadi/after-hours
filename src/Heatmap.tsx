@@ -45,6 +45,11 @@ function WeekGrid({ week, active, onPick }: { week: Week; active: WeekCell | nul
     const current = tipFor.current
     if (!frame || !current) return
     const box = current.target.getBoundingClientRect()
+    const view = grid.current?.parentElement?.getBoundingClientRect()
+    if (view && (box.right <= view.left || box.left >= view.right)) {
+      setTip(null)
+      return
+    }
     const x = box.left - frame.left + box.width / 2
     const share = x / frame.width
     setTip({ text: current.text, x, y: box.top - frame.top, edge: share < 0.25 ? 'start' : share > 0.75 ? 'end' : '' })
