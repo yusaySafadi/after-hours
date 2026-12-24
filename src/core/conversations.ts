@@ -8,9 +8,10 @@ export type ConversationRow = {
   startTime: string
   size: number
   spanMs: number
+  inHour?: number
 }
 
-export type SortKey = 'size' | 'span' | 'start'
+export type SortKey = 'size' | 'span' | 'start' | 'hour'
 export type SortDirection = 'asc' | 'desc'
 
 export const DEFAULT_SORT: { key: SortKey; direction: SortDirection } = { key: 'start', direction: 'desc' }
@@ -32,7 +33,13 @@ export function conversationRows(conversations: LocalMessage[][]): ConversationR
   return rows
 }
 
+// Only the conversations with a message in the hour, each with its count there.
+export function rowsInHour(rows: ConversationRow[], counts: Record<number, number>): ConversationRow[] {
+  return rows.filter((row) => counts[row.key] > 0).map((row) => ({ ...row, inHour: counts[row.key] }))
+}
+
 const VALUE: Record<SortKey, (row: ConversationRow) => number> = {
+  hour: (row) => row.inHour ?? 0,
   size: (row) => row.size,
   span: (row) => row.spanMs,
   start: (row) => row.startAt,

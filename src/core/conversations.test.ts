@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { conversationRows as rowsOf, sortRows, spanText } from './conversations'
+import { conversationRows as rowsOf, rowsInHour, sortRows, spanText } from './conversations'
 import { localise } from './local'
 import type { ChatModel } from './normalise'
 
@@ -98,5 +98,22 @@ describe('spanText', () => {
     [180_300_000, '2 days 2 h'],
   ])('writes %i ms as %s', (ms, text) => {
     expect(spanText(ms)).toBe(text)
+  })
+})
+
+describe('rowsInHour', () => {
+  const rows = conversationRows(model, 'UTC')
+
+  it('keeps only conversations with a message in the hour and gives each its count', () => {
+    expect(rowsInHour(rows, { 0: 2, 3: 1 }).map((r) => [r.key, r.inHour])).toEqual([
+      [0, 2],
+      [3, 1],
+    ])
+  })
+
+  it('sorts by the count in the hour, ties by start then key', () => {
+    const inHour = rowsInHour(rows, { 0: 1, 1: 4, 3: 1 })
+    expect(sortRows(inHour, 'hour', 'desc').map((r) => r.key)).toEqual([1, 0, 3])
+    expect(sortRows(inHour, 'hour', 'asc').map((r) => r.key)).toEqual([3, 0, 1])
   })
 })

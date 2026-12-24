@@ -1,5 +1,5 @@
-import type { Ref } from 'react'
-import { problemText, type Analysis } from './core/analyze'
+import { useRef, type Ref } from 'react'
+import { problemText, type Analysis, type WeekCell } from './core/analyze'
 import { ConversationList } from './ConversationList'
 import { formatCount } from './core/copy'
 import { Coverage } from './Coverage'
@@ -14,10 +14,26 @@ type Props = {
   demo: boolean
   timeZone: string
   onZone: (timeZone: string) => void
+  cell: WeekCell | null
+  onCell: (cell: WeekCell | null) => void
   onClear: () => void
 }
 
-export function Result({ heading, result, demo, timeZone, onZone, onClear }: Props) {
+export function Result({ heading, result, demo, timeZone, onZone, cell, onCell, onClear }: Props) {
+  const listTitle = useRef<HTMLHeadingElement>(null)
+
+  const pick = (next: WeekCell) => {
+    onCell(next)
+    listTitle.current?.focus()
+  }
+
+  const showAll = () => {
+    const back = cell && document.querySelector<HTMLElement>(`[data-cell="${cell.row}-${cell.hour}"]`)
+    onCell(null)
+    if (back) back.focus()
+    else document.getElementById('week-title')?.focus()
+  }
+
   return (
     <section aria-labelledby="title">
       <h1 id="title" ref={heading} tabIndex={-1} className="sr-only">
@@ -44,9 +60,9 @@ export function Result({ heading, result, demo, timeZone, onZone, onClear }: Pro
         </div>
       )}
       <TimeZonePicker timeZone={timeZone} onChange={onZone} />
-      <Heatmap week={result.week} timeZone={result.timeZone} />
+      <Heatmap week={result.week} timeZone={result.timeZone} active={cell} onPick={pick} />
       <Timeline months={result.timeline} />
-      <ConversationList rows={result.conversations} />
+      <ConversationList rows={result.conversations} cell={cell} counts={result.hourCounts} title={listTitle} onShowAll={showAll} />
       <Coverage result={result} />
       <button type="button" className="choice quiet" onClick={onClear}>
         Clear and close

@@ -1,46 +1,93 @@
-import { useMemo, useState } from 'react'
-import { DEFAULT_SORT, sortRows, spanText, type ConversationRow, type SortDirection, type SortKey } from './core/conversations'
+import { useMemo, useState, type Ref } from 'react'
+import { DEFAULT_SORT, rowsInHour, sortRows, spanText, type ConversationRow, type SortDirection, type SortKey } from './core/conversations'
+import { WEEKDAYS, type WeekCell } from './core/heatmap'
 import { dayText } from './dates'
-import { CONVERSATIONS_TITLE, formatCount, DETAIL_PLACEHOLDER, NO_CONVERSATIONS, SIZE_CAPTION, SPAN_CAPTION, START_CAPTION } from './core/copy'
+import {
+  CONVERSATIONS_TITLE,
+  formatCount,
+  DETAIL_PLACEHOLDER,
+  hourFilterText,
+  hourNone,
+  HOUR_CAPTION,
+  HOUR_TITLE,
+  NO_CONVERSATIONS,
+  SHOW_ALL,
+  SIZE_CAPTION,
+  SPAN_CAPTION,
+  START_CAPTION,
+  weekCellName,
+} from './core/copy'
 
 function startText({ startDate, startTime }: ConversationRow) {
   return `${dayText(startDate)}, ${startTime}`
 }
 
-const COLUMNS: { key: SortKey; title: string; caption: string }[] = [
+type Column = { key: SortKey; title: string; caption: string }
+
+const COLUMNS: Column[] = [
   { key: 'start', title: 'Start', caption: START_CAPTION },
   { key: 'size', title: 'Size', caption: SIZE_CAPTION },
   { key: 'span', title: 'Span', caption: SPAN_CAPTION },
 ]
 
-const FIRST_DIRECTION: Record<SortKey, SortDirection> = { start: 'desc', size: 'desc', span: 'desc' }
+const HOUR_COLUMN: Column = { key: 'hour', title: HOUR_TITLE, caption: HOUR_CAPTION }
 
-export function ConversationList({ rows }: { rows: ConversationRow[] }) {
-  const [sort, setSort] = useState(DEFAULT_SORT)
+const FIRST_DIRECTION: Record<SortKey, SortDirection> = { start: 'desc', size: 'desc', span: 'desc', hour: 'desc' }
+
+type Props = {
+  rows: ConversationRow[]
+  cell: WeekCell | null
+  counts: Record<number, number> | null
+  title: Ref<HTMLHeadingElement>
+  onShowAll: () => void
+}
+
+export function ConversationList({ rows: all, cell, counts, title, onShowAll }: Props) {
+  const [chosen, setSort] = useState(DEFAULT_SORT)
+  const filtered = cell !== null && counts !== null
+  const rows = useMemo(() => (counts ? rowsInHour(all, counts) : all), [all, counts])
+  const columns = filtered ? [...COLUMNS, HOUR_COLUMN] : COLUMNS
+  const sort = chosen.key === 'hour' && !filtered ? DEFAULT_SORT : chosen
   const sorted = useMemo(() => sortRows(rows, sort.key, sort.direction), [rows, sort])
   const maxSize = useMemo(() => rows.reduce((max, r) => Math.max(max, r.size), 1), [rows])
   const maxSpan = useMemo(() => rows.reduce((max, r) => Math.max(max, r.spanMs), 1), [rows])
+  const maxHour = useMemo(() => rows.reduce((max, r) => Math.max(max, r.inHour ?? 0), 1), [rows])
 
   const choose = (key: SortKey) =>
-    setSort((now) => (now.key === key ? { key, direction: now.direction === 'desc' ? 'asc' : 'desc' } : { key, direction: FIRST_DIRECTION[key] }))
+    setSort(() => (sort.key === key ? { key, direction: sort.direction === 'desc' ? 'asc' : 'desc' } : { key, direction: FIRST_DIRECTION[key] }))
+
+  const name = cell ? weekCellName(WEEKDAYS[cell.row], cell.hour) : ''
 
   return (
     <section className="conversations" aria-labelledby="conversations-title" data-testid="conversations">
-      <h2 id="conversations-title">{CONVERSATIONS_TITLE}</h2>
+      <h2 id="conversations-title" ref={title} tabIndex={-1}>
+        {CONVERSATIONS_TITLE}
+      </h2>
+      {cell && (
+        <div className="filter" data-testid="hour-filter">
+          <span className="filter-name">{name}</span>
+          <span role="status" className="note">
+            {counts && rows.length > 0 ? hourFilterText(name, rows.length) : ''}
+          </span>
+          <button type="button" className="choice quiet" onClick={onShowAll}>
+            {SHOW_ALL}
+          </button>
+        </div>
+      )}
       {rows.length === 0 ? (
-        <p className="note">{NO_CONVERSATIONS}</p>
+        <p className="note">{filtered ? hourNone(name) : NO_CONVERSATIONS}</p>
       ) : (
         <div className="conversations-split">
           <div className="scroll bounded" tabIndex={0} role="region" aria-label="Scrollable conversation list">
             <table className="conversation-table">
               <thead>
                 <tr>
-                  {COLUMNS.map(({ key, title, caption }) => {
+                  {columns.map(({ key, title: heading, caption }) => {
                     const active = sort.key === key
                     return (
                       <th key={key} scope="col" aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}>
                         <button type="button" className="sort" onClick={() => choose(key)}>
-                          {title}
+                          {heading}
                           <span aria-hidden="true">{active ? (sort.direction === 'asc' ? ' \u2191' : ' \u2193') : ''}</span>
                         </button>
                         <span className="caption">{caption}</span>
@@ -65,6 +112,14 @@ export function ConversationList({ rows }: { rows: ConversationRow[] }) {
                         <span style={{ width: `${(row.spanMs / maxSpan) * 100}%` }} />
                       </span>
                     </td>
+                    {filtered && (
+                      <td>
+                        <span className="bar-value">{formatCount(row.inHour ?? 0)}</span>
+                        <span className="bar" aria-hidden="true">
+                          <span style={{ width: `${((row.inHour ?? 0) / maxHour) * 100}%` }} />
+                        </span>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

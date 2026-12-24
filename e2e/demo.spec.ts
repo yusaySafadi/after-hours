@@ -49,6 +49,8 @@ test('demo works from the keyboard', async ({ page }) => {
   await page.keyboard.press('Tab')
   await expect(page.getByRole('region', { name: 'Scrollable week view' })).toBeFocused()
   await page.keyboard.press('Tab')
+  await expect(page.locator('[data-cell="0-0"]')).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(page.getByRole('region', { name: 'Your months' }).getByRole('button', { name: 'Show as a table' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('region', { name: 'Scrollable month view' })).toBeFocused()
@@ -205,7 +207,7 @@ test('shows the week as a heatmap with a legend and a note, and as a table by ke
   const grid = week.getByTestId('heatmap')
   await expect(grid.getByTestId('cell')).toHaveCount(7 * 24)
   await expect(grid.getByText('Mon', { exact: true })).toHaveCount(1)
-  await expect(grid.getByRole('img', { name: /^Monday 00:00, [\d,]+ messages?$/ })).toHaveCount(1)
+  await expect(grid.getByRole('gridcell', { name: /^Monday 00:00, [\d,]+ messages?$/ })).toHaveCount(1)
   await expect(week.getByTestId('legend').getByRole('listitem').first()).toHaveText('No messages')
   expect(await week.getByTestId('legend').getByRole('listitem').count()).toBeGreaterThan(1)
   await expect(week.getByTestId('week-note')).toContainText('Each row is one calendar day, midnight to midnight.')
@@ -429,5 +431,122 @@ test.describe('bounded tables', () => {
     expect(await sort.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid')
     await region.evaluate((el) => el.scrollTo(0, el.scrollHeight))
     await expect(sort).toBeInViewport()
+  })
+})
+
+test.describe('busy hour filter', () => {
+  const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+  const busiest = (zone: string) => {
+    const { week } = analyze(demoExport(), { timeZone: zone })
+    let best = { row: 0, hour: 0, count: 0 }
+    week.cells.forEach((counts, row) => counts.forEach((count, hour) => count > best.count && (best = { row, hour, count })))
+    return best
+  }
+  const nameOf = ({ row, hour }: { row: number; hour: number }) => `${DAYS[row]} ${String(hour).padStart(2, '0')}:00`
+
+  async function open(page: import('@playwright/test').Page, zone = 'UTC') {
+    await page.goto('')
+    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    await page.getByLabel('Time zone for dates and times').selectOption(zone)
+    await expect(page.getByTestId('week-note')).toContainText(`Hours are in ${zone.replaceAll('_', ' ')}.`)
+    return page.getByRole('region', { name: 'Your conversations' })
+  }
+  const cellOf = (page: import('@playwright/test').Page, { row, hour }: { row: number; hour: number }) => page.locator(`[data-cell="${row}-${hour}"]`)
+  const hourSum = async (list: import('@playwright/test').Locator) =>
+    (await list.locator('tbody tr td:nth-child(4) .bar-value').allInnerTexts()).reduce((sum, text) => sum + Number(text.replaceAll(',', '')), 0)
+
+  test('a mouse click on a busy cell filters the list, and one button removes the filter', async ({ page }) => {
+    const list = await open(page)
+    const cell = busiest('UTC')
+    const { hourCounts } = analyze(demoExport(), { timeZone: 'UTC', cell })
+    await cellOf(page, cell).click()
+
+    const chip = page.getByTestId('hour-filter')
+    await expect(chip).toContainText(nameOf(cell))
+    await expect(cellOf(page, cell)).toHaveAttribute('aria-selected', 'true')
+    await expect(list.locator('tbody tr')).toHaveCount(Object.keys(hourCounts!).length)
+    await expect(list.getByRole('columnheader', { name: /In that hour/ })).toContainText('Messages you sent in that hour')
+    expect(await hourSum(list)).toBe(cell.count)
+    await expect(list.getByRole('heading', { name: 'Your conversations' })).toBeFocused()
+
+    await list.getByRole('button', { name: 'In that hour' }).click()
+    const counts = (await list.locator('tbody tr td:nth-child(4) .bar-value').allInnerTexts()).map(Number)
+    expect(counts).toEqual([...counts].sort((a, b) => b - a))
+
+    await chip.getByRole('button', { name: 'Show all conversations' }).click()
+    await expect(chip).toHaveCount(0)
+    await expect(list.locator('tbody tr')).toHaveCount(150)
+    await expect(list.getByRole('columnheader', { name: /In that hour/ })).toHaveCount(0)
+    await expect(cellOf(page, cell)).toBeFocused()
+    await expect(cellOf(page, cell)).toHaveAttribute('aria-selected', 'false')
+  })
+
+  test('the grid is one tab stop, arrow keys move, Enter filters and the chip returns focus to the cell', async ({ page }) => {
+    const list = await open(page)
+    const cell = busiest('UTC')
+    const grid = page.getByTestId('heatmap')
+    await expect(grid.locator('[role="gridcell"][tabindex="0"]')).toHaveCount(1)
+
+    await cellOf(page, { row: 0, hour: 0 }).focus()
+    await page.keyboard.press('End')
+    await expect(cellOf(page, { row: 0, hour: 23 })).toBeFocused()
+    await page.keyboard.press('Home')
+    for (let i = 0; i < cell.row; i++) await page.keyboard.press('ArrowDown')
+    for (let i = 0; i < cell.hour; i++) await page.keyboard.press('ArrowRight')
+    await expect(cellOf(page, cell)).toBeFocused()
+    await expect(cellOf(page, cell)).toHaveAccessibleName(`${nameOf(cell)}, ${cell.count} messages`)
+    await expect(grid.locator('[role="gridcell"][tabindex="0"]')).toHaveCount(1)
+    await page.keyboard.press('Enter')
+
+    await expect(page.getByTestId('hour-filter')).toContainText(nameOf(cell))
+    await expect.poll(() => hourSum(list)).toBe(cell.count)
+    await expect(list.getByRole('heading', { name: 'Your conversations' })).toBeFocused()
+
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name: 'Show all conversations' })).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(page.getByTestId('hour-filter')).toHaveCount(0)
+    await expect(cellOf(page, cell)).toBeFocused()
+
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('Space')
+    await expect(page.getByTestId('hour-filter')).toBeVisible()
+  })
+
+  test('a cell with no messages is reachable and does nothing when chosen', async ({ page }) => {
+    await open(page)
+    const { week } = analyze(demoExport(), { timeZone: 'UTC' })
+    let empty = { row: 0, hour: 0 }
+    week.cells.forEach((counts, row) => counts.forEach((count, hour) => count === 0 && (empty = { row, hour })))
+    expect(week.cells[empty.row][empty.hour]).toBe(0)
+    await cellOf(page, empty).focus()
+    await expect(cellOf(page, empty)).toBeFocused()
+    await page.keyboard.press('Enter')
+    await cellOf(page, empty).click()
+    await expect(page.getByTestId('hour-filter')).toHaveCount(0)
+  })
+
+  test('changing the time zone keeps the same weekday and hour and recounts it', async ({ page }) => {
+    const list = await open(page)
+    const cell = busiest('UTC')
+    await cellOf(page, cell).click()
+    await expect(page.getByTestId('hour-filter')).toContainText(nameOf(cell))
+
+    const zone = 'Pacific/Kiritimati'
+    await page.getByLabel('Time zone for dates and times').selectOption(zone)
+    await expect(page.getByTestId('week-note')).toContainText('Hours are in Pacific/Kiritimati.')
+    const { week, hourCounts } = analyze(demoExport(), { timeZone: zone, cell })
+    await expect(page.getByTestId('hour-filter')).toContainText(nameOf(cell))
+    await expect(list.locator('tbody tr')).toHaveCount(Object.keys(hourCounts!).length)
+    expect(await hourSum(list)).toBe(week.cells[cell.row][cell.hour])
+  })
+
+  test('the filter chip and the chosen cell do not rely on colour alone', async ({ page }) => {
+    await open(page)
+    const cell = busiest('UTC')
+    await cellOf(page, cell).click()
+    expect(await cellOf(page, cell).evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none')
+    await expect(page.getByTestId('hour-filter').getByRole('button', { name: 'Show all conversations' })).toBeVisible()
   })
 })

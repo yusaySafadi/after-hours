@@ -44,6 +44,7 @@ describe('analyze', () => {
         { key: 0, startAt: Date.UTC(2024, 2, 30, 23, 59), startDate: '2024-03-30', startTime: '23:59', size: 3, spanMs: 120000 },
         { key: 1, startAt: Date.UTC(2024, 0, 5, 10, 0), startDate: '2024-01-05', startTime: '10:00', size: 2, spanMs: 7_394_340_000 },
       ],
+      hourCounts: null,
       coverage: [
         { report: 'chat_report', label: 'Chat report', state: 'read', firstDate: '2024-01-05', lastDate: '2024-03-31' },
         { report: 'location_report', label: 'Location report', state: 'missing', firstDate: null, lastDate: null },
@@ -225,6 +226,7 @@ describe('allowlist', () => {
         'coverage',
         'firstAt',
         'firstDate',
+        'hourCounts',
         'label',
         'lastAt',
         'lastDate',
