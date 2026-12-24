@@ -726,3 +726,22 @@ test('data numerals use the display face with tabular figures', async ({ page })
   expect(style.family).toContain('Jost')
   expect(style.numeric).toContain('tabular-nums')
 })
+
+test('shows one plain sentence above the heatmap, the months, the list and an opened conversation', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await expect(page.getByTestId('insight-week')).toHaveText(/^(You sent the most messages on \w+s between \d\d:00 and (\d\d:00|midnight)\.|Your busiest hours )/)
+  await expect(page.getByTestId('insight-timeline')).toHaveText(/(was your busiest complete month, with [\d,]+ messages?\.|were your busiest complete months, each with|months shared your highest count of)/)
+  await expect(page.getByTestId('insight-list')).toHaveText(/^(You sent one message in (\d+%|every one) of your conversations\.|In (half your conversations|\d+% of your conversations|every conversation), you sent [\d,]+ messages or fewer\.)$/)
+  await expect(page.getByTestId('insight-detail')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Days' }).click()
+  await expect(page.getByTestId('insight-timeline')).toHaveText(/busiest complete day|busiest complete days|days shared/)
+
+  await expect(page.locator('.grid .cell.peak')).not.toHaveCount(0)
+  await page.locator('.grid .cell.peak').first().click()
+  await expect(page.getByTestId('insight-list')).toHaveText(/^You sent [\d,]+ messages? across [\d,]+ conversations? during this hour\.$/)
+
+  await page.locator('.conversation-table .open').first().click()
+  await expect(page.getByTestId('insight-detail')).toHaveText(/^(You sent one message in this conversation\.|You sent [\d,]+ messages (in under a minute|over .+)\.|[\d,]+ messages share the same recorded time\.)$/)
+})
