@@ -6,7 +6,7 @@ import { Landing } from './Landing'
 import { Result } from './Result'
 import { browserZone } from './TimeZonePicker'
 
-type View = { name: 'landing' } | { name: 'loading'; demo: boolean } | { name: 'result'; result: Analysis; demo: boolean } | { name: 'error'; message: string }
+type View = { name: 'landing' } | { name: 'loading'; demo: boolean; step: string | null } | { name: 'result'; result: Analysis; demo: boolean } | { name: 'error'; message: string }
 
 export function App() {
   const [view, setView] = useState<View>({ name: 'landing' })
@@ -15,6 +15,11 @@ export function App() {
   const worker = useRef<Worker | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const picker = useRef<HTMLInputElement>(null)
+  const zipPicker = useRef<HTMLInputElement>(null)
+  const passwordField = useRef<HTMLInputElement>(null)
+  const [zip, setZip] = useState<File | null>(null)
+  const [password, setPassword] = useState('')
+  const [notice, setNotice] = useState<string | null>(null)
 
   useEffect(() => () => worker.current?.terminate(), [])
   useEffect(() => {
@@ -28,6 +33,10 @@ export function App() {
     else heading.current?.focus()
   }, [view.name, onCheck])
 
+  useEffect(() => {
+    if (view.name === 'landing' && notice) passwordField.current?.focus()
+  }, [view.name, notice])
+
   function stopWorker() {
     worker.current?.terminate()
     worker.current = null
@@ -35,13 +44,23 @@ export function App() {
 
   function start(request: WorkerRequest, demo: boolean) {
     stopWorker()
-    setView({ name: 'loading', demo })
+    setNotice(null)
+    setView({ name: 'loading', demo, step: null })
     const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
     worker.current = w
     w.onmessage = (event: MessageEvent<WorkerResponse>) => {
       const response = event.data
-      if (response.kind === 'done') setView({ name: 'result', result: response.result, demo })
-      else {
+      if (response.kind === 'step') setView({ name: 'loading', demo, step: response.step })
+      else if (response.kind === 'done') {
+        setPassword('')
+        setView({ name: 'result', result: response.result, demo })
+      } else if (response.wrongPassword) {
+        setPassword('')
+        setNotice(response.message)
+        setView({ name: 'landing' })
+        stopWorker()
+      } else {
+        setPassword('')
         setView({ name: 'error', message: response.message })
         stopWorker()
       }
@@ -58,6 +77,18 @@ export function App() {
     if (files.length > 0) start({ kind: 'files', files, timeZone }, false)
   }
 
+  function zipChosen(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    if (file) {
+      setZip(file)
+      setNotice(null)
+    }
+  }
+
+  function openZip() {
+    if (zip) start({ kind: 'zip', file: zip, password, timeZone }, false)
+  }
+
   function chooseZone(zone: string) {
     setTimeZone(zone)
     worker.current?.postMessage({ kind: 'zone', timeZone: zone } satisfies WorkerRequest)
@@ -66,6 +97,10 @@ export function App() {
   function clearAndClose() {
     stopWorker()
     if (picker.current) picker.current.value = ''
+    if (zipPicker.current) zipPicker.current.value = ''
+    setZip(null)
+    setPassword('')
+    setNotice(null)
     setTimeZone(browserZone)
     setView({ name: 'landing' })
   }
@@ -89,11 +124,32 @@ export function App() {
         {...{ webkitdirectory: '' }}
       />
 
+      <input
+        ref={zipPicker}
+        type="file"
+        accept=".zip,application/zip"
+        hidden
+        tabIndex={-1}
+        data-testid="export-zip"
+        onChange={zipChosen}
+      />
+
       <main className="main">
         {onCheck && <CheckPage ref={heading} />}
 
         {!onCheck && view.name === 'landing' && (
-          <Landing heading={heading} onOpen={() => picker.current?.click()} onDemo={() => start({ kind: 'demo', timeZone }, true)} />
+          <Landing
+            heading={heading}
+            passwordField={passwordField}
+            zipName={zip?.name ?? null}
+            password={password}
+            notice={notice}
+            onOpen={() => picker.current?.click()}
+            onDemo={() => start({ kind: 'demo', timeZone }, true)}
+            onPickZip={() => zipPicker.current?.click()}
+            onPassword={setPassword}
+            onOpenZip={openZip}
+          />
         )}
 
         {!onCheck && view.name === 'loading' && (
@@ -102,7 +158,7 @@ export function App() {
               Counting your nights
             </h1>
             <p role="status" className="lede">
-              {view.demo ? 'Reading the made-up export.' : 'Reading your export.'}
+              {view.step ?? (view.demo ? 'Reading the made-up export.' : 'Reading your export.')}
             </p>
           </section>
         )}

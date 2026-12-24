@@ -23,9 +23,9 @@ Working towards the first release, 0.1.
 - See your week as a heatmap
 - See your months as a timeline
 - Browse and sort your conversations
+- Open the encrypted export zip with its password
 
 **Now**
-- Open the encrypted export zip with its password
 
 **Next**
 - Open a conversation

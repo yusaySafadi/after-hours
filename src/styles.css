@@ -189,6 +189,38 @@ h1 {
   color: var(--pink-ink);
 }
 
+.zipform {
+  margin-top: 2.5rem;
+  max-width: 44ch;
+}
+
+.zipform h2 {
+  font: 400 1.5rem/1.2 var(--display);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  max-width: 24rem;
+}
+
+.field input {
+  min-height: 48px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--dusk);
+  border-radius: 8px;
+  background: var(--sky);
+  color: var(--moon);
+  font: 400 1rem var(--body);
+}
+
+.notice {
+  margin-top: 0.75rem;
+  color: var(--pink);
+}
+
 .quiet {
   margin-top: 2rem;
 }
