@@ -91,7 +91,7 @@ test('buildings, lit windows and the chosen week each stand out by at least 3 to
       return (high + 0.05) / (low + 0.05)
     }
     const style = (selector: string) => getComputedStyle(document.querySelector(selector)!)
-    const panel = parse(style('.skyline').backgroundColor)
+    const panel = parse(style('.skyline-chart').backgroundColor)
     const building = parse(style('.skyline .building:not(.partial) rect').fill)
     const windows = parse(style('.skyline .windows').fill)
     const marker = style('.skyline .cursor')
