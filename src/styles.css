@@ -304,6 +304,7 @@ h1 {
 }
 
 .scroll {
+  position: relative;
   margin-top: 1.25rem;
   overflow-x: auto;
   padding-bottom: 0.5rem;
