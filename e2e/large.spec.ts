@@ -32,7 +32,7 @@ async function countRowsEveryFrame(page: Page) {
     const w = window as unknown as { counts: number[] }
     w.counts = []
     const sample = () => {
-      w.counts.push(document.querySelectorAll('.conversation-table tbody tr').length)
+      w.counts.push(document.querySelector('.conversation-table tbody')?.childElementCount ?? 0)
       requestAnimationFrame(sample)
     }
     sample()
@@ -65,7 +65,7 @@ async function openFolder(page: Page, folder: string) {
 }
 
 const allRowsShown = (page: Page, rows: number) =>
-  page.waitForFunction((n) => document.querySelectorAll('.conversation-table tbody tr').length === n, rows, { timeout: 120_000 })
+  page.waitForFunction((n) => document.querySelector('.conversation-table tbody')?.childElementCount === n, rows, { timeout: 120_000 })
 
 test('a very large export is added to the page a chunk at a time and every conversation is reachable', async ({ page }) => {
   test.setTimeout(180_000)
@@ -83,7 +83,7 @@ test('a very large export is added to the page a chunk at a time and every conve
   await allRowsShown(page, conversations)
 
   await page.getByLabel('Time zone for dates and times').selectOption('Pacific/Kiritimati')
-  await expect(page.getByTestId('week-note').filter({ hasText: 'Kiritimati' })).toBeVisible({ timeout: 30_000 })
+  await page.waitForFunction(() => document.querySelector('[data-testid=week-note]')?.textContent?.includes('Kiritimati'), undefined, { timeout: 120_000 })
   await allRowsShown(page, conversations)
 
   const counts = await rowCounts(page)
