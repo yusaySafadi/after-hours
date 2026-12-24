@@ -630,7 +630,30 @@ test.describe('busy hour filter', () => {
     await open(page)
     const cell = busiest('UTC')
     await cellOf(page, cell).click()
-    expect(await cellOf(page, cell).evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none')
+    expect(await cellOf(page, cell).evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none')
     await expect(page.getByTestId('hour-filter').getByRole('button', { name: 'Show all conversations' })).toBeVisible()
   })
 })
+
+test('the heatmap shows a tooltip on hover and on keyboard focus', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const cell = page.getByTestId('cell').nth(30)
+  await cell.hover()
+  const label = await cell.getAttribute('aria-label')
+  await expect(page.getByTestId('tip')).toHaveText(label!)
+  await page.mouse.move(0, 0)
+  await expect(page.getByTestId('tip')).toHaveCount(0)
+  await cell.focus()
+  await expect(page.getByTestId('tip')).toHaveText(label!)
+})
+
+for (const width of [375, 1280]) {
+  test(`the result page does not scroll sideways at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('')
+    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    await expect(page.getByTestId('heatmap')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  })
+}

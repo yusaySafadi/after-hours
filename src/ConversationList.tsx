@@ -145,7 +145,7 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
           <span role="status" className="note">
             {counts && (rows.length > 0 ? hourFilterText(name, rows.length) : hourNone(name))}
           </span>
-          <button type="button" className="choice quiet" onClick={onShowAll}>
+          <button type="button" className="choice link" onClick={onShowAll}>
             {SHOW_ALL}
           </button>
         </div>
@@ -183,7 +183,10 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
         )}
         {(rows.length > 0 || opened !== null) && (
           <div className={opened === null ? 'conversation-detail' : 'conversation-detail has-detail'} data-testid="conversation-detail">
-            {opened === null ? <p className="note">{DETAIL_PLACEHOLDER}</p> : <ConversationDetail detail={detail} heading={detailHeading} reveal={reveal} onClose={close} />}
+            <div className="fade" key={opened ?? 'none'}>
+              {opened === null ? <p className="note">{DETAIL_PLACEHOLDER}</p> : <ConversationDetail detail={detail} heading={detailHeading} reveal={reveal} onClose={close} />}
+            </div>
+
           </div>
         )}
       </div>

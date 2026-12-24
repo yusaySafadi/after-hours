@@ -7,6 +7,7 @@ import {
   TIMELINE_ZOOM_LABEL,
   TIMELINE_ZOOM_TEXT,
   timelineCountText,
+  timelineLine,
   timelineNote,
   timelineStateText,
 } from './core/copy'
@@ -41,25 +42,30 @@ export function Timeline({ timeline }: { timeline: TimelineData }) {
   return (
     <section className="timeline" aria-labelledby="timeline-title">
       <h2 id="timeline-title">{TIMELINE_UNIT[zoom].title}</h2>
-      <p className="note">{timelineNote(zoom)}</p>
-      <div className="zoom" role="group" aria-label={TIMELINE_ZOOM_LABEL}>
-        {ZOOMS.map((z) => (
-          <button key={z} type="button" className="choice quiet" aria-pressed={z === zoom} onClick={() => setZoom(z)}>
-            {TIMELINE_ZOOM_TEXT[z]}
-          </button>
-        ))}
+      <p className="note">{timelineLine(zoom)}</p>
+      <div className="controls">
+        <div className="zoom" role="group" aria-label={TIMELINE_ZOOM_LABEL}>
+          {ZOOMS.map((z) => (
+            <button key={z} type="button" className="choice seg" aria-pressed={z === zoom} onClick={() => setZoom(z)}>
+              {TIMELINE_ZOOM_TEXT[z]}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="choice link" onClick={() => setAsTable(!asTable)}>
+          {asTable ? TIMELINE_TO_CHART : TIMELINE_TO_TABLE}
+        </button>
       </div>
-      <button type="button" className="choice quiet" onClick={() => setAsTable(!asTable)}>
-        {asTable ? TIMELINE_TO_CHART : TIMELINE_TO_TABLE}
-      </button>
       {asTable ? <PeriodTable zoom={zoom} periods={periods} /> : <PeriodBars zoom={zoom} periods={periods} />}
-      <Method lines={timelineMethod(zoom)} />
+      <Method lines={timelineMethod(zoom)}>
+        <p>{timelineNote(zoom)}</p>
+      </Method>
     </section>
   )
 }
 
 function PeriodBars({ zoom, periods }: { zoom: Zoom; periods: TimelinePeriod[] }) {
   const busiest = Math.max(1, ...periods.map((p) => p.count))
+  const peak = periods.findIndex((p) => p.state !== 'outside' && p.count === busiest)
   return (
     <>
       <div className="scroll" tabIndex={0} role="region" aria-label={TIMELINE_UNIT[zoom].scroll}>
@@ -69,7 +75,7 @@ function PeriodBars({ zoom, periods }: { zoom: Zoom; periods: TimelinePeriod[] }
             const startsMonth = zoom === 'month' || i === 0 || dayOfMonth <= (zoom === 'week' ? 7 : 1)
             const showYear = startsMonth && (i === 0 || p.start.slice(5, 7) === '01')
             return (
-              <li key={p.start} className={`month ${p.state}`} data-testid={zoom}>
+              <li key={p.start} className={`month ${p.state}${i === peak ? ' peak' : ''}`} data-testid={zoom}>
                 <span className="sr-only">{describe(zoom, p)}</span>
                 <span className="count" aria-hidden="true">
                   {p.state === 'outside' || zoom === 'day' ? '' : formatCount(p.count)}

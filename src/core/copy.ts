@@ -74,7 +74,9 @@ export function timelineNote(zoom: 'day' | 'week' | 'month') {
   return `${base} ${partial}`
 }
 
-export const TIMELINE_TO_CHART = 'Show as a chart'
+export const timelineLine = (zoom: 'day' | 'week' | 'month') => `Messages you sent in each ${TIMELINE_UNIT[zoom].noun}.`
+
+export const TIMELINE_TO_CHART ='Show as a chart'
 export const TIMELINE_TO_TABLE = 'Show as a table'
 
 export function timelineStateText(zoom: 'day' | 'week' | 'month', state: 'full' | 'partial' | 'outside') {
