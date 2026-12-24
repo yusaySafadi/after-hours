@@ -10,6 +10,33 @@ This is an independent project and is not affiliated with Grindr.
 
 Open the live site and choose "Try with made-up data". The demo export is generated from a fixed seed and contains no real data.
 
+## Roadmap
+
+Working towards the first release, 0.1.
+
+**Done**
+- Try the site with made-up data
+
+**Now**
+- Open your own extracted export folder
+- Check for yourself that nothing leaves the browser
+- Choose the time zone the times are shown in
+
+**Next**
+- Open the encrypted export zip with its password
+- See what your export covers and what it cannot tell you
+- See your week as a heatmap and your months as a timeline
+- Browse, sort and open your conversations
+
+**Later**
+- Go from a busy hour straight to its conversations
+- Reveal a conversation's text, masked by default
+- See how every number is counted
+- A short intro before the Explorer
+- Use the Explorer on a phone
+- Zoom the timeline to weeks and days
+- Open very large exports without stalls
+
 ## Develop
 
 ```
