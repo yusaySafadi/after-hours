@@ -4,6 +4,7 @@ import { Coverage } from './Coverage'
 import { dayText } from './dates'
 import { Heatmap } from './Heatmap'
 import { TimeZonePicker } from './TimeZonePicker'
+import { Timeline } from './Timeline'
 
 type Props = {
   heading: Ref<HTMLHeadingElement>
@@ -20,7 +21,7 @@ export function Result({ heading, result, demo, timeZone, onZone, onClear }: Pro
       <h1 id="title" ref={heading} tabIndex={-1} className="sr-only">
         {demo ? 'Your made-up export' : 'Your export'}
       </h1>
-      <p className="number">{result.totalMessages.toLocaleString('en-GB')}</p>
+      <p className="number" data-testid="total">{result.totalMessages.toLocaleString('en-GB')}</p>
       <p className="lede">messages sent{rangeText(result)}</p>
       <p className="note">
         Counted from the chat report, in {result.conversationCount.toLocaleString('en-GB')} conversations. A duplicate record counts once.
@@ -42,6 +43,7 @@ export function Result({ heading, result, demo, timeZone, onZone, onClear }: Pro
       )}
       <TimeZonePicker timeZone={timeZone} onChange={onZone} />
       <Heatmap week={result.week} timeZone={result.timeZone} />
+      <Timeline months={result.timeline} />
       <Coverage result={result} />
       <button type="button" className="choice quiet" onClick={onClear}>
         Clear and close

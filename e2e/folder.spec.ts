@@ -42,7 +42,7 @@ test('opens an extracted export folder and shows the same summary as the demo', 
 
   await expect(page.getByRole('heading', { name: 'Your export', exact: true })).toBeAttached()
   await expect(page.getByText(/messages sent between/)).toBeVisible()
-  await expect(page.locator('.number')).toHaveText(expected.totalMessages.toLocaleString('en-GB'))
+  await expect(page.getByTestId('total')).toHaveText(expected.totalMessages.toLocaleString('en-GB'))
   await expect(page.getByText('Made-up data', { exact: true })).toHaveCount(0)
   await expect(page.getByText(/no message type in the export/)).toBeVisible()
   await expect(page.getByText('Skipped while reading')).toHaveCount(0)
@@ -96,7 +96,7 @@ test('lists what was skipped in a partly broken chat report', async ({ page }) =
   const broken = { conversations: [{ messages: [{ time: 'nonsense' }, { time: '2024-01-01T00:00:00Z', type: 'Text', body: { text: 'a' } }] }, 5] }
   await page.goto('')
   await chooseFolder(page, writeExport({ chat_report: JSON.stringify(broken) }))
-  await expect(page.locator('.number')).toHaveText('1')
+  await expect(page.getByTestId('total')).toHaveText('1')
   await expect(page.getByRole('heading', { name: 'Skipped while reading' })).toBeVisible()
   await expect(page.locator('.problems').getByRole('listitem')).toHaveCount(2)
 })
@@ -130,4 +130,64 @@ test('makes no request to another origin while importing a folder', async ({ pag
   await expect(page.getByText(/messages sent between/)).toBeVisible()
   await page.waitForLoadState('networkidle')
   expect(foreign).toEqual([])
+})
+
+test('months outside the chat report are marked unknown, not zero', async ({ page }) => {
+  const chat = {
+    conversations: [
+      {
+        messages: [
+          { time: '2025-02-10T12:00:00Z', type: 'Text', body: { text: 'a' } },
+          { time: '2025-04-20T12:00:00Z', type: 'Text', body: { text: 'b' } },
+        ],
+      },
+    ],
+  }
+  const login = { loginActivity: [{ timestamp: '2024-12-05 08:00:00.000' }, { timestamp: '2025-06-05 08:00:00.000' }] }
+  await page.goto('')
+  await chooseFolder(page, writeExport({ chat_report: JSON.stringify(chat), login_report: JSON.stringify(login) }))
+  const months = page.getByRole('region', { name: 'Your months' })
+  const items = months.getByTestId('month')
+  await expect(items).toHaveCount(7)
+  const text = (i: number) => items.nth(i).locator('.sr-only')
+  await expect(text(0)).toHaveText('December 2024: outside the chat report, unknown')
+  await expect(text(1)).toHaveText('January 2025: outside the chat report, unknown')
+  await expect(text(2)).toHaveText('February 2025: 1 message, partial month')
+  await expect(text(3)).toHaveText('March 2025: 0 messages, whole month in the export')
+  await expect(text(4)).toHaveText('April 2025: 1 message, partial month')
+  await expect(text(6)).toHaveText('June 2025: outside the chat report, unknown')
+  await expect(items.nth(0)).toHaveClass(/outside/)
+  await expect(items.nth(3)).not.toHaveClass(/outside/)
+  await expect(items.nth(0).locator('.hatch')).toHaveCount(1)
+  await expect(items.nth(3).locator('.hatch')).toHaveCount(0)
+
+  await months.getByRole('button', { name: 'Show as a table' }).click()
+  const rows = months.getByRole('table').locator('tbody tr')
+  await expect(rows.nth(0)).toContainText('Unknown')
+  await expect(rows.nth(3)).toContainText('0')
+  await expect(rows.nth(3)).not.toContainText('Unknown')
+})
+
+test('moves messages across month edges when the viewing time zone changes', async ({ page }) => {
+  const chat = {
+    conversations: [
+      {
+        messages: [
+          { time: '2025-03-31T23:30:00Z', type: 'Text', body: { text: 'a' } },
+          { time: '2025-04-15T12:00:00Z', type: 'Text', body: { text: 'b' } },
+          { time: '2025-05-31T12:00:00Z', type: 'Text', body: { text: 'c' } },
+        ],
+      },
+    ],
+  }
+  await page.goto('')
+  await chooseFolder(page, writeExport({ chat_report: JSON.stringify(chat) }))
+  const picker = page.getByLabel('Time zone for dates and times')
+  const items = page.getByRole('region', { name: 'Your months' }).getByTestId('month').locator('.sr-only')
+
+  await picker.selectOption('UTC')
+  await expect(items).toHaveText(['March 2025: 1 message, partial month', 'April 2025: 1 message, whole month in the export', 'May 2025: 1 message, whole month in the export'])
+
+  await picker.selectOption('Pacific/Kiritimati')
+  await expect(items).toHaveText(['April 2025: 2 messages, whole month in the export', 'May 2025: 0 messages, whole month in the export', 'June 2025: 1 message, partial month'])
 })
