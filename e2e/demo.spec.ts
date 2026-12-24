@@ -657,3 +657,22 @@ for (const width of [375, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   })
 }
+
+test('the heatmap tooltip stays on its cell when the grid scrolls or the window resizes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const cell = page.getByTestId('cell').nth(30)
+  await cell.focus()
+  const tip = page.getByTestId('tip')
+  await expect(tip).toBeVisible()
+  const sameColumn = async () => {
+    const [t, c] = [(await tip.boundingBox())!, (await cell.boundingBox())!]
+    return Math.abs(t.x + t.width / 2 - (c.x + c.width / 2)) < 20 || Math.abs(t.x - c.x - c.width / 2) < 20 || Math.abs(t.x + t.width - (c.x + c.width / 2)) < 20
+  }
+  await expect.poll(sameColumn).toBe(true)
+  await page.locator('.heat .scroll').evaluate((el) => (el.scrollLeft = 80))
+  await expect.poll(async () => (await tip.count()) === 0 || (await sameColumn())).toBe(true)
+  await page.setViewportSize({ width: 600, height: 800 })
+  await expect.poll(async () => (await tip.count()) === 0 || (await sameColumn())).toBe(true)
+})

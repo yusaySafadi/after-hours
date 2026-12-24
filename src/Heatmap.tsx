@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { legendSteps, rampStep, WEEKDAYS, type Week, type WeekCell } from './core/analyze'
 import { weekMethod } from './core/methods'
 import { Method } from './Method'
@@ -38,14 +38,32 @@ function WeekGrid({ week, active, onPick }: { week: Week; active: WeekCell | nul
   const heat = useRef<HTMLDivElement>(null)
   const [tip, setTip] = useState<{ text: string; x: number; y: number; edge: string } | null>(null)
 
-  const showTip = (target: HTMLElement, row: number, hour: number, count: number) => {
+  const tipFor = useRef<{ target: HTMLElement; text: string } | null>(null)
+
+  const place = () => {
     const frame = heat.current?.getBoundingClientRect()
-    if (!frame) return
-    const box = target.getBoundingClientRect()
+    const current = tipFor.current
+    if (!frame || !current) return
+    const box = current.target.getBoundingClientRect()
     const x = box.left - frame.left + box.width / 2
     const share = x / frame.width
-    setTip({ text: weekCellLabel(WEEKDAYS[row], hour, count), x, y: box.top - frame.top, edge: share < 0.25 ? 'start' : share > 0.75 ? 'end' : '' })
+    setTip({ text: current.text, x, y: box.top - frame.top, edge: share < 0.25 ? 'start' : share > 0.75 ? 'end' : '' })
   }
+
+  const showTip = (target: HTMLElement, row: number, hour: number, count: number) => {
+    tipFor.current = { target, text: weekCellLabel(WEEKDAYS[row], hour, count) }
+    place()
+  }
+
+  const hideTip = () => {
+    tipFor.current = null
+    setTip(null)
+  }
+
+  useEffect(() => {
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  })
 
   const move = (next: WeekCell) => {
     setAt(next)
@@ -87,7 +105,7 @@ function WeekGrid({ week, active, onPick }: { week: Week; active: WeekCell | nul
   return (
     <>
       <div className="heat" ref={heat}>
-      <div className="scroll" tabIndex={0} role="region" aria-label="Scrollable week view">
+      <div className="scroll" tabIndex={0} role="region" aria-label="Scrollable week view" onScroll={place}>
         <div ref={grid} className="grid" role="grid" aria-label="Messages by weekday and hour" data-testid="heatmap" onKeyDown={onKeyDown}>
           <div role="row" className="grid-row" aria-hidden="true">
             <span />
@@ -119,9 +137,9 @@ function WeekGrid({ week, active, onPick }: { week: Week; active: WeekCell | nul
                       setAt(here)
                       showTip(event.currentTarget, row, hour, count)
                     }}
-                    onBlur={() => setTip(null)}
+                    onBlur={hideTip}
                     onMouseEnter={(event) => showTip(event.currentTarget, row, hour, count)}
-                    onMouseLeave={() => setTip(null)}
+                    onMouseLeave={hideTip}
                     onClick={() => {
                       if (count > 0) onPick(here)
                     }}
