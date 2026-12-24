@@ -117,6 +117,23 @@ test('weeks the export does not reach are empty lots that say so, never zero', a
   await expect(slider(page)).toHaveAttribute('aria-valuetext', /not in your export/)
 })
 
+test('an empty lot is drawn as a dashed outline, apart from a building', async ({ page }) => {
+  await page.goto('')
+  await yearButton(page, years[0]).click()
+  const style = (selector: string) =>
+    page.locator(selector).first().evaluate((node) => {
+      const css = getComputedStyle(node)
+      return { fill: css.fill, dash: css.strokeDasharray, height: node.getBoundingClientRect().height }
+    })
+  const lot = await style('.skyline .building.outside rect')
+  const building = await style('.skyline .building.full rect')
+  expect(lot.fill).toBe('none')
+  expect(lot.dash).not.toBe('none')
+  expect(lot.height).toBeGreaterThan(5)
+  expect(building.fill).not.toBe('none')
+  expect(building.dash).toBe('none')
+})
+
 test('arrow keys carry on into the next and the previous year, and Escape returns to the busiest week of the year shown', async ({ page }) => {
   await page.goto('')
   const middle = years[1]

@@ -60,7 +60,7 @@ export function timelineMethod(zoom: 'day' | 'week' | 'month') {
 
 export function skylineMethod(perWindow: number) {
   return [
-    'One year is shown at a time. Each building is one week, Monday to Sunday, and a week belongs to the year of its Monday. A week the export does not reach is an empty lot, not zero. A building\'s height is the messages sent that week, on one scale shared by every building and every year. A week with too few messages to hold a window is drawn one window tall.',
+    'One year is shown at a time. Each building is one week, Monday to Sunday, and a week belongs to the year of its Monday. A week the export does not reach is an empty lot, drawn as a dashed outline, and it is unknown, not zero. A building\'s height is the messages sent that week, on one scale shared by every building and every year. A week with too few messages to hold a window is drawn one window tall.',
     NIGHT_RULE,
     'A message counts in the week of its own date, so 01:00 on a Monday counts in the new week even though that night began on Sunday.',
     `Each lit window stands for night messages. All buildings share one window scale, the smallest at which every building fits its windows: ${perWindow === 1 ? 'one window for each night message' : `one window stands for ${perWindow} night messages or fewer`}.`,

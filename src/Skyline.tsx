@@ -4,6 +4,7 @@ import {
   BUILDING_WIDTH,
   defaultYear,
   homeWeek,
+  MIN_HEIGHT,
   SKYLINE_HEIGHT,
   skylineYears,
   stepWeek,
@@ -163,7 +164,7 @@ function YearSkyline({ skyline, onExplore }: Props) {
             <rect className="cursor" x={shownIndex * PITCH - CURSOR_REACH} y={-CURSOR_REACH} width={BUILDING_WIDTH + 2 * CURSOR_REACH} height={SKYLINE_HEIGHT + GROUND + CURSOR_REACH} />
             {buildings.map((building, i) => {
               const x = i * PITCH
-              const height = Math.max(building.height, 1)
+              const height = building.state === 'outside' ? MIN_HEIGHT : Math.max(building.height, 1)
               const delay = count < 2 ? 0 : Math.round((i / (count - 1)) * (LIGHT_UP_MS - FADE_MS))
               return (
                 <g key={building.start} data-testid="skyline-building" className={`building ${building.state}${i === shownIndex ? ' selected' : ''}`}>
