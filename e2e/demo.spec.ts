@@ -41,6 +41,7 @@ test('demo works from the keyboard', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Try with made-up data' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByText(/messages sent between/)).toBeVisible()
+  await expect(page.locator('#title')).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByLabel('Time zone for dates and times')).toBeFocused()
   await page.keyboard.press('Tab')
