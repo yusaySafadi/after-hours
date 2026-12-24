@@ -206,3 +206,19 @@ h1 {
     transform: translateY(6px);
   }
 }
+
+.problems {
+  margin-top: 1.5rem;
+  max-width: 44ch;
+}
+
+.problems h2 {
+  font-size: 1rem;
+}
+
+.problems ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.9375rem;
+  color: var(--dusk);
+}

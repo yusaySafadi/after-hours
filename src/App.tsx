@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Analysis } from './core/analyze'
+import { PROBLEM_TEXT, type Analysis } from './core/analyze'
 import type { WorkerRequest, WorkerResponse } from './worker'
 import { CheckPage, Commit } from './CheckPage'
 
-type View = { name: 'landing' } | { name: 'loading' } | { name: 'demo'; result: Analysis } | { name: 'error'; message: string }
+type View = { name: 'landing' } | { name: 'loading'; demo: boolean } | { name: 'result'; result: Analysis; demo: boolean } | { name: 'error'; message: string }
 
 const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' })
 
@@ -12,6 +12,7 @@ export function App() {
   const [onCheck, setOnCheck] = useState(() => location.hash === '#check')
   const worker = useRef<Worker | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
+  const picker = useRef<HTMLInputElement>(null)
 
   useEffect(() => () => worker.current?.terminate(), [])
   useEffect(() => {
@@ -30,29 +31,35 @@ export function App() {
     worker.current = null
   }
 
-  function tryDemo() {
+  function start(request: WorkerRequest, demo: boolean) {
     stopWorker()
-    setView({ name: 'loading' })
+    setView({ name: 'loading', demo })
     const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
     worker.current = w
     w.onmessage = (event: MessageEvent<WorkerResponse>) => {
       const response = event.data
-      setView(response.kind === 'done' ? { name: 'demo', result: response.result } : { name: 'error', message: response.message })
+      setView(response.kind === 'done' ? { name: 'result', result: response.result, demo } : { name: 'error', message: response.message })
       stopWorker()
     }
     w.onerror = () => {
-      setView({ name: 'error', message: 'The demo could not start in this browser.' })
+      setView({ name: 'error', message: 'The import could not start in this browser.' })
       stopWorker()
     }
-    w.postMessage({ kind: 'demo' } satisfies WorkerRequest)
+    w.postMessage(request)
+  }
+
+  function chosen(event: React.ChangeEvent<HTMLInputElement>) {
+    const files = [...(event.target.files ?? [])]
+    if (files.length > 0) start({ kind: 'files', files }, false)
   }
 
   function clearAndClose() {
     stopWorker()
+    if (picker.current) picker.current.value = ''
     setView({ name: 'landing' })
   }
 
-  const isDemo = view.name === 'demo'
+  const isDemo = (view.name === 'result' || view.name === 'loading') && view.demo
 
   return (
     <div className="page">
@@ -60,6 +67,16 @@ export function App() {
         <span className="wordmark">After Hours</span>
         {isDemo && <span className="badge">Made-up data</span>}
       </header>
+
+      <input
+        ref={picker}
+        type="file"
+        hidden
+        tabIndex={-1}
+        data-testid="export-folder"
+        onChange={chosen}
+        {...{ webkitdirectory: '' }}
+      />
 
       <main className="main">
         {onCheck && <CheckPage ref={heading} />}
@@ -74,15 +91,15 @@ export function App() {
               page and nothing is saved.
             </p>
             <div className="choices">
-              <button type="button" className="choice" aria-disabled="true" aria-describedby="open-note">
+              <button type="button" className="choice" aria-describedby="open-note" onClick={() => picker.current?.click()}>
                 Open your export
               </button>
-              <button type="button" className="choice" onClick={tryDemo}>
+              <button type="button" className="choice" onClick={() => start({ kind: 'demo' }, true)}>
                 Try with made-up data
               </button>
             </div>
             <p className="note" id="open-note">
-              Opening your own export is not ready yet. The made-up data shows what it will look like.
+              Choose the folder you extracted from your Grindr export. Your browser may say it will upload the files. It only lets this page read them, and nothing is sent anywhere.
             </p>
             <p className="note">
               <a href="#check">Check it yourself</a>: see for yourself that nothing leaves your browser.
@@ -97,19 +114,38 @@ export function App() {
               Counting your nights
             </h1>
             <p role="status" className="lede">
-              Reading the made-up export.
+              {view.demo ? 'Reading the made-up export.' : 'Reading your export.'}
             </p>
           </section>
         )}
 
-        {!onCheck && view.name === 'demo' && (
+        {!onCheck && view.name === 'result' && (
           <section aria-labelledby="title">
             <h1 id="title" ref={heading} tabIndex={-1} className="sr-only">
-              Your made-up export
+              {view.demo ? 'Your made-up export' : 'Your export'}
             </h1>
             <p className="number">{view.result.totalMessages.toLocaleString('en-GB')}</p>
             <p className="lede">messages sent{rangeText(view.result)}</p>
-            <p className="note">Counted from the chat report. A duplicate record counts once.</p>
+            <p className="note">
+              Counted from the chat report, in {view.result.conversationCount.toLocaleString('en-GB')} conversations. A duplicate record
+              counts once.
+            </p>
+            {view.result.unknownTypeCount > 0 && (
+              <p className="note">
+                {view.result.unknownTypeCount.toLocaleString('en-GB')} of them have no message type in the export. They are counted as unknown
+                type.
+              </p>
+            )}
+            {view.result.problems.length > 0 && (
+              <div className="problems">
+                <h2>Skipped while reading</h2>
+                <ul>
+                  {view.result.problems.map((problem) => (
+                    <li key={problem.reason}>{PROBLEM_TEXT[problem.reason]}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <button type="button" className="choice quiet" onClick={clearAndClose}>
               Clear and close
             </button>

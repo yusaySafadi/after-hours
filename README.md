@@ -17,9 +17,9 @@ Working towards the first release, 0.1.
 **Done**
 - Try the site with made-up data
 - Check for yourself that nothing leaves the browser
+- Open your own extracted export folder
 
 **Now**
-- Open your own extracted export folder
 - Choose the time zone the times are shown in
 
 **Next**

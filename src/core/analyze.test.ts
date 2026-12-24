@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { analyze, ExportProblem } from './analyze'
+import { analyze, analyzeFiles, ExportProblem, PROBLEM_TEXT, type Analysis, type ExportFile } from './analyze'
+import { MESSAGE_KEYS, normaliseChat } from './normalise'
 
 const msg = (time: string, text: string, type = 'Text') => ({ time, type, body: { text } })
 
@@ -25,30 +26,161 @@ const fixture = {
 describe('analyze', () => {
   it('counts messages once per duplicate record and finds the date range', () => {
     expect(analyze(fixture)).toEqual({
+      conversationCount: 2,
       totalMessages: 5,
+      unknownTypeCount: 0,
       firstAt: Date.UTC(2024, 0, 5, 10, 0),
       lastAt: Date.UTC(2024, 2, 31, 0, 1),
+      problems: [],
     })
   })
 
-  it('counts messages without a type', () => {
-    const result = analyze({ chat_report: { conversations: [{ messages: [{ time: '2024-01-01T00:00:00Z', body: {} }] }] } })
-    expect(result.totalMessages).toBe(1)
+  it('counts duplicates only when the content is the same too', () => {
+    const t = '2024-01-01T00:00:00Z'
+    const result = analyze({
+      chat_report: { conversations: [{ messages: [msg(t, 'a'), msg(t, 'b'), msg(t, 'a', 'Album'), msg(t, 'a')] }] },
+    })
+    expect(result.totalMessages).toBe(3)
+  })
+
+  it('counts messages without a type as unknown type, once per duplicate record', () => {
+    const t = '2024-01-01T00:00:00Z'
+    const typeless = { time: t, type: null, body: null }
+    const result = analyze({
+      chat_report: { conversations: [{ messages: [typeless, typeless, { time: '2024-01-01T00:00:01Z' }, msg(t, 'a')] }] },
+    })
+    expect(result.totalMessages).toBe(3)
+    expect(result.unknownTypeCount).toBe(2)
+  })
+
+  it('does not call a type unknown just because this app does not recognise it', () => {
+    const result = analyze({ chat_report: { conversations: [{ messages: [msg('2024-01-01T00:00:00Z', 'a', 'SomethingNew')] }] } })
+    expect(result.unknownTypeCount).toBe(0)
   })
 
   it('returns an empty range for an export with no messages', () => {
-    expect(analyze({ chat_report: { conversations: [] } })).toEqual({ totalMessages: 0, firstAt: null, lastAt: null })
+    expect(analyze({ chat_report: { conversations: [] } })).toMatchObject({ totalMessages: 0, firstAt: null, lastAt: null })
   })
 
-  it('skips records with an unreadable time and conversations without messages', () => {
+  it('skips unreadable records and conversations and says so without any value', () => {
     const result = analyze({
       chat_report: { conversations: [{ messages: [{ time: 'not a time' }, msg('2024-01-01T00:00:00Z', 'a')] }, {}, null] },
     })
     expect(result.totalMessages).toBe(1)
+    expect(result.problems).toEqual([
+      { report: 'chat_report', reason: 'messages-skipped' },
+      { report: 'chat_report', reason: 'conversations-skipped' },
+    ])
+    for (const problem of result.problems) expect(PROBLEM_TEXT[problem.reason]).not.toMatch(/\d/)
   })
 
   it('explains what is wrong when the chat report is missing or malformed', () => {
-    expect(() => analyze({})).toThrow(ExportProblem)
-    expect(() => analyze({ chat_report: { conversations: 'nope' } })).toThrow(/chat report/)
+    expect(() => analyze({})).toThrow(/chat_report\.json/)
+    expect(() => analyze({ chat_report: { conversations: 'nope' } })).toThrow(ExportProblem)
+    expect(() => analyze({ chat_report: { conversations: 'nope' } })).toThrow(/chat report was skipped/)
+  })
+})
+
+const file = (name: string, text: string): ExportFile => ({ name, text: async () => text })
+
+describe('analyzeFiles', () => {
+  it('reads the chat report wherever it sits in the folder and ignores every other file', async () => {
+    const files = [
+      file('account_report.json', 'this is never read'),
+      file('chat_report.json', JSON.stringify(fixture.chat_report)),
+      { name: 'photo.jpg', text: async () => Promise.reject(new Error('media must not be opened')) },
+    ]
+    expect((await analyzeFiles(files)).totalMessages).toBe(5)
+  })
+
+  it('names what was expected when the folder has no chat report', async () => {
+    await expect(analyzeFiles([file('account_report.json', '{}')])).rejects.toThrow(/expects a file named chat_report\.json/)
+    await expect(analyzeFiles([])).rejects.toThrow(/chat_report\.json/)
+  })
+
+  it('names the report and not its content when it is not valid JSON', async () => {
+    const secret = 'planted-secret-value'
+    const error = await analyzeFiles([file('chat_report.json', `{"conversations": [ ${secret}`)]).catch((e: Error) => e)
+    expect(error).toBeInstanceOf(ExportProblem)
+    expect((error as Error).message).toMatch(/chat_report\.json/)
+    expect((error as Error).message).not.toContain(secret)
+  })
+})
+
+describe('allowlist', () => {
+  const planted = [
+    'planted-hiv-status',
+    '203.0.113.77',
+    'planted-profile-note',
+    'Planted Display Name',
+    'planted-device-id',
+    'planted+phone@example.invalid',
+    'planted-push-token',
+    '48.123456789',
+  ]
+  const [hiv, ip, note, name, device, contact, push, lat] = planted
+
+  const dirty = {
+    hivStatus: hiv,
+    ipAddress: ip,
+    deviceId: device,
+    prefsPhrases: [contact],
+    mediaFiles: [push],
+    conversations: [
+      {
+        isMuted: false,
+        title: name,
+        profileNote: note,
+        messages: [
+          {
+            time: '2024-05-01T20:00:00.000Z',
+            type: 'Location',
+            sender: name,
+            retracted: false,
+            reactions: [{ emoji: contact }],
+            hivStatus: hiv,
+            ipAddress: ip,
+            body: { lat, lon: lat, text: note, displayName: name },
+          },
+          { time: '2024-05-01T20:01:00.000Z', type: device, body: { text: contact }, pushToken: push },
+          { time: '2024-05-01T20:02:00.000Z', type: null, body: null, note },
+        ],
+      },
+    ],
+  }
+
+  function keysOf(value: unknown, into = new Set<string>()) {
+    if (Array.isArray(value)) value.forEach((v) => keysOf(v, into))
+    else if (typeof value === 'object' && value !== null) {
+      for (const [key, v] of Object.entries(value)) {
+        into.add(key)
+        keysOf(v, into)
+      }
+    }
+    return into
+  }
+
+  it('copies only allowlisted fields into the model', () => {
+    const { model } = normaliseChat(dirty)
+    expect([...keysOf(model)].sort()).toEqual(['at', 'conversations', 'messages', 'type'])
+    for (const message of model.conversations[0].messages) expect(Object.keys(message).sort()).toEqual([...MESSAGE_KEYS].sort())
+    const text = JSON.stringify(model)
+    for (const value of planted) expect(text).not.toContain(value)
+  })
+
+  it('puts no field or value outside the allowlist into what analysis returns', () => {
+    const result: Analysis = analyze({ chat_report: dirty })
+    expect([...keysOf(result)].sort()).toEqual(
+      ['conversationCount', 'firstAt', 'lastAt', 'problems', 'totalMessages', 'unknownTypeCount'].sort(),
+    )
+    const text = JSON.stringify(result)
+    for (const value of planted) expect(text).not.toContain(value)
+    expect(result.totalMessages).toBe(3)
+    expect(result.unknownTypeCount).toBe(1)
+  })
+
+  it('never keeps a type label it does not know', () => {
+    const { model } = normaliseChat(dirty)
+    expect(model.conversations[0].messages.map((m) => m.type)).toEqual(['Location', 'Other', null])
   })
 })
