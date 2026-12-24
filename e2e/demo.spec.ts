@@ -89,6 +89,14 @@ test('check page is reachable from the landing page and the footer by keyboard',
   await expect(page.getByRole('heading', { name: 'Look back at your own nights' })).toBeVisible()
 })
 
+test('the check page steps lead to the demo after a reload', async ({ page }) => {
+  await page.goto('#check')
+  await page.getByRole('link', { name: 'Back to After Hours' }).click()
+  await page.reload()
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await expect(page.getByText('Made-up data', { exact: true })).toBeVisible()
+})
+
 test('check page explains each browser, links the source and shows the policy', async ({ page }) => {
   await page.goto('#check')
   for (const name of ['Chrome', 'Safari', 'Firefox']) {
