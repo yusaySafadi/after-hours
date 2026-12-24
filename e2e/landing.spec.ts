@@ -49,6 +49,19 @@ test('the skyline is counted in a worker, not on the page thread', async ({ page
   await expect(slider(page)).toBeVisible()
 })
 
+test('the landing page stays usable when the preview worker cannot start', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.Worker = function () {
+      throw new Error('workers are off')
+    } as unknown as typeof Worker
+  })
+  await page.goto('')
+  await expect(page.getByRole('heading', { level: 1, name: 'Every night on Grindr leaves a skyline' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Open your export' })).toBeVisible()
+  await expect(page.getByText('The skyline preview is not available in this browser.')).toBeVisible()
+  await expect(slider(page)).toHaveCount(0)
+})
+
 test('after Explore this week by keyboard, focus is on the timeline heading', async ({ page }) => {
   await page.goto('')
   await page.getByRole('button', { name: 'Explore this week' }).focus()

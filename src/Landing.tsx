@@ -31,10 +31,22 @@ export function Landing({ timeZone, onExplore, heading, passwordField, zipName, 
 
   // Counted in a worker like every other analysis, so it never holds up the headline. The worker lives only for this one answer.
   const [skyline, setSkyline] = useState<SkylineData | null>(null)
+  const [unavailable, setUnavailable] = useState(false)
   useEffect(() => {
-    const worker = startWorker()
+    let worker: Worker
+    try {
+      worker = startWorker()
+    } catch {
+      setUnavailable(true)
+      return
+    }
     worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
       if (event.data.kind === 'skyline') setSkyline(event.data.skyline)
+      else setUnavailable(true)
+      worker.terminate()
+    }
+    worker.onerror = () => {
+      setUnavailable(true)
       worker.terminate()
     }
     worker.postMessage({ kind: 'skyline', timeZone } satisfies WorkerRequest)
@@ -117,7 +129,13 @@ export function Landing({ timeZone, onExplore, heading, passwordField, zipName, 
       </div>
 
       <div className="landing-preview">
-        {skyline ? <Skyline skyline={skyline} onExplore={onExplore} /> : <div className="skyline-pending" aria-hidden="true" />}
+        {skyline ? (
+          <Skyline skyline={skyline} onExplore={onExplore} />
+        ) : unavailable ? (
+          <p className="note">The skyline preview is not available in this browser.</p>
+        ) : (
+          <div className="skyline-pending" aria-hidden="true" />
+        )}
       </div>
     </section>
   )
