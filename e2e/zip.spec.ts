@@ -55,6 +55,25 @@ test('a wrong password asks again on the same screen and keeps the chosen zip', 
   await expect(page.getByTestId('zip-name')).toHaveText('Chosen: made-up-export.zip')
   await expect(page.getByText('not-the-made-up-password')).toHaveCount(0)
 
+  const open = page.getByRole('button', { name: 'Open the zip' })
+  const top = async () => (await open.boundingBox())!.y + (await page.evaluate(() => scrollY))
+  const settled = await top()
+  await page.evaluate(() => {
+    const w = window as unknown as { tops: number[] }
+    w.tops = []
+    const button = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Open the zip')!
+    const tick = () => {
+      w.tops.push(Math.round(button.getBoundingClientRect().top + scrollY))
+      if (w.tops.length < 120) requestAnimationFrame(tick)
+    }
+    tick()
+  })
+  await page.getByLabel('Zip password').fill('still-not-the-password')
+  await open.click()
+  await expect(page.getByRole('alert')).toHaveText('That password did not open the zip. Check it and try again.')
+  const tops = await page.evaluate(() => (window as unknown as { tops: number[] }).tops)
+  expect(new Set(tops)).toEqual(new Set([Math.round(settled)]))
+
   await page.getByLabel('Zip password').fill(MADE_UP_PASSWORD)
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { name: 'Your export', exact: true })).toBeAttached()

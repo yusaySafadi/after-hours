@@ -68,19 +68,19 @@ export function Landing({ heading, passwordField, zipName, password, notice, bus
             onChange={(event) => onPassword(event.target.value)}
           />
         </label>
-        {notice && (
+        <div className="zip-message">
           <p className="notice" id="zip-notice" role="alert">
-            {notice}
+            {notice ?? ''}
           </p>
-        )}
+          <p className="step" role="status" data-testid="zip-step">
+            {notice ? '' : (busyStep ?? '')}
+          </p>
+        </div>
         <div className="choices">
           <button type="submit" className="choice" aria-disabled={!zipName || busyStep !== null}>
             Open the zip
           </button>
         </div>
-        <p className="note" role="status" data-testid="zip-step">
-          {busyStep ?? ''}
-        </p>
       </form>
 
       <p className="note">

@@ -216,9 +216,21 @@ h1 {
   font: 400 1rem var(--body);
 }
 
-.notice {
+.zip-message {
+  min-height: 4.5rem;
   margin-top: 0.75rem;
+}
+
+.zip-message p {
+  margin: 0;
+}
+
+.notice {
   color: var(--pink);
+}
+
+.step {
+  color: var(--dusk);
 }
 
 .quiet {
