@@ -3,38 +3,52 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 concurrency:
   group: pr-preview-${{ github.event.pull_request.number }}
   cancel-in-progress: true
+env:
+  PREVIEW_DIR: pr-preview/pr-${{ github.event.pull_request.number }}
 jobs:
-  preview:
+  build:
     # Pull requests from forks get a read-only token, so they cannot publish a preview.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    env:
-      PREVIEW_DIR: pr-preview/pr-${{ github.event.pull_request.number }}
     steps:
-      - if: github.event.action != 'closed'
-        uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      - if: github.event.action != 'closed'
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: npm
-      - if: github.event.action != 'closed'
-        run: npm ci
-      - if: github.event.action != 'closed'
-        run: npm run build
+      - run: npm ci --ignore-scripts
+      - run: npm run build
         env:
           BASE_PATH: /after-hours/${{ env.PREVIEW_DIR }}/
           COMMIT: ${{ github.event.pull_request.head.sha }}
-      - if: github.event.action != 'closed'
-        uses: JamesIves/github-pages-deploy-action@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dist
+          path: dist
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dist
+          path: dist
+      - uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
         with:
           branch: gh-pages
           folder: dist
@@ -42,12 +56,16 @@ jobs:
           force: false
           attempt-limit: 5
 
-      - if: github.event.action == 'closed'
-        uses: actions/checkout@v4
+  cleanup:
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: gh-pages
-      - if: github.event.action == 'closed'
-        run: |
+      - run: |
           [ -d "$PREVIEW_DIR" ] || exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -59,7 +77,14 @@ jobs:
           done
           exit 1
 
-      - uses: actions/github-script@v7
+  comment:
+    needs: [publish, cleanup]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && (needs.publish.result == 'success' || needs.cleanup.result == 'success') }}
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
         with:
           script: |
             const marker = '<!-- pr-preview-comment -->'
