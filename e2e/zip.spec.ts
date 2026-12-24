@@ -59,11 +59,13 @@ test('a wrong password asks again on the same screen and keeps the chosen zip', 
   const top = async () => (await open.boundingBox())!.y + (await page.evaluate(() => scrollY))
   const settled = await top()
   await page.evaluate(() => {
-    const w = window as unknown as { tops: number[] }
+    const w = window as unknown as { tops: number[]; texts: string[] }
     w.tops = []
+    w.texts = []
     const button = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Open the zip')!
     const tick = () => {
       w.tops.push(Math.round(button.getBoundingClientRect().top + scrollY))
+      w.texts.push(document.querySelector('.zip-message')!.textContent ?? '')
       if (w.tops.length < 120) requestAnimationFrame(tick)
     }
     tick()
@@ -71,8 +73,13 @@ test('a wrong password asks again on the same screen and keeps the chosen zip', 
   await page.getByLabel('Zip password').fill('still-not-the-password')
   await open.click()
   await expect(page.getByRole('alert')).toHaveText('That password did not open the zip. Check it and try again.')
-  const tops = await page.evaluate(() => (window as unknown as { tops: number[] }).tops)
-  expect(new Set(tops)).toEqual(new Set([Math.round(settled)]))
+  await expect(page.getByLabel('Zip password')).toBeFocused()
+  const seen = await page.evaluate(() => {
+    const w = window as unknown as { tops: number[]; texts: string[] }
+    return { tops: w.tops, texts: w.texts }
+  })
+  expect(new Set(seen.tops)).toEqual(new Set([Math.round(settled)]))
+  expect(new Set(seen.texts)).toEqual(new Set(['That password did not open the zip. Check it and try again.']))
 
   await page.getByLabel('Zip password').fill(MADE_UP_PASSWORD)
   await page.keyboard.press('Enter')

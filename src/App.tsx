@@ -21,6 +21,16 @@ export function App() {
   const [password, setPassword] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
   const [zipStep, setZipStep] = useState<string | null>(null)
+  const [zipBusy, setZipBusy] = useState(false)
+  const [noticeKey, setNoticeKey] = useState(0)
+  const stepTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  function stopZipBusy() {
+    if (stepTimer.current) clearTimeout(stepTimer.current)
+    stepTimer.current = null
+    setZipBusy(false)
+    setZipStep(null)
+  }
 
   useEffect(() => () => worker.current?.terminate(), [])
   useEffect(() => {
@@ -36,7 +46,7 @@ export function App() {
 
   useEffect(() => {
     if (view.name === 'landing' && notice) passwordField.current?.focus()
-  }, [view.name, notice])
+  }, [view.name, notice, noticeKey])
 
   function stopWorker() {
     worker.current?.terminate()
@@ -45,40 +55,57 @@ export function App() {
 
   function start(request: WorkerRequest, demo: boolean) {
     stopWorker()
-    setNotice(null)
+    stopZipBusy()
     // A zip stays on the landing page until its password is confirmed, so a wrong password does not redraw the page.
+    // Steps only show after a short wait, because a wrong password is usually known before anyone could read them.
     let onLanding = request.kind === 'zip'
-    if (onLanding) setZipStep(STEP.opening)
-    else setView({ name: 'loading', demo, step: null })
+    let latestStep: string = STEP.opening
+    let stepsShown = false
+    if (onLanding) {
+      setZipBusy(true)
+      stepTimer.current = setTimeout(() => {
+        stepsShown = true
+        setZipStep(latestStep)
+      }, 400)
+    } else {
+      setNotice(null)
+      setView({ name: 'loading', demo, step: null })
+    }
     const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
     worker.current = w
     w.onmessage = (event: MessageEvent<WorkerResponse>) => {
       const response = event.data
       if (response.kind === 'step') {
-        if (onLanding && (response.step === STEP.opening || response.step === STEP.password)) setZipStep(response.step)
-        else {
+        if (onLanding && (response.step === STEP.opening || response.step === STEP.password)) {
+          latestStep = response.step
+          if (stepsShown) setZipStep(response.step)
+        } else {
           onLanding = false
-          setZipStep(null)
+          stopZipBusy()
+          setNotice(null)
           setView({ name: 'loading', demo, step: response.step })
         }
         return
       }
-      setZipStep(null)
+      stopZipBusy()
       if (response.kind === 'done') {
         setPassword('')
+        setNotice(null)
         setView({ name: 'result', result: response.result, demo })
       } else if (response.wrongPassword) {
         setPassword('')
         setNotice(response.message)
+        setNoticeKey((key) => key + 1)
         stopWorker()
       } else {
+        setNotice(null)
         setPassword('')
         setView({ name: 'error', message: response.message })
         stopWorker()
       }
     }
     w.onerror = () => {
-      setZipStep(null)
+      stopZipBusy()
       setView({ name: 'error', message: 'The import could not start in this browser.' })
       stopWorker()
     }
@@ -114,7 +141,7 @@ export function App() {
     setZip(null)
     setPassword('')
     setNotice(null)
-    setZipStep(null)
+    stopZipBusy()
     setTimeZone(browserZone)
     setView({ name: 'landing' })
   }
@@ -158,7 +185,9 @@ export function App() {
             zipName={zip?.name ?? null}
             password={password}
             notice={notice}
+            busy={zipBusy}
             busyStep={zipStep}
+            noticeKey={noticeKey}
             onOpen={() => picker.current?.click()}
             onDemo={() => start({ kind: 'demo', timeZone }, true)}
             onPickZip={() => zipPicker.current?.click()}
