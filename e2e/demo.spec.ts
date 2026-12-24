@@ -47,6 +47,8 @@ test('demo works from the keyboard', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Your week' }).getByRole('button', { name: 'Show as a table' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('region', { name: 'Scrollable week view' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('region', { name: 'Scrollable conversation list' })).toBeFocused()
   for (const name of ['Start', 'Size', 'Span']) {
     await page.keyboard.press('Tab')
     await expect(page.getByRole('button', { name })).toBeFocused()
@@ -303,8 +305,7 @@ test.describe('conversation list', () => {
     await page.goto('')
     await page.getByRole('button', { name: 'Try with made-up data' }).click()
     const list = page.getByRole('region', { name: 'Your conversations' })
-    const expected = analyze(demoExport()).conversations.length
-    await expect(list.locator('tbody tr')).toHaveCount(expected)
+    await expect(list.locator('tbody tr')).toHaveCount(150)
     await expect(list.getByText('First message', { exact: true })).toBeVisible()
     await expect(list.getByText('Messages you sent')).toBeVisible()
     await expect(list.getByText('From first to last message')).toBeVisible()
@@ -351,6 +352,7 @@ test.describe('conversation list', () => {
     await expect(detail).toHaveText('Opening a conversation is not available yet.')
     const table = page.locator('.conversation-table')
     expect((await table.boundingBox())!.x + (await table.boundingBox())!.width).toBeLessThanOrEqual((await detail.boundingBox())!.x)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 
     await page.setViewportSize({ width: 390, height: 800 })
     await expect(detail).toBeHidden()
@@ -362,15 +364,10 @@ test.describe('conversation list', () => {
     await page.getByRole('button', { name: 'Try with made-up data' }).click()
     const list = page.getByRole('region', { name: 'Your conversations' })
     const picker = page.getByLabel('Time zone for dates and times')
-    const long = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
-    const labels: string[] = []
-    for (const zone of ['Pacific/Pago_Pago', 'Pacific/Kiritimati']) {
-      const row = analyze(demoExport(), { timeZone: zone }).conversations.reduce((a, b) => (b.startAt > a.startAt ? b : a))
-      await picker.selectOption(zone)
-      const label = `${long(row.startDate)}, ${row.startTime}`
-      await expect(list.locator('tbody tr td:first-child').first()).toHaveText(label)
-      labels.push(label)
-    }
-    expect(labels[0]).not.toBe(labels[1])
+    const newest = list.locator('tbody tr td:first-child').first()
+    await picker.selectOption('Pacific/Pago_Pago')
+    await expect(newest).toHaveText('9 December 2026, 10:05')
+    await picker.selectOption('Pacific/Kiritimati')
+    await expect(newest).toHaveText('10 December 2026, 11:05')
   })
 })

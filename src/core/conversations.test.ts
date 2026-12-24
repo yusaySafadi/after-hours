@@ -71,13 +71,15 @@ describe('sortRows', () => {
     expect(keys('start', 'asc')).toEqual([1, 3, 0])
   })
 
-  it('keeps equal values in start order and leaves the input alone', () => {
+  it('breaks ties by start then key in the direction of the sort and leaves the input alone', () => {
     const tied = [
       { key: 7, startAt: 200, startDate: '', startTime: '', size: 2, spanMs: 0 },
       { key: 5, startAt: 100, startDate: '', startTime: '', size: 2, spanMs: 0 },
+      { key: 9, startAt: 100, startDate: '', startTime: '', size: 2, spanMs: 0 },
     ]
-    expect(sortRows(tied, 'size', 'desc').map((r) => r.key)).toEqual([5, 7])
-    expect(tied.map((r) => r.key)).toEqual([7, 5])
+    expect(sortRows(tied, 'size', 'desc').map((r) => r.key)).toEqual([7, 9, 5])
+    expect(sortRows(tied, 'size', 'asc').map((r) => r.key)).toEqual([5, 9, 7])
+    expect(tied.map((r) => r.key)).toEqual([7, 5, 9])
   })
 })
 

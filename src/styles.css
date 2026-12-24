@@ -21,6 +21,10 @@ body {
   font: 400 1.0625rem/1.6 var(--body);
 }
 
+body {
+  container-type: inline-size;
+}
+
 h1,
 h2,
 h3,
@@ -403,7 +407,6 @@ h1 {
   outline-offset: 0;
 }
 
-/* Conversation list */
 .conversations h2 {
   font: 400 1.5rem/1.2 var(--display);
 }
@@ -461,12 +464,17 @@ h1 {
 .conversation-table .bar span {
   display: block;
   height: 100%;
-  min-width: 2px;
   border-radius: 0.2rem;
   background: var(--pink);
 }
 
 @media (min-width: 60rem) {
+  .conversations {
+    width: min(64rem, calc(100cqw - 4rem));
+    margin-left: 50%;
+    transform: translateX(-50%);
+  }
+
   .conversations-split {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -586,12 +594,4 @@ h1 {
 .legend .part {
   border: 2px dashed var(--pink);
   border-bottom: 0;
-}
-
-@media (min-width: 60rem) {
-  .conversations {
-    width: min(64rem, calc(100vw - 4rem));
-    margin-left: 50%;
-    transform: translateX(-50%);
-  }
 }

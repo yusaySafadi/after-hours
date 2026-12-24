@@ -18,8 +18,8 @@ const FIRST_DIRECTION: Record<SortKey, SortDirection> = { start: 'desc', size: '
 export function ConversationList({ rows }: { rows: ConversationRow[] }) {
   const [sort, setSort] = useState(DEFAULT_SORT)
   const sorted = useMemo(() => sortRows(rows, sort.key, sort.direction), [rows, sort])
-  const maxSize = useMemo(() => Math.max(1, ...rows.map((r) => r.size)), [rows])
-  const maxSpan = useMemo(() => Math.max(1, ...rows.map((r) => r.spanMs)), [rows])
+  const maxSize = useMemo(() => rows.reduce((max, r) => Math.max(max, r.size), 1), [rows])
+  const maxSpan = useMemo(() => rows.reduce((max, r) => Math.max(max, r.spanMs), 1), [rows])
 
   const choose = (key: SortKey) =>
     setSort((now) => (now.key === key ? { key, direction: now.direction === 'desc' ? 'asc' : 'desc' } : { key, direction: FIRST_DIRECTION[key] }))
@@ -31,7 +31,7 @@ export function ConversationList({ rows }: { rows: ConversationRow[] }) {
         <p className="note">{NO_CONVERSATIONS}</p>
       ) : (
         <div className="conversations-split">
-          <div className="conversations-scroll">
+          <div className="scroll" tabIndex={0} role="region" aria-label="Scrollable conversation list">
             <table className="conversation-table">
               <thead>
                 <tr>

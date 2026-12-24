@@ -91,7 +91,7 @@ export function view({ model, others, problems }: Loaded, timeZone: string): Ana
 
   return {
     timeZone,
-    conversationCount: model.conversations.length,
+    conversationCount: model.conversations.filter((c) => c.messages.length > 0).length,
     totalMessages,
     unknownTypeCount,
     firstAt,

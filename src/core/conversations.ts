@@ -40,10 +40,10 @@ const VALUE: Record<SortKey, (row: ConversationRow) => number> = {
   start: (row) => row.startAt,
 }
 
-// Ties fall back to the start, then to the original order, so a sort never reshuffles equal rows.
+// Ties fall back to the start, then to the key, both in the direction of the sort, so reversing the sort reverses the whole order.
 export function sortRows(rows: ConversationRow[], key: SortKey, direction: SortDirection): ConversationRow[] {
   const sign = direction === 'asc' ? 1 : -1
-  return [...rows].sort((a, b) => sign * (VALUE[key](a) - VALUE[key](b)) || a.startAt - b.startAt || a.key - b.key)
+  return [...rows].sort((a, b) => sign * (VALUE[key](a) - VALUE[key](b) || a.startAt - b.startAt || a.key - b.key))
 }
 
 const MINUTE = 60_000

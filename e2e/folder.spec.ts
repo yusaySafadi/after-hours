@@ -76,6 +76,15 @@ test('counts a hand-made export into the right weekday and hour cells', async ({
   await expect(grid.getByRole('img', { name: 'Tuesday 00:00, 0 messages' })).toHaveCount(1)
 })
 
+test('says there are no conversations when every conversation is empty', async ({ page }) => {
+  await page.goto('')
+  await chooseFolder(page, writeExport({ chat_report: JSON.stringify({ conversations: [{ messages: [] }, { messages: [] }] }) }))
+  const list = page.getByRole('region', { name: 'Your conversations' })
+  await expect(list.getByText('There are no conversations in this export.')).toBeVisible()
+  await expect(list.locator('tbody tr')).toHaveCount(0)
+  await expect(page.getByText(/in 0 conversations/)).toBeVisible()
+})
+
 test('names what was expected when the folder has no chat report', async ({ page }) => {
   await page.goto('')
   await chooseFolder(page, writeExport({ account_report: account }))

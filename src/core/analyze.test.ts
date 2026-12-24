@@ -81,6 +81,14 @@ describe('analyze', () => {
     expect(analyze({ chat_report: { conversations: [] } })).toMatchObject({ totalMessages: 0, firstAt: null, lastAt: null })
   })
 
+  it('counts only conversations with at least one message', () => {
+    const t = '2024-01-01T00:00:00Z'
+    const result = analyze({ chat_report: { conversations: [{ messages: [msg(t, 'a')] }, { messages: [] }, { messages: [] }] } })
+    expect(result.conversationCount).toBe(1)
+    expect(result.conversations).toHaveLength(1)
+    expect(analyze({ chat_report: { conversations: [{ messages: [] }] } })).toMatchObject({ conversationCount: 0, conversations: [] })
+  })
+
   it('skips unreadable records and conversations and says so without any value', () => {
     const result = analyze({
       chat_report: { conversations: [{ messages: [{ time: 'not a time' }, msg('2024-01-01T00:00:00Z', 'a')] }, {}, null] },
