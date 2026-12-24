@@ -28,7 +28,6 @@
   --r-pill: 999px;
 
   --container: 60rem;
-  --container-wide: 72rem;
   --skyline-height: 15rem;
   --measure: 44ch;
   --grid-min: 30rem;
@@ -82,12 +81,6 @@ h1:focus {
   width: 100%;
   max-width: var(--container);
   margin-inline: auto;
-}
-
-.wide .top,
-.wide .main,
-.wide .foot {
-  max-width: var(--container-wide);
 }
 
 .top {
@@ -1031,8 +1024,8 @@ select,
   gap: var(--s5);
   grid-template-areas:
     'copy'
-    'preview'
-    'actions';
+    'actions'
+    'preview';
 }
 
 .landing-copy {
@@ -1060,16 +1053,12 @@ select,
   margin-top: 0;
 }
 
-.skyline {
-  padding: var(--s4);
-  border-radius: var(--r-md);
-  background: var(--surface);
+.page {
+  overflow-x: clip;
 }
 
 .skyline-pending {
-  min-height: 33rem;
-  border-radius: var(--r-md);
-  background: var(--surface);
+  min-height: 28rem;
 }
 
 .skyline-head {
@@ -1086,7 +1075,10 @@ select,
 
 .skyline-chart {
   position: relative;
+  width: 100vw;
+  margin: var(--s3) calc(50% - 50vw) 0;
   padding-top: var(--s5);
+  background: var(--surface);
   cursor: crosshair;
   touch-action: pan-y pinch-zoom;
 }
@@ -1145,29 +1137,9 @@ select,
   margin: 0;
 }
 
-@media (min-width: 64rem) {
-  .landing {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      'copy preview'
-      'actions preview';
-    gap: 0 var(--s6);
-    align-items: start;
-  }
-
-  .landing-actions {
-    margin-top: var(--s5);
-  }
-}
-
 @media (max-width: 40rem) {
   .landing .choices .choice {
     flex: 1 1 100%;
-  }
-
-  .skyline {
-    padding: var(--s3);
   }
 
   .skyline-chart > svg:not(.moon) {

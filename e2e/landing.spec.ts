@@ -18,8 +18,14 @@ const busiest = full.find((week) => week.count === busiestCount)!
 const slider = (page: Page) => page.getByRole('slider')
 const readout = (page: Page) => page.getByTestId('skyline-readout')
 
+// The skyline sits below the actions, so it is scrolled into view before the mouse or a finger goes to it.
+async function visibleBox(page: Page) {
+  await slider(page).scrollIntoViewIfNeeded()
+  return slider(page).boundingBox()
+}
+
 async function clickAt(page: Page, share: number) {
-  const box = (await slider(page).boundingBox())!
+  const box = (await visibleBox(page))!
   await page.mouse.click(box.x + box.width * share, box.y + box.height * 0.5)
 }
 
@@ -154,7 +160,7 @@ test('a partial week at the edge is drawn but never named the busiest', async ({
 test('hovering previews a week and leaving returns to the pinned one; a click pins', async ({ page }) => {
   await page.goto('')
   const pinned = weeks.findIndex((week) => week.start === busiest.start)
-  const box = (await slider(page).boundingBox())!
+  const box = (await visibleBox(page))!
   const share = 0.1
   const hovered = Math.floor(share * weeks.length)
   await page.mouse.move(box.x + box.width * share, box.y + box.height / 2)
@@ -173,7 +179,7 @@ test('hovering previews a week and leaving returns to the pinned one; a click pi
 
 test('dragging across the skyline scrubs through the weeks', async ({ page }) => {
   await page.goto('')
-  const box = (await slider(page).boundingBox())!
+  const box = (await visibleBox(page))!
   const y = box.y + box.height / 2
   await page.mouse.move(box.x + box.width * 0.2, y)
   await page.mouse.down()
@@ -313,34 +319,43 @@ test.describe('layout', () => {
   test.describe('desktop', () => {
     test.use({ viewport: { width: 1440, height: 900 } })
 
-    test('puts the text on the left and a panel of about 672 px on the right', async ({ page }) => {
+    test('puts the text on top and the skyline edge to edge below it, with the readout inside the container', async ({ page }) => {
       await page.goto('')
+      await expect(slider(page)).toBeVisible()
       const heading = (await page.getByRole('heading', { level: 1 }).boundingBox())!
-      const panel = (await page.getByRole('region', { name: 'Every week of the made-up export as a building' }).boundingBox())!
-      expect(heading.x + heading.width).toBeLessThan(panel.x)
-      expect(panel.width).toBeGreaterThan(640)
-      expect(panel.width).toBeLessThan(700)
-      const left = (await page.getByRole('button', { name: 'Open your export' }).boundingBox())!
-      expect(left.x + left.width).toBeLessThan(panel.x)
-      expect(left.y).toBeLessThan(panel.y + panel.height)
+      const open = (await page.getByRole('button', { name: 'Open your export' }).boundingBox())!
+      const chart = (await slider(page).boundingBox())!
+      expect(heading.y + heading.height).toBeLessThan(chart.y)
+      expect(open.y + open.height).toBeLessThan(chart.y)
+      expect(chart.x).toBeLessThanOrEqual(1)
+      expect(chart.x + chart.width).toBeGreaterThanOrEqual(1439)
+      const read = (await readout(page).boundingBox())!
+      expect(read.y).toBeGreaterThan(chart.y + chart.height - 1)
+      expect(read.x).toBeGreaterThan(100)
+      expect(read.width).toBeLessThan(1030)
+      expect(await noSideways(page)).toBe(true)
     })
   })
 
   test.describe('phone', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-    test('stacks headline, support, preview, then full width actions', async ({ page }) => {
+    test('stacks headline, support, full width actions, then the edge to edge skyline and its readout', async ({ page }) => {
       await page.goto('')
+      await expect(slider(page)).toBeVisible()
       const y = async (locator: ReturnType<Page['locator']>) => (await locator.boundingBox())!.y
       const heading = await y(page.getByRole('heading', { level: 1 }))
       const preview = await y(slider(page))
       const readoutY = await y(readout(page))
       const open = page.getByRole('button', { name: 'Open your export' })
       const demo = page.getByRole('button', { name: 'Explore the demo' })
-      expect(heading).toBeLessThan(preview)
-      expect(preview).toBeLessThan(readoutY)
-      expect(readoutY).toBeLessThan(await y(open))
+      expect(heading).toBeLessThan(await y(open))
       expect(await y(open)).toBeLessThan(await y(demo))
+      expect(await y(demo)).toBeLessThan(preview)
+      expect(preview).toBeLessThan(readoutY)
+      const chart = (await slider(page).boundingBox())!
+      expect(chart.x).toBeLessThanOrEqual(1)
+      expect(chart.x + chart.width).toBeGreaterThanOrEqual(389)
       const viewport = 390
       expect((await open.boundingBox())!.width).toBeGreaterThan(viewport - 64)
       expect((await demo.boundingBox())!.width).toBeGreaterThan(viewport - 64)
@@ -348,7 +363,7 @@ test.describe('layout', () => {
 
     test('scrubs weeks with a finger drag', async ({ page }) => {
       await page.goto('')
-      const box = (await slider(page).boundingBox())!
+      const box = (await visibleBox(page))!
       const cdp = await page.context().newCDPSession(page)
       const y = box.y + box.height / 2
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width * 0.2, y }] })

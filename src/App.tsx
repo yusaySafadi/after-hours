@@ -274,7 +274,7 @@ export function App() {
   }
 
   return (
-    <div className={!onCheck && view.name === 'landing' ? 'page wide' : 'page'}>
+    <div className="page">
       <header className="top">
         <span className="wordmark">After Hours</span>
         {isDemo && <span className="badge">Made-up data</span>}
