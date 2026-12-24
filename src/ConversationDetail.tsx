@@ -11,6 +11,7 @@ import {
   GAP_FACT,
   messageCountText,
   NO_GAP,
+  NO_TEXT,
   SIZE_FACT,
   SHOW_TEXT,
   SHOW_TEXT_NOTE,
@@ -88,12 +89,14 @@ export function ConversationDetail({ detail, heading, reveal, onClose }: Props) 
       </dl>
       <h4>{DETAIL_TIMELINE_TITLE}</h4>
       <label className="reveal">
-        <input type="checkbox" checked={reveal.shown} onChange={(event) => reveal.onChange(event.target.checked)} /> {SHOW_TEXT}
+        <input type="checkbox" checked={reveal.shown} aria-describedby="reveal-note" onChange={(event) => reveal.onChange(event.target.checked)} /> {SHOW_TEXT}
       </label>
-      <p className="note reveal-note">{SHOW_TEXT_NOTE}</p>
-      {reveal.shown && !reveal.texts && (
+      <p id="reveal-note" className="note reveal-note">
+        {SHOW_TEXT_NOTE}
+      </p>
+      {reveal.shown && (!reveal.texts || !reveal.texts.some((words) => words.text)) && (
         <p role="status" className="note">
-          {TEXT_LOADING}
+          {reveal.texts ? NO_TEXT : TEXT_LOADING}
         </p>
       )}
       <div className="scroll bounded detail-scroll" tabIndex={0} role="region" aria-label="Scrollable message timeline">
@@ -107,7 +110,7 @@ export function ConversationDetail({ detail, heading, reveal, onClose }: Props) 
                 <span className="when">
                   {dayText(message.date)}, {message.time}
                 </span>
-                {words?.text != null && (
+                {words?.text && (
                   <span className="words">
                     {words.text}
                     {words.truncated && (

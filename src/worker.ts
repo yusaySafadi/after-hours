@@ -15,7 +15,7 @@ export type WorkerResponse =
   | { kind: 'step'; step: string }
   | { kind: 'done'; result: Analysis }
   | { kind: 'conversation'; key: number; timeZone: string; detail: ConversationDetail | null }
-  | { kind: 'text'; key: number; texts: RevealedText[] | null }
+  | { kind: 'text'; key: number; texts: RevealedText[] }
   | { kind: 'error'; message: string; wrongPassword?: boolean }
 
 let loaded: Loaded | null = null

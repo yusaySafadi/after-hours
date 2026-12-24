@@ -423,6 +423,7 @@ test.describe('showing a conversation text', () => {
     conversations: [
       { messages: [msg('2024-03-30T23:30:00.000Z', 'first made-up words, call 0151 234 5678'), msg('2024-03-31T00:30:00.000Z', 'mail made.up@example.invalid or @made_up_name')] },
       { messages: [msg('2024-05-01T10:00:00.000Z', 'other made-up words'), msg('2024-05-01T10:05:00.000Z', `${'y'.repeat(400)}`)] },
+      { messages: [{ time: '2024-06-01T10:00:00.000Z', type: 'Image', body: { file: 'made-up.jpg' } }] },
     ],
   }
 
@@ -479,7 +480,7 @@ test.describe('showing a conversation text', () => {
     expect((await long.innerText()).startsWith('y'.repeat(280))).toBe(true)
   })
 
-  test('leaves no text on the page after Clear and close', async ({ page }) => {
+  test('leaves no text on the page after Clear and close, and a fresh import starts hidden', async ({ page }) => {
     const detail = await openFirst(page)
     await detail.getByRole('checkbox', { name: 'Show text' }).check()
     await expect(detail.locator('.words')).toHaveCount(2)
@@ -487,5 +488,27 @@ test.describe('showing a conversation text', () => {
     await expect(page.getByRole('heading', { name: 'Look back at your own nights' })).toBeVisible()
     await expect(page.getByText('made-up words')).toHaveCount(0)
     await expect(page.getByText(/hidden number/)).toHaveCount(0)
+
+    await chooseFolder(page, writeExport({ chat_report: JSON.stringify(chat) }))
+    await page.getByLabel('Time zone for dates and times').selectOption('UTC')
+    await page.getByRole('region', { name: 'Your conversations' }).getByRole('button', { name: '30 March 2024, 23:30' }).click()
+    const again = page.getByTestId('conversation-detail')
+    await expect(again.getByRole('checkbox', { name: 'Show text' })).not.toBeChecked()
+    await expect(again.locator('.words')).toHaveCount(0)
+    await expect(again.getByRole('status')).toHaveCount(0)
+    await expect(page.getByText('made-up words')).toHaveCount(0)
+  })
+
+  test('says so when a conversation has no text, instead of waiting forever', async ({ page }) => {
+    await openFirst(page)
+    await page.getByRole('button', { name: '1 June 2024, 10:00' }).click()
+    const detail = page.getByTestId('conversation-detail')
+    await detail.getByRole('checkbox', { name: 'Show text' }).check()
+    await expect(detail.getByRole('status')).toHaveText('No text to show in this conversation.')
+  })
+
+  test('ties the masking note to the checkbox', async ({ page }) => {
+    const detail = await openFirst(page)
+    await expect(detail.getByRole('checkbox', { name: 'Show text' })).toHaveAccessibleDescription(/best guess/)
   })
 })

@@ -20,7 +20,21 @@ Only the `text` of messages whose type is Text is kept. Albums, photos, location
 
 ## What masking catches, and what it risks
 
-- A link is masked whole, including any port, path, query and fragment. Without a scheme, any dotted name that ends in two to twenty-four letters counts, so unusual endings are caught and no list of endings has to be kept up to date. Trailing punctuation is left out, so a sentence that ends in a link keeps its full stop.
-- The cost is false positives: two words run together around a full stop with no space ("ok.next") are read as a link and hidden. A full stop followed by a space, and abbreviations such as "e.g." or "U.S.A", are left alone. We prefer hiding too much to showing a contact detail.
-- A handle is masked whole, including single-character handles and dots and dashes inside it ("@first.last", "@a-b_c"). A name written without an at sign is not a handle and is not masked.
+Masking works on whole words. The text is cut at spaces, and each word is judged together with any brackets, quotes and punctuation stuck to it. A word that matches is replaced entirely, so no piece of an email, link or handle can be left beside a placeholder. Earlier versions rewrote text with a chain of patterns, which left pieces behind (a token after an email inside a link, a suffix after a dotted handle) and could take a long time on odd input.
+
+| A word that | Becomes |
+| --- | --- |
+| has an at sign and a letter or digit, and looks like `name@host` | `[hidden email]` |
+| has an at sign and a letter or digit, otherwise (`@x`, `@first.last`) | `[hidden handle]` |
+| contains `://` or `www.`, or a dot between two letters or between a digit and a letter | `[hidden link]` |
+| has 7 or more digits in any script (fullwidth, Arabic-Indic and so on) | `[hidden number]` |
+| sits in a run of words made only of digits and separators (`( ) . - / _ · +`) with 7 or more digits together (`0151 234 5678`) | one `[hidden number]` |
+
+A lone at sign is left alone. The checks are done in that order. The text is cut to four times the display limit before masking, and a word or digits cut in half by that bound are left out, so the work stays small and a cut cannot show the start of a number.
+
+Left alone on purpose: a word whose only dot is a trailing full stop, and dotted single letters such as "e.g.", "i.e.", "a.m.", "p.m." and "U.S.A".
+
+False positives we accept, because showing a contact detail is worse than hiding an ordinary word: two sentences run together with no space ("ok.next"), a date written with digits ("2024-01-10"), a version like "v2.0" is not caught but "node.js" is, a word followed by a dot and a number ("page.2").
+
+Masking is best effort. A number written out in words ("zero one five one") or spelled with gaps and letters between the digits is not caught.
 - The note under a long message gives the original length and the preview length separately, because masking can make a preview longer than the part of the message it covers.

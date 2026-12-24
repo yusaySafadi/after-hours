@@ -128,12 +128,14 @@ export function App() {
       } else {
         setNotice(null)
         setPassword('')
+        closeConversation()
         setView({ name: 'error', message: response.message })
         stopWorker()
       }
     }
     w.onerror = () => {
       stopZipBusy()
+      closeConversation()
       setView({ name: 'error', message: 'The import could not start in this browser.' })
       stopWorker()
     }
