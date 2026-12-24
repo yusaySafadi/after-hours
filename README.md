@@ -8,7 +8,7 @@ This is an independent project and is not affiliated with Grindr.
 
 ## Try it
 
-Open the live site and choose "Try with made-up data". The demo export is generated from a fixed seed and contains no real data.
+Open the live site and choose "Explore the demo". The demo export is generated from a fixed seed and contains no real data.
 
 ## The problem: your export is private and hard to read
 
@@ -85,6 +85,7 @@ Working towards the first release, 0.1.
 - See each conversation's first message
 - Open very large exports without stalls
 - See how every number is counted
+- See the demo as a skyline on the landing page
 
 **Now**
 - A calmer, clearer design

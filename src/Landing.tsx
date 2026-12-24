@@ -1,6 +1,10 @@
-import type { FormEvent, Ref } from 'react'
+import { useEffect, useState, type FormEvent, type Ref } from 'react'
+import { demoSkyline, type Skyline as SkylineData } from './core/skyline'
+import { Skyline } from './Skyline'
 
 type Props = {
+  timeZone: string
+  onExplore: (weekStart: string) => void
   heading: Ref<HTMLHeadingElement>
   passwordField: Ref<HTMLInputElement>
   zipName: string | null
@@ -17,27 +21,33 @@ type Props = {
   onOpenZip: () => void
 }
 
-export function Landing({ heading, passwordField, zipName, password, notice, noticeKey, busy, busyStep, reading, onOpen, onDemo, onPickZip, onPassword, onOpenZip }: Props) {
+export function Landing({ timeZone, onExplore, heading, passwordField, zipName, password, notice, noticeKey, busy, busyStep, reading, onOpen, onDemo, onPickZip, onPassword, onOpenZip }: Props) {
   function submit(event: FormEvent) {
     event.preventDefault()
     if (zipName && !busy) onOpenZip()
   }
 
+  // Drawn after the first paint, so counting the made-up export does not delay the headline.
+  const [skyline, setSkyline] = useState<SkylineData | null>(null)
+  useEffect(() => setSkyline(demoSkyline(timeZone)), [timeZone])
+
   return (
-    <section aria-labelledby="title">
-      <h1 id="title" ref={heading} tabIndex={-1}>
-        Look back at your own nights
-      </h1>
-      <p className="lede">
-        After Hours opens your Grindr data export right here in your browser, so you can explore it. Your export never leaves this
-        page and nothing is saved.
-      </p>
+    <section aria-labelledby="title" className="landing">
+      <div className="landing-copy">
+        <h1 id="title" ref={heading} tabIndex={-1}>
+          Every night on Grindr leaves a skyline
+        </h1>
+        <p className="lede">Explore your own messages, discover patterns and revisit your conversations. Everything stays in your browser.</p>
+        <p className="note">Not affiliated with Grindr.</p>
+      </div>
+
+      <div className="landing-actions">
       <div className="choices">
         <button type="button" className="choice primary" aria-describedby="open-note" onClick={onOpen}>
           Open your export
         </button>
         <button type="button" className="choice" onClick={onDemo}>
-          Try with made-up data
+          Explore the demo
         </button>
       </div>
       <p className="step reading" role="status" data-testid="reading-step">
@@ -48,7 +58,7 @@ export function Landing({ heading, passwordField, zipName, password, notice, not
       </p>
 
       <details className="zipform" open={zipName ? true : undefined}>
-      <summary>Have the zip instead?</summary>
+      <summary>Open a ZIP file</summary>
       <form aria-label="Open the zip" onSubmit={submit}>
         <p className="note">
           Choose the zip you downloaded from Grindr and type its password. Only the reports are read. Photos and videos inside the zip are never opened, and the password stays in this page.
@@ -92,9 +102,13 @@ export function Landing({ heading, passwordField, zipName, password, notice, not
       </details>
 
       <p className="note">
-        <a href="#check">Check it yourself</a>: see for yourself that nothing leaves your browser.
+        Processed locally. Nothing uploaded or stored. <a href="#check">How privacy works</a>
       </p>
-      <p className="note">Not affiliated with Grindr.</p>
+      </div>
+
+      <div className="landing-preview">
+        {skyline ? <Skyline skyline={skyline} onExplore={onExplore} /> : <div className="skyline-pending" aria-hidden="true" />}
+      </div>
     </section>
   )
 }

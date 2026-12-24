@@ -19,6 +19,7 @@ export function App() {
   const [onCheck, setOnCheck] = useState(() => location.hash === '#check')
   const [timeZone, setTimeZone] = useState(browserZone)
   const [cell, setCell] = useState<WeekCell | null>(null)
+  const [focusWeek, setFocusWeek] = useState<string | null>(null)
   const requested = useRef<WeekCell | null>(null)
   const [opened, setOpened] = useState<number | null>(null)
   const [detail, setDetail] = useState<ConversationDetail | null>(null)
@@ -107,6 +108,7 @@ export function App() {
     requested.current = null
     importId.current = crypto.randomUUID()
     setCell(null)
+    setFocusWeek(null)
     closeConversation()
     // A zip stays on the landing page until its password is confirmed, so a wrong password does not redraw the page.
     // Steps only show after a short wait, because a wrong password is usually known before anyone could read them.
@@ -251,6 +253,7 @@ export function App() {
     requested.current = null
     importId.current = crypto.randomUUID()
     setCell(null)
+    setFocusWeek(null)
     closeConversation()
     if (picker.current) picker.current.value = ''
     if (zipPicker.current) zipPicker.current.value = ''
@@ -264,8 +267,13 @@ export function App() {
 
   const isDemo = (view.name === 'result' || view.name === 'intro') && view.demo
 
+  function exploreWeek(weekStart: string) {
+    start({ kind: 'demo', timeZone }, true)
+    setFocusWeek(weekStart)
+  }
+
   return (
-    <div className="page">
+    <div className={!onCheck && view.name === 'landing' ? 'page wide' : 'page'}>
       <header className="top">
         <span className="wordmark">After Hours</span>
         {isDemo && <span className="badge">Made-up data</span>}
@@ -296,6 +304,8 @@ export function App() {
 
         {!onCheck && view.name === 'landing' && (
           <Landing
+            timeZone={timeZone}
+            onExplore={exploreWeek}
             heading={heading}
             passwordField={passwordField}
             zipName={zip?.name ?? null}
@@ -318,7 +328,7 @@ export function App() {
         )}
 
         {!onCheck && view.name === 'result' && (
-          <Result heading={heading} result={view.result} demo={view.demo} timeZone={timeZone} onZone={chooseZone} cell={cell} onCell={chooseCell} opened={opened} detail={detail} reveal={{ shown: showText, texts, onChange: chooseShowText }} onOpen={openConversation} onClose={leaveConversation} onClear={clearAndClose} />
+          <Result heading={heading} result={view.result} demo={view.demo} focusWeek={focusWeek} timeZone={timeZone} onZone={chooseZone} cell={cell} onCell={chooseCell} opened={opened} detail={detail} reveal={{ shown: showText, texts, onChange: chooseShowText }} onOpen={openConversation} onClose={leaveConversation} onClear={clearAndClose} />
         )}
 
         {!onCheck && view.name === 'error' && (

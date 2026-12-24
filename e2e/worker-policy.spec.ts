@@ -10,7 +10,7 @@ test('the worker obeys the page security policy and cannot reach another site', 
   })
   const workerStarted = page.waitForEvent('worker')
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const worker = await workerStarted
   await expect(page.getByText('Made-up data', { exact: true })).toBeVisible()
 

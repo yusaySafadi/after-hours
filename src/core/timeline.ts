@@ -20,7 +20,7 @@ function dateOf(dayNum: number) {
 }
 
 // Weeks run Monday to Sunday. 1970-01-01 was a Thursday, so day number 4 is the first Monday.
-function mondayOf(date: string) {
+export function mondayOf(date: string) {
   const n = dayNumber(date)
   return dateOf(n - ((n + 3) % 7))
 }

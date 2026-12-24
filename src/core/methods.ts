@@ -58,6 +58,18 @@ export function timelineMethod(zoom: 'day' | 'week' | 'month') {
   ].filter((line): line is string => line !== null)
 }
 
+export function skylineMethod(perWindow: number) {
+  return [
+    'Each building is one week, Monday to Sunday. Its height is the messages sent that week, on one scale shared by every building. A week with too few messages to hold a window is drawn one window tall.',
+    NIGHT_RULE,
+    'A message counts in the week of its own date, so 01:00 on a Monday counts in the new week even though that night began on Sunday.',
+    `Each lit window stands for night messages. All buildings share one window scale, the smallest at which every building fits its windows: ${perWindow === 1 ? 'one window for each night message' : `one window stands for ${perWindow} night messages or fewer`}.`,
+    `The moon hangs over the busiest complete week. It needs at least ${MIN_COMPLETE_PERIODS} complete weeks, and only complete weeks compete, so a partial week is drawn fainter and never chosen, even when it is taller. If two weeks tie, the earlier one gets it.`,
+    VIEWING_ZONE_RULE,
+    DUPLICATE_RULE,
+  ]
+}
+
 export const LIST_METHOD = [
   `Size is your message count in that conversation. ${DUPLICATE_RULE}`,
   'Span is the time from your first message in it to your last.',

@@ -28,6 +28,8 @@
   --r-pill: 999px;
 
   --container: 60rem;
+  --container-wide: 72rem;
+  --skyline-height: 15rem;
   --measure: 44ch;
   --grid-min: 30rem;
   --table-max-height: 60vh;
@@ -80,6 +82,12 @@ h1:focus {
   width: 100%;
   max-width: var(--container);
   margin-inline: auto;
+}
+
+.wide .top,
+.wide .main,
+.wide .foot {
+  max-width: var(--container-wide);
 }
 
 .top {
@@ -975,6 +983,11 @@ select,
   background: var(--pink);
 }
 
+.timeline-bars .chosen .well {
+  outline: 2px solid var(--pink);
+  outline-offset: 2px;
+}
+
 .timeline-bars .partial .bar {
   background: transparent;
   border: 2px dashed var(--bar);
@@ -1011,6 +1024,152 @@ select,
   min-height: 1.3em;
   color: var(--pink);
   font-size: var(--t-xs);
+}
+
+.landing {
+  display: grid;
+  gap: var(--s5);
+  grid-template-areas:
+    'copy'
+    'preview'
+    'actions';
+}
+
+.landing-copy {
+  grid-area: copy;
+}
+
+.landing-actions {
+  grid-area: actions;
+}
+
+.landing-preview {
+  grid-area: preview;
+  min-width: 0;
+}
+
+.landing .lede {
+  max-width: var(--measure);
+}
+
+.landing-copy .note {
+  margin-top: var(--s3);
+}
+
+.landing-actions > .choices {
+  margin-top: 0;
+}
+
+.skyline {
+  padding: var(--s4);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.skyline-pending {
+  min-height: 33rem;
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.skyline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.skyline-label {
+  font: 400 var(--t-sm) var(--display);
+  color: var(--pink);
+}
+
+.skyline-chart {
+  position: relative;
+  padding-top: var(--s5);
+  cursor: crosshair;
+  touch-action: pan-y pinch-zoom;
+}
+
+.skyline-chart > svg:not(.moon) {
+  display: block;
+  width: 100%;
+  height: var(--skyline-height);
+}
+
+.skyline .moon {
+  position: absolute;
+  top: var(--s2);
+  width: var(--s4);
+  height: var(--s4);
+  transform: translateX(-50%);
+  fill: var(--moon);
+  pointer-events: none;
+}
+
+.skyline .building rect {
+  fill: var(--bar);
+}
+
+.skyline .building.partial rect {
+  fill-opacity: 0.5;
+}
+
+.skyline .cursor {
+  fill: var(--pink);
+  fill-opacity: 0.45;
+}
+
+.skyline .windows {
+  fill: var(--moon);
+}
+
+.skyline .ground {
+  fill: var(--surface-hi);
+}
+
+.skyline-read {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-top: var(--s3);
+}
+
+.skyline-read .insight {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+@media (min-width: 64rem) {
+  .landing {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'copy preview'
+      'actions preview';
+    gap: 0 var(--s6);
+    align-items: start;
+  }
+
+  .landing-actions {
+    margin-top: var(--s5);
+  }
+}
+
+@media (max-width: 40rem) {
+  .landing .choices .choice {
+    flex: 1 1 100%;
+  }
+
+  .skyline {
+    padding: var(--s3);
+  }
+
+  .skyline-chart > svg:not(.moon) {
+    height: 12rem;
+  }
 }
 
 .method {
@@ -1110,10 +1269,23 @@ select,
     animation: fade 180ms ease-out;
   }
 
+  .skyline .windows {
+    animation: light 300ms ease-out both;
+  }
+
 }
 
 .conversation-table tbody tr:hover {
   background: var(--surface);
+}
+
+@keyframes light {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes arrive {

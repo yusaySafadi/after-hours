@@ -25,7 +25,7 @@ const noSideways = (page: Page) => page.evaluate(() => document.documentElement.
 
 test('the week is 7 days by 6 four-hour blocks, adding up to the same total', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const week = page.getByRole('region', { name: 'Your week' })
   const blocks = week.getByTestId('week-blocks')
   await expect(blocks.locator('tbody tr')).toHaveCount(7)
@@ -46,7 +46,7 @@ test('the week is 7 days by 6 four-hour blocks, adding up to the same total', as
 
 test('the week note explains the blocks and the width they start at', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const week = page.getByRole('region', { name: 'Your week' })
   await week.getByText('How this is counted').click()
   await expect(week).toContainText('640 pixels wide or narrower, the day has 6 blocks of 4 hours')
@@ -55,7 +55,7 @@ test('the week note explains the blocks and the width they start at', async ({ p
 test('a wide screen keeps the 24 hour heatmap', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 800 })
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const week = page.getByRole('region', { name: 'Your week' })
   await expect(week.getByTestId('cell')).toHaveCount(7 * 24)
   await expect(week.getByTestId('week-blocks')).toHaveCount(0)
@@ -63,7 +63,7 @@ test('a wide screen keeps the 24 hour heatmap', async ({ page }) => {
 
 test('the list and a conversation are separate screens, and the back button and browser back both return', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const list = page.getByRole('region', { name: 'Scrollable conversation list' })
   await list.scrollIntoViewIfNeeded()
   const row = list.locator('[data-open]').nth(2)
@@ -95,7 +95,7 @@ test('the list and a conversation are separate screens, and the back button and 
 
 test('going back from a conversation does not leave the Explorer when the back button was used', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const list = page.getByRole('region', { name: 'Scrollable conversation list' })
   await list.locator('[data-open]').first().tap()
   await page.getByRole('button', { name: 'Back to your conversations' }).tap()
@@ -108,7 +108,7 @@ test('going back from a conversation does not leave the Explorer when the back b
 test('the list position comes back even when the browser does not restore it', async ({ page }) => {
   await page.goto('')
   await page.evaluate(() => (history.scrollRestoration = 'manual'))
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const list = page.getByRole('region', { name: 'Scrollable conversation list' })
   await list.scrollIntoViewIfNeeded()
   const scrolled = await page.evaluate(() => window.scrollY)
@@ -122,7 +122,7 @@ test('the list position comes back even when the browser does not restore it', a
 
 plain('the intro buttons are large and a swipe moves between slides', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const title = page.getByRole('heading', { level: 1 })
   await expect(title).toHaveText('What your export covers')
   for (const name of ['Next', 'Skip intro']) {
@@ -137,7 +137,7 @@ plain('the intro buttons are large and a swipe moves between slides', async ({ p
 
 plain('the intro can be walked through by tapping', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const title = page.getByRole('heading', { level: 1 })
   await page.getByRole('button', { name: 'Next' }).tap()
   await expect(title).toHaveText('How much you wrote')
@@ -151,7 +151,7 @@ plain('the intro can be walked through by tapping', async ({ page }) => {
 plain('the intro fits a phone with no sideways scroll on every slide', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   for (let slide = 0; slide < 4; slide++) {
     expect(await noSideways(page)).toBe(true)
     await page.getByRole('button', { name: 'Next' }).click()
@@ -161,7 +161,7 @@ plain('the intro fits a phone with no sideways scroll on every slide', async ({ 
 
 test('the evening blocks are on screen and every block is at least 24 by 24 pixels', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const blocks = page.getByTestId('week-blocks')
   const evening = blocks.locator('tbody tr').first().locator('td').last()
   const box = (await evening.boundingBox())!
@@ -179,7 +179,7 @@ test.describe('without the mobile viewport', () => {
   test('nothing makes the page scroll sideways at 320 pixels', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 })
     await page.goto('')
-    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    await page.getByRole('button', { name: 'Explore the demo' }).click()
     await page.getByRole('region', { name: 'Your week' }).scrollIntoViewIfNeeded()
     expect(await noSideways(page)).toBe(true)
   })
@@ -187,7 +187,7 @@ test.describe('without the mobile viewport', () => {
 
 test('the timeline legend stays inside the screen', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   for (const item of await page.locator('.timeline .legend li').all()) {
     const box = (await item.boundingBox())!
     expect(box.x + box.width).toBeLessThanOrEqual(390)
@@ -197,7 +197,7 @@ test('the timeline legend stays inside the screen', async ({ page }) => {
 plain('on a touch screen Back is not filled by a leftover hover', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await page.getByRole('button', { name: 'Next' }).tap()
   const back = page.getByRole('button', { name: 'Back' })
   await expect(back).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
@@ -206,7 +206,7 @@ plain('on a touch screen Back is not filled by a leftover hover', async ({ page 
 test('back, forward and back again keeps the list position and focuses the conversation on forward', async ({ page }) => {
   await page.goto('')
   await page.evaluate(() => (history.scrollRestoration = 'manual'))
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const list = page.getByRole('region', { name: 'Scrollable conversation list' })
   await list.scrollIntoViewIfNeeded()
   const scrolled = await page.evaluate(() => window.scrollY)
@@ -223,12 +223,12 @@ test('back, forward and back again keeps the list position and focuses the conve
 
 test('forward after clearing the export does not open a conversation of the old one', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const list = page.getByRole('region', { name: 'Scrollable conversation list' })
   await list.locator('[data-open]').first().tap()
   await page.goBack()
   await page.getByRole('button', { name: 'Clear and close' }).tap()
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await expect(page.getByTestId('total')).toBeVisible()
   await page.goForward()
   await expect(page.getByTestId('total')).toBeVisible()
@@ -237,12 +237,12 @@ test('forward after clearing the export does not open a conversation of the old 
 
 test('an ignored old entry does not trap Back on a conversation', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const list = page.getByRole('region', { name: 'Scrollable conversation list' })
   await list.locator('[data-open]').first().tap()
   await page.goBack()
   await page.getByRole('button', { name: 'Clear and close' }).tap()
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await page.goForward()
   await list.locator('[data-open]').first().tap()
   await expect(list).toBeHidden()
@@ -252,12 +252,12 @@ test('an ignored old entry does not trap Back on a conversation', async ({ page 
 
 test('forward after a reload and a new import does not open an old conversation', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const list = page.getByRole('region', { name: 'Scrollable conversation list' })
   await list.locator('[data-open]').first().tap()
   await page.goBack()
   await page.reload()
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await page.goForward()
   await expect(page.getByTestId('total')).toBeVisible()
   await expect(list).toBeVisible()
@@ -266,7 +266,7 @@ test('forward after a reload and a new import does not open an old conversation'
 test('narrowing the screen on the check page adds no history entry', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 800 })
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await page.getByRole('region', { name: 'Scrollable conversation list' }).locator('[data-open]').first().click()
   await page.getByRole('link', { name: 'Check it yourself' }).click()
   await expect(page).toHaveURL(/#check$/)
@@ -277,7 +277,7 @@ test('narrowing the screen on the check page adds no history entry', async ({ pa
 
 test('a time zone change after a resize leaves focus and scroll where they were', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const list = page.getByRole('region', { name: 'Scrollable conversation list' })
   await list.locator('[data-open]').first().tap()
   await expect(page.getByTestId('conversation-detail').getByRole('heading', { level: 3 })).toBeFocused()
@@ -296,7 +296,7 @@ test('a time zone change after a resize leaves focus and scroll where they were'
 test('choosing another conversation updates the history entry', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 800 })
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const list = page.getByRole('region', { name: 'Scrollable conversation list' })
   const heading = page.getByTestId('conversation-detail').getByRole('heading', { level: 3 })
   await list.locator('[data-open]').nth(0).click()
@@ -314,7 +314,7 @@ test('choosing another conversation updates the history entry', async ({ page })
 
 test('forward in the browser reopens the conversation that back closed', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const list = page.getByRole('region', { name: 'Scrollable conversation list' })
   await list.locator('[data-open]').nth(1).tap()
   const heading = page.getByTestId('conversation-detail').getByRole('heading', { level: 3 })
@@ -329,7 +329,7 @@ test('forward in the browser reopens the conversation that back closed', async (
 test('a conversation opened on a wide screen still has a back step once the screen turns narrow', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 800 })
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const list = page.getByRole('region', { name: 'Scrollable conversation list' })
   await list.locator('[data-open]').first().click()
   await expect(page.getByTestId('conversation-detail').getByRole('heading', { level: 3 })).toBeVisible()
@@ -342,7 +342,7 @@ test('a conversation opened on a wide screen still has a back step once the scre
 
 test('every block count has readable contrast', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await expect(page.getByTestId('week-blocks')).toBeVisible()
   const ratios = await page.getByTestId('week-blocks').locator('tbody td').evaluateAll((cells) => {
     const parse = (value: string) => (value.match(/[\d.]+/g) ?? []).slice(0, 3).map((n) => (value.startsWith('color(') ? Number(n) * 255 : Number(n)))
@@ -366,7 +366,7 @@ test('a stale history entry from before a reload does not make Back leave the Ex
   await page.goto('')
   await page.evaluate(() => history.replaceState({ conversation: 3 }, ''))
   await page.reload()
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const list = page.getByRole('region', { name: 'Scrollable conversation list' })
   await list.locator('[data-open]').first().tap()
   await page.getByRole('button', { name: 'Back to your conversations' }).tap()
@@ -377,7 +377,7 @@ test('a stale history entry from before a reload does not make Back leave the Ex
 test('visiting another page and coming back keeps an open conversation on a wide screen', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 800 })
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await page.getByRole('region', { name: 'Scrollable conversation list' }).locator('[data-open]').first().click()
   const heading = page.getByTestId('conversation-detail').getByRole('heading', { level: 3 })
   await expect(heading).toBeVisible()
@@ -389,7 +389,7 @@ test('visiting another page and coming back keeps an open conversation on a wide
 test('an hour picked on a wide screen does not keep filtering once the blocks show', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 800 })
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const busy = page.locator('[data-cell^="0-"]:not(.step-0)').first()
   await busy.click()
   await expect(page.getByTestId('hour-filter')).toBeVisible()

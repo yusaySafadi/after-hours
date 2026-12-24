@@ -92,6 +92,18 @@ _Avoid_: redaction, censoring, anonymisation
 The part of After Hours where a person freely looks through their own export.
 _Avoid_: dashboard, analytics
 
+**Skyline**:
+The picture of the demo export on the landing page. Every week is a building as tall as its messages, and each lit window stands for night messages.
+_Avoid_: city, cityscape, bar chart
+
+**Window**:
+One lit square on a building in the skyline. All buildings share one scale, so a window stands for the same number of night messages everywhere.
+_Avoid_: light, dot, pixel
+
+**Moon**:
+The crescent over the busiest complete week in the skyline. A partial week never gets it.
+_Avoid_: sun, badge, star (that is a conversation in the star field)
+
 **Star field**:
 A view of the Explorer where every conversation is drawn as one star. It is deferred until a prototype shows it is useful.
 _Avoid_: Observatory, universe, sky, constellation

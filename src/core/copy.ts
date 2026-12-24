@@ -98,6 +98,39 @@ export function timelineCountText(count: number) {
   return `${formatCount(count)} ${count === 1 ? 'message' : 'messages'}`
 }
 
+export const SKYLINE_TITLE = 'Every week of the made-up export as a building'
+export const SKYLINE_LABEL = 'Weeks of the made-up export. Use the left and right arrow keys to move between weeks, Escape to return to the busiest.'
+export const SKYLINE_EXPLORE = 'Explore this week'
+export const SKYLINE_DEMO_LABEL = 'Demo data'
+
+export const skylineWindowText = (perWindow: number) => (perWindow === 1 ? 'one for each night message' : `one for every ${perWindow} night messages or fewer`)
+
+type SkylineWeek = { state: 'full' | 'partial' | 'outside'; messages: number; night: number; conversations: number; windows: number }
+
+export function skylineHeadline(name: string, week: SkylineWeek, busiest: boolean) {
+  if (week.state === 'outside') return `Week of ${name}: ${timelineStateText('week', 'outside')}.`
+  if (week.messages === 0) return `Week of ${name}: no messages.`
+  const count = timelineCountText(week.messages)
+  return busiest ? `The week of ${name} was the busiest complete week, with ${count}.` : `Week of ${name}: ${count}.`
+}
+
+export function skylineDetail(week: SkylineWeek, perWindow: number) {
+  if (week.state === 'outside' || week.messages === 0) return ''
+  const conversations = `${formatCount(week.conversations)} ${week.conversations === 1 ? 'conversation' : 'conversations'}`
+  const night = week.night === 0 ? `None sent at night (${NIGHT_SPAN})` : `${formatCount(week.night)} sent at night (${NIGHT_SPAN})`
+  const windows = week.windows === 0 ? '' : ` ${formatCount(week.windows)} lit ${week.windows === 1 ? 'window' : 'windows'}, ${skylineWindowText(perWindow)}.`
+  const partial = week.state === 'partial' ? ' Partial week: the chat report covers only part of it.' : ''
+  return `${night}, across ${conversations}.${windows}${partial}`
+}
+
+export function skylineValueText(name: string, week: SkylineWeek) {
+  if (week.state === 'outside') return `Week of ${name}, ${timelineStateText('week', 'outside')}`
+  return `Week of ${name}, ${timelineCountText(week.messages)}, ${formatCount(week.night)} at night${week.state === 'partial' ? ', partial week' : ''}`
+}
+
+export const SKYLINE_COLUMNS = { week: 'Week starting', messages: 'Messages sent', night: 'Sent at night', conversations: 'Conversations', state: 'In the export' } as const
+export const SKYLINE_CAPTION = 'Messages sent in each week of the made-up export, and how many were sent at night'
+
 export const CONVERSATIONS_TITLE = 'Your conversations'
 export const SIZE_CAPTION = 'Messages you sent'
 export const SPAN_CAPTION = 'From first to last message'

@@ -5,7 +5,7 @@ test.use({ timezoneId: 'UTC' })
 
 test('every number in the Explorer has a How this is counted that opens from the keyboard', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await expect(page.getByTestId('total')).toBeVisible()
 
   const sections = [
@@ -28,7 +28,7 @@ test('every number in the Explorer has a How this is counted that opens from the
 
 test('the night rule is shown with the numbers it uses, and the time zone follows the choice', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await page.locator('.week summary').focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('.week details')).toContainText('viewing time zone you chose')
@@ -36,7 +36,7 @@ test('the night rule is shown with the numbers it uses, and the time zone follow
 
 test('a conversation explains its facts, and the timeline explanation follows the zoom', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await page.getByRole('button', { name: 'Weeks' }).click()
   await page.locator('.timeline summary').focus()
   await page.keyboard.press('Enter')
@@ -50,7 +50,7 @@ test('a conversation explains its facts, and the timeline explanation follows th
 
 plain('an intro slide explains its number without moving on', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await expect(page.getByTestId('intro-step')).toHaveText('1 of 5')
   await page.getByRole('button', { name: 'Next' }).click()
   await page.getByRole('button', { name: 'Next' }).click()

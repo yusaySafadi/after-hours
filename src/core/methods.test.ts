@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { analyze } from './analyze'
-import { DUPLICATE_RULE, FIRST_MESSAGE_CAVEAT, NIGHT_SPAN, timelineNote } from './copy'
+import { DUPLICATE_RULE, FIRST_MESSAGE_CAVEAT, NIGHT_SPAN, skylineWindowText, timelineNote } from './copy'
 import { CATEGORIES } from './detail'
 import { BLOCK_HOURS, BLOCKS, PHONE_MAX_WIDTH, RAMP_STEPS, legendSteps } from './heatmap'
 import { introFacts } from './intro'
-import { FACTS_METHOD, hourMethod, INSIGHT_METHOD, INTRO_METHOD, LIST_METHOD, NIGHT_RULE, timelineMethod, TOTAL_METHOD, weekMethod } from './methods'
+import { MIN_COMPLETE_PERIODS } from './insights'
+import { FACTS_METHOD, hourMethod, INSIGHT_METHOD, INTRO_METHOD, LIST_METHOD, NIGHT_RULE, skylineMethod, timelineMethod, TOTAL_METHOD, VIEWING_ZONE_RULE, weekMethod } from './methods'
 import { isNightHour, nightOf, NIGHT_ENDS, NIGHT_STARTS } from './time'
 
 const msg = (time: string) => ({ time, type: 'Text', body: { text: 'a' } })
@@ -86,6 +87,24 @@ describe('methods text', () => {
     expect(text).toContain('adds up your messages from that hour only')
   })
 
+})
+
+describe('the skyline note', () => {
+  it('states the night rule, the window scale and the moon rule from the constants the code uses', () => {
+    const lines = skylineMethod(3)
+    const text = lines.join(' ')
+    expect(text).toContain(NIGHT_RULE)
+    expect(text).toContain(`${MIN_COMPLETE_PERIODS} complete weeks`)
+    expect(text).toContain('one window stands for 3 night messages or fewer')
+    expect(skylineMethod(1).join(' ')).toContain('one window for each night message')
+    expect(text).toContain(VIEWING_ZONE_RULE)
+    expect(new Set(lines).size).toBe(lines.length)
+  })
+
+  it('says the window scale and the readout agree', () => {
+    expect(skylineWindowText(3)).toBe('one for every 3 night messages or fewer')
+    expect(skylineWindowText(1)).toBe('one for each night message')
+  })
 })
 
 describe('the phone week note', () => {

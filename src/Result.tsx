@@ -17,6 +17,7 @@ type Props = {
   heading: Ref<HTMLHeadingElement>
   result: Analysis
   demo: boolean
+  focusWeek: string | null
   timeZone: string
   onZone: (timeZone: string) => void
   cell: WeekCell | null
@@ -29,7 +30,7 @@ type Props = {
   onClear: () => void
 }
 
-export function Result({ heading, result, demo, timeZone, onZone, cell, onCell, opened, detail, reveal, onOpen, onClose, onClear }: Props) {
+export function Result({ heading, result, demo, focusWeek, timeZone, onZone, cell, onCell, opened, detail, reveal, onOpen, onClose, onClear }: Props) {
   const listTitle = useRef<HTMLHeadingElement>(null)
   const phone = usePhone()
   const onDetail = phone && opened !== null
@@ -95,7 +96,7 @@ export function Result({ heading, result, demo, timeZone, onZone, cell, onCell, 
       )}
       <TimeZonePicker timeZone={timeZone} onChange={onZone} />
       <Heatmap week={result.week} timeZone={result.timeZone} active={cell} onPick={pick} />
-      <Timeline timeline={result.timeline} />
+      <Timeline timeline={result.timeline} focusWeek={focusWeek} />
       <ConversationList rows={result.conversations} cell={cell ? result.hourCell : null} counts={cell ? result.hourCounts : null} title={listTitle} onShowAll={showAll} opened={opened} detail={detail} reveal={reveal} onOpen={onOpen} onClose={onClose} />
 
       <Coverage result={result} />

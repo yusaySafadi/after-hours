@@ -55,7 +55,7 @@ export const CheckPage = forwardRef<HTMLHeadingElement>(function CheckPage(_, he
         <li>Open After Hours, then press Command+Option+J on a Mac or Ctrl+Shift+J on Windows and Linux.</li>
         <li>Click the Network tab.</li>
         <li>Right-click the column headings and choose Domain.</li>
-        <li>Choose Back to After Hours, reload the page, then choose Try with made-up data.</li>
+        <li>Choose Back to After Hours, reload the page, then choose Explore the demo.</li>
         <li>Check that every row shows yusaysafadi.github.io.</li>
       </ol>
 
@@ -64,14 +64,14 @@ export const CheckPage = forwardRef<HTMLHeadingElement>(function CheckPage(_, he
         <li>Choose Safari, then Settings, then Advanced, and turn on Show features for web developers.</li>
         <li>Open After Hours, then press Option+Command+I.</li>
         <li>Click the Network tab.</li>
-        <li>Choose Back to After Hours, reload the page, then choose Try with made-up data.</li>
+        <li>Choose Back to After Hours, reload the page, then choose Explore the demo.</li>
         <li>Check that every row shows yusaysafadi.github.io.</li>
       </ol>
 
       <h3>Firefox</h3>
       <ol>
         <li>Open After Hours, then press Command+Option+E on a Mac or Ctrl+Shift+E on Windows and Linux.</li>
-        <li>Choose Back to After Hours, reload the page, then choose Try with made-up data.</li>
+        <li>Choose Back to After Hours, reload the page, then choose Explore the demo.</li>
         <li>Check that the Domain column shows yusaysafadi.github.io on every row.</li>
       </ol>
 
