@@ -57,11 +57,11 @@ The app says this on screen, under "What this export can't tell you". The limits
 This is a solo hobby project, built with Claude Code (an AI coding agent) and reviewed by the owner.
 
 - **One ticket, one pull request.** Each ticket is built by an agent in its own git worktree and lands as a single PR.
-- **Review on every PR.** Copilot reviews each PR and so does the owner. CI runs type checks, unit tests and Playwright against the built site.
+- **Review on every PR.** Copilot reviews each PR and so does the owner, and larger changes also get an agent code review. Each valid finding is fixed with a failing test first. CI runs type checks, unit tests and Playwright against the built site.
 - **PR previews.** Every PR is deployed to a preview URL on GitHub Pages, so changes can be tried before they merge.
 - **Decisions are recorded.** Choices that were hard to reverse got an ADR in [`docs/adr/`](docs/adr/). The vocabulary lives in [`GLOSSARY.md`](GLOSSARY.md).
 - **Logic is testable without a browser.** Analysis is a pure function that runs in the worker. Unit tests use hand-computed expected values.
-- **Choices were measured.** The bundle budget (ADR 0011) and the library audit with CSP tests (ADR 0010) are examples.
+- **Choices were measured.** The bundle budget (ADR 0011) and the library audit with CSP tests (ADR 0010) are examples. Large exports were timed on a real three-year export, keeping only timing medians: drawing long lists a chunk per frame took a time-zone change from 9.2 s to 0.25 s, and no main-thread task now runs over 50 ms.
 
 ## Roadmap
 
@@ -83,15 +83,15 @@ Working towards the first release, 0.1.
 - A short intro before the Explorer
 - Reveal a conversation's text, masked by default
 - See each conversation's first message
+- Open very large exports without stalls
+- See how every number is counted
 
 **Now**
-- Open very large exports without stalls
+- A calmer, clearer design
 
 **Next**
-
-**Later**
-- See how every number is counted
 - Use the Explorer on a phone
+- See the formula behind key numbers
 
 ## Develop
 
