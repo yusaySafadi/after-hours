@@ -11,6 +11,7 @@ import {
 } from './normalise'
 import { conversationRows, type ConversationRow } from './conversations'
 import { weekCounts, type Week } from './heatmap'
+import { localise } from './local'
 import { timeline, type TimelineMonth } from './timeline'
 import { localTime } from './time'
 
@@ -69,18 +70,7 @@ export function load(reports: Reports): Loaded {
 }
 
 export function view({ model, others, problems }: Loaded, timeZone: string): Analysis {
-  let totalMessages = 0
-  let unknownTypeCount = 0
-  let firstAt: number | null = null
-  let lastAt: number | null = null
-  for (const conversation of model.conversations) {
-    for (const { at, type } of conversation.messages) {
-      totalMessages++
-      if (type === null) unknownTypeCount++
-      if (firstAt === null || at < firstAt) firstAt = at
-      if (lastAt === null || at > lastAt) lastAt = at
-    }
-  }
+  const { conversations, totalMessages, unknownTypeCount, firstAt, lastAt } = localise(model, timeZone)
 
   const day = (at: number | null) => (at === null ? null : localTime(at, timeZone).date)
   const label = (report: ReportName) => REPORTS.find((r) => r.report === report)!.label
@@ -98,9 +88,9 @@ export function view({ model, others, problems }: Loaded, timeZone: string): Ana
     lastAt,
     firstDate: day(firstAt),
     lastDate: day(lastAt),
-    week: weekCounts(model, timeZone),
-    timeline: timeline(model, others, timeZone),
-    conversations: conversationRows(model, timeZone),
+    week: weekCounts(conversations),
+    timeline: timeline(conversations, others, timeZone),
+    conversations: conversationRows(conversations),
     coverage,
     problems,
   }

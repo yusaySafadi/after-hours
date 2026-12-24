@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { localise } from './local'
 import type { ChatModel, Coverage } from './normalise'
-import { timeline } from './timeline'
+import { timeline as timelineOf } from './timeline'
 
 const at = (iso: string) => Date.parse(iso)
+const timeline = (chat: ChatModel, others: Coverage[], zone: string) => timelineOf(localise(chat, zone).conversations, others, zone)
 
 // Hand-worked, two conversations. Messages in UTC:
 //   A 2025-11-10T12:00Z   B 2025-11-30T23:30Z   C 2026-01-15T10:00Z

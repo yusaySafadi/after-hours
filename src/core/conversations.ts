@@ -1,5 +1,4 @@
-import type { ChatModel } from './normalise'
-import { localTime } from './time'
+import type { LocalMessage } from './local'
 
 // No name, no number, no other label: a row is told apart only by its start and size (ADR 0002).
 export type ConversationRow = {
@@ -18,18 +17,17 @@ export const DEFAULT_SORT: { key: SortKey; direction: SortDirection } = { key: '
 
 const two = (n: number) => String(n).padStart(2, '0')
 
-export function conversationRows(model: ChatModel, timeZone: string): ConversationRow[] {
+export function conversationRows(conversations: LocalMessage[][]): ConversationRow[] {
   const rows: ConversationRow[] = []
-  model.conversations.forEach(({ messages }, key) => {
+  conversations.forEach((messages, key) => {
     if (messages.length === 0) return
-    let first = messages[0].at
-    let last = first
-    for (const { at } of messages) {
-      if (at < first) first = at
-      if (at > last) last = at
+    let first = messages[0]
+    let last = first.at
+    for (const message of messages) {
+      if (message.at < first.at) first = message
+      if (message.at > last) last = message.at
     }
-    const local = localTime(first, timeZone)
-    rows.push({ key, startAt: first, startDate: local.date, startTime: `${two(local.hour)}:${two(local.minute)}`, size: messages.length, spanMs: last - first })
+    rows.push({ key, startAt: first.at, startDate: first.date, startTime: `${two(first.hour)}:${two(first.minute)}`, size: messages.length, spanMs: last - first.at })
   })
   return rows
 }
