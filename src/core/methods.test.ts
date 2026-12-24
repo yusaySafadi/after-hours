@@ -4,7 +4,7 @@ import { DUPLICATE_RULE, FIRST_MESSAGE_CAVEAT, NIGHT_SPAN, timelineNote } from '
 import { CATEGORIES } from './detail'
 import { RAMP_STEPS, legendSteps } from './heatmap'
 import { introFacts } from './intro'
-import { FACTS_METHOD, hourMethod, INTRO_METHOD, LIST_METHOD, NIGHT_RULE, timelineMethod, TOTAL_METHOD, weekMethod } from './methods'
+import { FACTS_METHOD, hourMethod, INSIGHT_METHOD, INTRO_METHOD, LIST_METHOD, NIGHT_RULE, timelineMethod, TOTAL_METHOD, weekMethod } from './methods'
 import { isNightHour, nightOf, NIGHT_ENDS, NIGHT_STARTS } from './time'
 
 const msg = (time: string) => ({ time, type: 'Text', body: { text: 'a' } })
@@ -77,6 +77,13 @@ describe('methods text', () => {
     expect(timelineMethod('week').join(' ')).toContain('Weeks start on a Monday')
     expect(timelineNote('week')).toContain('starts on a Monday')
     expect(timelineMethod('day').join(' ')).not.toContain('Monday')
+  })
+
+  it('states the list sentence rule for the full list and for a chosen hour', () => {
+    const text = INSIGHT_METHOD['list-summary'].join(' ')
+    expect(text).toContain('Without an hour chosen, the sentence appears only with at least 10 conversations.')
+    expect(text).toContain('With an hour chosen, it appears whenever that hour has at least one conversation')
+    expect(text).toContain('adds up your messages from that hour only')
   })
 
 })

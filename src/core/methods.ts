@@ -102,9 +102,9 @@ export const INSIGHT_METHOD: Record<MethodId, string[]> = {
     'Only complete periods compete, so a partial period or one outside the chat report is never named, even when its bar is taller. If two periods tie, both are named. With three or more, the sentence counts them, and all of them are marked.',
   ],
   'list-summary': [
-    `The sentence above the list appears only with at least ${MIN_CONVERSATIONS} conversations. These limits are product choices, not statistics.`,
+    `Without an hour chosen, the sentence appears only with at least ${MIN_CONVERSATIONS} conversations. This limit is a product choice, not a statistic.`,
     `It tells you the share of conversations in which you sent one message when that is half or more. Otherwise it gives the lower middle size. When ties put more than ${MEDIAN_HALF_LIMIT_PERCENT}% at or under that size, it gives the actual percentage instead of "half".`,
-    'With an hour chosen, it adds up your messages from that hour only, not the full conversation sizes.',
+    'With an hour chosen, it appears whenever that hour has at least one conversation, and it adds up your messages from that hour only, not the full conversation sizes.',
   ],
   'detail-span': [
     'The span is the time from the first message you sent in this conversation to the last. It does not say how long anyone was messaging.',
