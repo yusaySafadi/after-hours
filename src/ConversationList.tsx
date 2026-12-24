@@ -5,7 +5,9 @@ import type { ConversationDetail as Detail } from './core/detail'
 import { DEFAULT_SORT, rowsInHour, sortRows, spanText, type ConversationRow, type SortDirection, type SortKey } from './core/conversations'
 import { WEEKDAYS, type WeekCell } from './core/heatmap'
 import { dayText } from './dates'
-import { hourMethod, LIST_METHOD } from './core/methods'
+import { listInsight, scopedListInsight } from './core/insights'
+import { hourMethod, INSIGHT_METHOD, LIST_METHOD } from './core/methods'
+import { Insight } from './Insight'
 import { Method } from './Method'
 import {
   CONVERSATIONS_TITLE,
@@ -115,6 +117,7 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
   const [chosen, setSort] = useState(DEFAULT_SORT)
   const filtered = cell !== null && counts !== null
   const rows = useMemo(() => (counts ? rowsInHour(all, counts) : all), [all, counts])
+  const insight = useMemo(() => (cell ? (counts ? scopedListInsight(rows) : null) : listInsight(rows)), [cell, counts, rows])
   const columns = filtered ? [...COLUMNS, HOUR_COLUMN] : COLUMNS
   const sort = chosen.key === 'hour' && !filtered ? DEFAULT_SORT : chosen
   const sorted = useMemo(() => sortRows(rows, sort.key, sort.direction), [rows, sort])
@@ -150,7 +153,10 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
           </button>
         </div>
       )}
-      <Method lines={cell ? [...LIST_METHOD, ...hourMethod(name)] : LIST_METHOD} />
+      <div aria-live="polite">
+        <Insight insight={insight} testId="insight-list" />
+      </div>
+      <Method lines={[...LIST_METHOD, ...(cell ? hourMethod(name) : []), ...(insight ? INSIGHT_METHOD[insight.methodId] : [])]} />
       <div className="conversations-split">
         {rows.length === 0 ? (
           <p className="note">{filtered ? hourNone(name) : NO_CONVERSATIONS}</p>

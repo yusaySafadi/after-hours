@@ -35,7 +35,7 @@ describe('analyze', () => {
       lastAt: Date.UTC(2024, 2, 31, 0, 1),
       firstDate: '2024-01-05',
       lastDate: '2024-03-31',
-      week: { cells: expect.any(Array), max: 2 },
+      week: { cells: expect.any(Array), spread: expect.any(Array), max: 2 },
       timeline: {
         day: expect.any(Array),
         week: expect.any(Array),
@@ -244,6 +244,7 @@ describe('allowlist', () => {
         'key',
         'size',
         'spanMs',
+        'spread',
         'startAt',
         'startDate',
         'startTime',

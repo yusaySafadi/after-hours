@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { legendSteps, rampStep, WEEKDAYS, type Week, type WeekCell } from './core/analyze'
-import { weekMethod } from './core/methods'
+import { busiestCells, weekInsight } from './core/insights'
+import { INSIGHT_METHOD, weekMethod } from './core/methods'
+import { Insight } from './Insight'
 import { Method } from './Method'
-import { formatCount, legendRange, weekCellLabel, weekNote, WEEK_INTRO, WEEK_NONE, WEEK_PICK, WEEK_TITLE, WEEK_TO_HEATMAP, WEEK_TO_TABLE } from './core/copy'
+import { BUSIEST_HOUR, formatCount, legendRange, weekCellLabel, weekNote, WEEK_INTRO, WEEK_NONE, WEEK_PICK, WEEK_TITLE, WEEK_TO_HEATMAP, WEEK_TO_TABLE } from './core/copy'
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
 const hourText = (hour: number) => String(hour).padStart(2, '0')
@@ -11,6 +13,8 @@ type Props = { week: Week; timeZone: string; active: WeekCell | null; onPick: (c
 
 export function Heatmap({ week, timeZone, active, onPick }: Props) {
   const [asTable, setAsTable] = useState(false)
+  const insight = useMemo(() => weekInsight(week), [week])
+  const peaks = useMemo(() => new Set(insight ? busiestCells(week).map(cellId) : []), [week, insight])
 
   return (
     <section className="week" aria-labelledby="week-title">
@@ -21,8 +25,9 @@ export function Heatmap({ week, timeZone, active, onPick }: Props) {
         </button>
       </div>
       <p className="note">{WEEK_INTRO}</p>
-      {asTable ? <WeekTable week={week} /> : <WeekGrid week={week} active={active} onPick={onPick} />}
-      <Method lines={weekMethod(week.max)}>
+      <Insight insight={insight} testId="insight-week" />
+      {asTable ? <WeekTable week={week} peaks={peaks} /> : <WeekGrid week={week} active={active} peaks={peaks} onPick={onPick} />}
+      <Method lines={insight ? [...weekMethod(week.max), ...INSIGHT_METHOD[insight.methodId]] : weekMethod(week.max)}>
         <p data-testid="week-note">{weekNote(timeZone)}</p>
       </Method>
     </section>
@@ -32,7 +37,7 @@ export function Heatmap({ week, timeZone, active, onPick }: Props) {
 const cellId = ({ row, hour }: WeekCell) => `${row}-${hour}`
 
 // One tab stop for the whole grid. Arrow keys move between cells, Home and End go along the row.
-function WeekGrid({ week, active, onPick }: { week: Week; active: WeekCell | null; onPick: (cell: WeekCell) => void }) {
+function WeekGrid({ week, active, peaks, onPick }: { week: Week; active: WeekCell | null; peaks: Set<string>; onPick: (cell: WeekCell) => void }) {
   const [at, setAt] = useState<WeekCell>(active ?? { row: 0, hour: 0 })
   const grid = useRef<HTMLDivElement>(null)
   const heat = useRef<HTMLDivElement>(null)
@@ -56,7 +61,7 @@ function WeekGrid({ week, active, onPick }: { week: Week; active: WeekCell | nul
   }
 
   const showTip = (target: HTMLElement, row: number, hour: number, count: number) => {
-    tipFor.current = { target, text: weekCellLabel(WEEKDAYS[row], hour, count) }
+    tipFor.current = { target, text: weekCellLabel(WEEKDAYS[row], hour, count, peaks.has(cellId({ row, hour }))) }
     place()
   }
 
@@ -136,9 +141,9 @@ function WeekGrid({ week, active, onPick }: { week: Week; active: WeekCell | nul
                     key={hour}
                     role="gridcell"
                     tabIndex={at.row === row && at.hour === hour ? 0 : -1}
-                    aria-label={weekCellLabel(WEEKDAYS[row], hour, count)}
+                    aria-label={weekCellLabel(WEEKDAYS[row], hour, count, peaks.has(cellId(here)))}
                     aria-selected={chosen}
-                    className={`cell step-${rampStep(count, week.max)}${chosen ? ' chosen' : ''}`}
+                    className={`cell step-${rampStep(count, week.max)}${chosen ? ' chosen' : ''}${peaks.has(cellId(here)) ? ' peak' : ''}`}
                     data-testid="cell"
                     data-cell={cellId(here)}
                     onFocus={(event) => {
@@ -187,7 +192,7 @@ function Legend({ max }: { max: number }) {
   )
 }
 
-function WeekTable({ week }: { week: Week }) {
+function WeekTable({ week, peaks }: { week: Week; peaks: Set<string> }) {
   return (
     <div className="scroll" tabIndex={0} role="region" aria-label="Scrollable week view">
       <table className="week-table" data-testid="week-table">
@@ -209,7 +214,9 @@ function WeekTable({ week }: { week: Week }) {
             <tr key={WEEKDAYS[day]}>
               <th scope="row">{WEEKDAYS[day]}</th>
               {row.map((count, hour) => (
-                <td key={hour}>{formatCount(count)}</td>
+                <td key={hour} className={peaks.has(cellId({ row: day, hour })) ? 'peak' : undefined} aria-description={peaks.has(cellId({ row: day, hour })) ? BUSIEST_HOUR : undefined}>
+                  {formatCount(count)}
+                </td>
               ))}
             </tr>
           ))}

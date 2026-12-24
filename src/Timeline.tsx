@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { busiestPeriods, timelineInsight } from './core/insights'
+import { Insight } from './Insight'
 import {
   formatCount,
   TIMELINE_UNIT,
@@ -11,7 +13,7 @@ import {
   timelineNote,
   timelineStateText,
 } from './core/copy'
-import { timelineMethod } from './core/methods'
+import { INSIGHT_METHOD, timelineMethod } from './core/methods'
 import { Method } from './Method'
 import type { Timeline as TimelineData, TimelinePeriod, Zoom } from './core/timeline'
 import { dayText, longMonth, shortMonth } from './dates'
@@ -28,6 +30,10 @@ function name(zoom: Zoom, start: string) {
   return zoom === 'week' ? `Week of ${dayText(start)}` : dayText(start)
 }
 
+function insightName(zoom: Zoom, start: string) {
+  return zoom === 'week' ? `The week of ${dayText(start)}` : name(zoom, start)
+}
+
 function describe(zoom: Zoom, { start, count, state }: TimelinePeriod) {
   const label = name(zoom, start)
   return state === 'outside' ? `${label}: ${timelineStateText(zoom, state)}` : `${label}: ${timelineCountText(count)}, ${timelineStateText(zoom, state)}`
@@ -37,12 +43,15 @@ export function Timeline({ timeline }: { timeline: TimelineData }) {
   const [zoom, setZoom] = useState<Zoom>('month')
   const [asTable, setAsTable] = useState(false)
   const periods = timeline[zoom]
+  const insight = useMemo(() => timelineInsight(periods, zoom, (start) => insightName(zoom, start)), [periods, zoom])
+  const peaks = useMemo(() => new Set(insight ? busiestPeriods(periods) : []), [periods, insight])
   if (periods.length === 0) return null
 
   return (
     <section className="timeline" aria-labelledby="timeline-title">
       <h2 id="timeline-title">{TIMELINE_UNIT[zoom].title}</h2>
       <p className="note">{timelineLine(zoom)}</p>
+      <Insight insight={insight} testId="insight-timeline" />
       <div className="controls">
         <div className="zoom" role="group" aria-label={TIMELINE_ZOOM_LABEL}>
           {ZOOMS.map((z) => (
@@ -55,17 +64,16 @@ export function Timeline({ timeline }: { timeline: TimelineData }) {
           {asTable ? TIMELINE_TO_CHART : TIMELINE_TO_TABLE}
         </button>
       </div>
-      {asTable ? <PeriodTable zoom={zoom} periods={periods} /> : <PeriodBars zoom={zoom} periods={periods} />}
-      <Method lines={timelineMethod(zoom)}>
+      {asTable ? <PeriodTable zoom={zoom} periods={periods} /> : <PeriodBars zoom={zoom} periods={periods} peaks={peaks} />}
+      <Method lines={insight ? [...timelineMethod(zoom), ...INSIGHT_METHOD[insight.methodId]] : timelineMethod(zoom)}>
         <p>{timelineNote(zoom)}</p>
       </Method>
     </section>
   )
 }
 
-function PeriodBars({ zoom, periods }: { zoom: Zoom; periods: TimelinePeriod[] }) {
+function PeriodBars({ zoom, periods, peaks }: { zoom: Zoom; periods: TimelinePeriod[]; peaks: Set<string> }) {
   const busiest = Math.max(1, ...periods.map((p) => p.count))
-  const peak = periods.findIndex((p) => p.state !== 'outside' && p.count === busiest)
   return (
     <>
       <div className="scroll" tabIndex={0} role="region" aria-label={TIMELINE_UNIT[zoom].scroll}>
@@ -75,7 +83,7 @@ function PeriodBars({ zoom, periods }: { zoom: Zoom; periods: TimelinePeriod[] }
             const startsMonth = zoom === 'month' || i === 0 || dayOfMonth <= (zoom === 'week' ? 7 : 1)
             const showYear = startsMonth && (i === 0 || p.start.slice(5, 7) === '01')
             return (
-              <li key={p.start} className={`month ${p.state}${i === peak ? ' peak' : ''}`} data-testid={zoom}>
+              <li key={p.start} className={`month ${p.state}${peaks.has(p.start) ? ' peak' : ''}`} data-testid={zoom}>
                 <span className="sr-only">{describe(zoom, p)}</span>
                 <span className="count" aria-hidden="true">
                   {p.state === 'outside' || zoom === 'day' ? '' : formatCount(p.count)}

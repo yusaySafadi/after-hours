@@ -10,6 +10,7 @@ import {
   TIMELINE_UNIT,
 } from './copy'
 import { CATEGORIES } from './detail'
+import { MEDIAN_HALF_LIMIT_PERCENT, MIN_COMPLETE_PERIODS, MIN_CONVERSATIONS, MIN_HEATMAP_MESSAGES, MIN_PEAK_MESSAGES, type MethodId } from './insights'
 
 export const METHOD_TITLE = 'How this is counted'
 
@@ -89,4 +90,24 @@ export const INTRO_METHOD = {
   ],
   first: [FIRST_MESSAGE_METHOD, FIRST_MESSAGE_CAVEAT, 'It is the earliest first message across all your conversations.'],
   longest: ['The conversation in which you sent the most messages. If two tie, the one with the longer span wins.', DUPLICATE_RULE],
+}
+
+export const INSIGHT_METHOD: Record<MethodId, string[]> = {
+  'busiest-hour': [
+    `The sentence above the heatmap appears only with at least ${MIN_HEATMAP_MESSAGES} messages in all and at least ${MIN_PEAK_MESSAGES} in the busiest hour. These limits are product choices, not statistics.`,
+    'The weekday is the calendar weekday in the viewing time zone, so 01:00 on a Sunday is Sunday here, unlike the night rule. If two hours tie, both are named. With three or more, the sentence says each had the same count. Every tied hour is marked: dashed in the heatmap, and called a busiest hour in its label and in the table.',
+  ],
+  'busiest-period': [
+    `The sentence above the chart appears only with at least ${MIN_COMPLETE_PERIODS} complete periods and a busiest one above zero. These limits are product choices, not statistics.`,
+    'Only complete periods compete, so a partial period or one outside the chat report is never named, even when its bar is taller. If two periods tie, both are named. With three or more, the sentence counts them, and all of them are marked.',
+  ],
+  'list-summary': [
+    `Without an hour chosen, the sentence appears only with at least ${MIN_CONVERSATIONS} conversations. This limit is a product choice, not a statistic.`,
+    `It tells you the share of conversations in which you sent one message when that is half or more. Otherwise it gives the lower middle size. When ties put more than ${MEDIAN_HALF_LIMIT_PERCENT}% at or under that size, it gives the actual percentage instead of "half".`,
+    'With an hour chosen, it appears whenever that hour has at least one conversation, and it adds up your messages from that hour only, not the full conversation sizes.',
+  ],
+  'detail-span': [
+    'The span is the time from the first message you sent in this conversation to the last. It does not say how long anyone was messaging.',
+    'Times are the recorded times, so messages with the same recorded time are said to share it.',
+  ],
 }

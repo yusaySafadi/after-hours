@@ -23,7 +23,9 @@ import {
   TEXT_LOADING,
   textCutText,
 } from './core/copy'
-import { FACTS_METHOD } from './core/methods'
+import { detailInsight } from './core/insights'
+import { FACTS_METHOD, INSIGHT_METHOD } from './core/methods'
+import { Insight } from './Insight'
 import { Method } from './Method'
 import { TEXT_LIMIT, type RevealedText } from './core/reveal'
 import { dayText } from './dates'
@@ -99,6 +101,7 @@ export function ConversationDetail({ detail, heading, reveal, onClose }: Props) 
     )
   }
   const first = detail.messages[0]
+  const insight = detailInsight(detail)
   return (
     <>
       <h3 ref={heading} tabIndex={-1}>
@@ -107,6 +110,7 @@ export function ConversationDetail({ detail, heading, reveal, onClose }: Props) 
       <button type="button" className="choice link" onClick={onClose}>
         {DETAIL_CLOSE}
       </button>
+      <Insight insight={insight} testId="insight-detail" />
       <h4>{DETAIL_FACTS_TITLE}</h4>
       <dl className="facts">
         <dt>{FIRST_MESSAGE_FACT}</dt>
@@ -134,7 +138,7 @@ export function ConversationDetail({ detail, heading, reveal, onClose }: Props) 
           </ul>
         </dd>
       </dl>
-      <Method lines={FACTS_METHOD} />
+      <Method lines={insight ? [...FACTS_METHOD, ...INSIGHT_METHOD[insight.methodId]] : FACTS_METHOD} />
       <h4>{DETAIL_TIMELINE_TITLE}</h4>
       <label className="reveal">
         <input type="checkbox" checked={reveal.shown} aria-describedby="reveal-note" onChange={(event) => reveal.onChange(event.target.checked)} /> {SHOW_TEXT}
