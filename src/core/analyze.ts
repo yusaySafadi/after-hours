@@ -9,10 +9,12 @@ import {
   type Problem,
   type ReportName,
 } from './normalise'
+import { conversationRows, type ConversationRow } from './conversations'
 import { weekCounts, type Week } from './heatmap'
 import { timeline, type TimelineMonth } from './timeline'
 import { localTime } from './time'
 
+export { DEFAULT_SORT, sortRows, spanText, type ConversationRow, type SortDirection, type SortKey } from './conversations'
 export { legendSteps, rampStep, WEEKDAYS, type LegendStep, type Week } from './heatmap'
 export { ExportProblem, PROBLEM_TEXT, problemText, type Problem, type ReportName } from './normalise'
 export { localTime, nightOf, type LocalTime } from './time'
@@ -36,6 +38,7 @@ export type Analysis = {
   lastDate: string | null
   week: Week
   timeline: TimelineMonth[]
+  conversations: ConversationRow[]
   coverage: CoverageRow[]
   problems: Problem[]
 }
@@ -88,7 +91,7 @@ export function view({ model, others, problems }: Loaded, timeZone: string): Ana
 
   return {
     timeZone,
-    conversationCount: model.conversations.length,
+    conversationCount: model.conversations.filter((c) => c.messages.length > 0).length,
     totalMessages,
     unknownTypeCount,
     firstAt,
@@ -97,6 +100,7 @@ export function view({ model, others, problems }: Loaded, timeZone: string): Ana
     lastDate: day(lastAt),
     week: weekCounts(model, timeZone),
     timeline: timeline(model, others, timeZone),
+    conversations: conversationRows(model, timeZone),
     coverage,
     problems,
   }

@@ -64,3 +64,10 @@ export const TIMELINE_STATE_TEXT = {
 export function timelineCountText(count: number) {
   return `${count.toLocaleString('en-GB')} ${count === 1 ? 'message' : 'messages'}`
 }
+
+export const CONVERSATIONS_TITLE = 'Your conversations'
+export const SIZE_CAPTION = 'Messages you sent'
+export const SPAN_CAPTION = 'From first to last message'
+export const START_CAPTION = 'First message'
+export const DETAIL_PLACEHOLDER = 'Opening a conversation is not available yet.'
+export const NO_CONVERSATIONS = 'There are no conversations in this export.'

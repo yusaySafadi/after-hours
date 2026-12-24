@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Analysis } from './core/analyze'
 import type { WorkerRequest, WorkerResponse } from './worker'
 import { CheckPage, Commit } from './CheckPage'
@@ -23,7 +23,7 @@ export function App() {
     return () => removeEventListener('hashchange', sync)
   }, [])
   const firstRender = useRef(true)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (firstRender.current) firstRender.current = false
     else heading.current?.focus()
   }, [view.name, onCheck])

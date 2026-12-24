@@ -1,5 +1,6 @@
 import type { Ref } from 'react'
 import { problemText, type Analysis } from './core/analyze'
+import { ConversationList } from './ConversationList'
 import { Coverage } from './Coverage'
 import { dayText } from './dates'
 import { Heatmap } from './Heatmap'
@@ -44,6 +45,7 @@ export function Result({ heading, result, demo, timeZone, onZone, onClear }: Pro
       <TimeZonePicker timeZone={timeZone} onChange={onZone} />
       <Heatmap week={result.week} timeZone={result.timeZone} />
       <Timeline months={result.timeline} />
+      <ConversationList rows={result.conversations} />
       <Coverage result={result} />
       <button type="button" className="choice quiet" onClick={onClear}>
         Clear and close

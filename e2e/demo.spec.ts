@@ -41,6 +41,7 @@ test('demo works from the keyboard', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Try with made-up data' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByText(/messages sent between/)).toBeVisible()
+  await expect(page.locator('#title')).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByLabel('Time zone for dates and times')).toBeFocused()
   await page.keyboard.press('Tab')
@@ -51,6 +52,12 @@ test('demo works from the keyboard', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Your months' }).getByRole('button', { name: 'Show as a table' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('region', { name: 'Scrollable month view' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('region', { name: 'Scrollable conversation list' })).toBeFocused()
+  for (const name of ['Start', 'Size', 'Span']) {
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name })).toBeFocused()
+  }
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Clear and close' })).toBeFocused()
   await page.keyboard.press('Enter')
@@ -290,4 +297,78 @@ test('changing the viewing time zone changes the months without reading again', 
     seen.push(expected)
   }
   expect(seen[0]).not.toEqual(seen[1])
+})
+
+test.describe('conversation list', () => {
+  const sizes = async (list: import('@playwright/test').Locator) => (await list.locator('tbody tr td:nth-child(2) .bar-value').allInnerTexts()).map(Number)
+
+  test('lists every conversation by start and size, with captions and no names', async ({ page }) => {
+    await page.goto('')
+    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    const list = page.getByRole('region', { name: 'Your conversations' })
+    await expect(list.locator('tbody tr')).toHaveCount(150)
+    await expect(list.getByText('First message', { exact: true })).toBeVisible()
+    await expect(list.getByText('Messages you sent')).toBeVisible()
+    await expect(list.getByText('From first to last message')).toBeVisible()
+    for (const start of await list.locator('tbody tr td:first-child').allInnerTexts()) expect(start).toMatch(/^\d{1,2} \w+ \d{4}, \d\d:\d\d$/)
+    await expect(list.getByText(/conversation \d|opener|match/i)).toHaveCount(0)
+  })
+
+  test('starts newest first and sorts by size, span and start from the keyboard', async ({ page }) => {
+    await page.goto('')
+    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    const list = page.getByRole('region', { name: 'Your conversations' })
+    await expect(list.getByRole('columnheader', { name: /Start/ })).toHaveAttribute('aria-sort', 'descending')
+
+    await list.getByRole('button', { name: 'Size' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(list.getByRole('columnheader', { name: /Size/ })).toHaveAttribute('aria-sort', 'descending')
+    const bySize = await sizes(list)
+    expect(bySize).toEqual([...bySize].sort((a, b) => b - a))
+    await page.keyboard.press('Enter')
+    await expect(list.getByRole('columnheader', { name: /Size/ })).toHaveAttribute('aria-sort', 'ascending')
+    const smallFirst = await sizes(list)
+    expect(smallFirst).toEqual([...smallFirst].sort((a, b) => a - b))
+
+    await list.getByRole('button', { name: 'Span' }).focus()
+    await page.keyboard.press('Space')
+    await expect(list.getByRole('columnheader', { name: /Span/ })).toHaveAttribute('aria-sort', 'descending')
+    await expect(list.getByRole('columnheader', { name: /Size/ })).toHaveAttribute('aria-sort', 'none')
+    const bars = await list.locator('tbody tr td:nth-child(3) .bar > span').evaluateAll((els) => els.map((el) => parseFloat((el as HTMLElement).style.width)))
+    expect(bars).toEqual([...bars].sort((a, b) => b - a))
+    expect(bars[0]).toBe(100)
+
+    await list.getByRole('button', { name: 'Start' }).focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Enter')
+    await expect(list.getByRole('columnheader', { name: /Start/ })).toHaveAttribute('aria-sort', 'ascending')
+  })
+
+  test('shows an empty detail area beside the list on a wide screen only', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto('')
+    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    const detail = page.getByTestId('conversation-detail')
+    await expect(detail).toBeVisible()
+    await expect(detail).toHaveText('Opening a conversation is not available yet.')
+    const table = page.locator('.conversation-table')
+    expect((await table.boundingBox())!.x + (await table.boundingBox())!.width).toBeLessThanOrEqual((await detail.boundingBox())!.x)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+
+    await page.setViewportSize({ width: 390, height: 800 })
+    await expect(detail).toBeHidden()
+    await expect(page.locator('.conversation-table')).toBeVisible()
+  })
+
+  test('start labels follow the viewing time zone without reading again', async ({ page }) => {
+    await page.goto('')
+    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    const list = page.getByRole('region', { name: 'Your conversations' })
+    const picker = page.getByLabel('Time zone for dates and times')
+    const newest = list.locator('tbody tr td:first-child').first()
+    await picker.selectOption('Pacific/Pago_Pago')
+    await expect(newest).toHaveText('9 December 2026, 10:05')
+    await picker.selectOption('Pacific/Kiritimati')
+    await expect(newest).toHaveText('10 December 2026, 11:05')
+  })
 })

@@ -40,6 +40,10 @@ describe('analyze', () => {
         { month: '2024-02', count: 0, state: 'full' },
         { month: '2024-03', count: 4, state: 'full' },
       ],
+      conversations: [
+        { key: 0, startAt: Date.UTC(2024, 2, 30, 23, 59), startDate: '2024-03-30', startTime: '23:59', size: 3, spanMs: 120000 },
+        { key: 1, startAt: Date.UTC(2024, 0, 5, 10, 0), startDate: '2024-01-05', startTime: '10:00', size: 2, spanMs: 7_394_340_000 },
+      ],
       coverage: [
         { report: 'chat_report', label: 'Chat report', state: 'read', firstDate: '2024-01-05', lastDate: '2024-03-31' },
         { report: 'location_report', label: 'Location report', state: 'missing', firstDate: null, lastDate: null },
@@ -75,6 +79,14 @@ describe('analyze', () => {
 
   it('returns an empty range for an export with no messages', () => {
     expect(analyze({ chat_report: { conversations: [] } })).toMatchObject({ totalMessages: 0, firstAt: null, lastAt: null })
+  })
+
+  it('counts only conversations with at least one message', () => {
+    const t = '2024-01-01T00:00:00Z'
+    const result = analyze({ chat_report: { conversations: [{ messages: [msg(t, 'a')] }, { messages: [] }, { messages: [] }] } })
+    expect(result.conversationCount).toBe(1)
+    expect(result.conversations).toHaveLength(1)
+    expect(analyze({ chat_report: { conversations: [{ messages: [] }] } })).toMatchObject({ conversationCount: 0, conversations: [] })
   })
 
   it('skips unreadable records and conversations and says so without any value', () => {
@@ -203,6 +215,13 @@ describe('allowlist', () => {
         'count',
         'month',
         'timeline',
+        'conversations',
+        'key',
+        'size',
+        'spanMs',
+        'startAt',
+        'startDate',
+        'startTime',
         'coverage',
         'firstAt',
         'firstDate',
