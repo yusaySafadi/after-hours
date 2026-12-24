@@ -716,6 +716,36 @@ h1 {
   line-height: 1.3;
 }
 
+.timeline .zoom {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.25rem 1rem 0 0;
+}
+
+.timeline .zoom .quiet {
+  margin-top: 0;
+}
+
+.timeline .zoom [aria-pressed='true'] {
+  background: var(--pink);
+  color: var(--pink-ink);
+}
+
+.timeline-bars.week .month {
+  width: 1.75rem;
+  font-size: 0.6875rem;
+}
+
+.timeline-bars.day {
+  gap: 1px;
+}
+
+.timeline-bars.day .month {
+  width: 0.5rem;
+  white-space: nowrap;
+}
+
 .timeline-bars .count {
   height: 1.25rem;
   color: var(--moon);

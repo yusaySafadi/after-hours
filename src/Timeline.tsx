@@ -1,66 +1,94 @@
 import { useState } from 'react'
-import { formatCount, TIMELINE_NOTE, TIMELINE_STATE_TEXT, TIMELINE_TITLE, TIMELINE_TO_CHART, TIMELINE_TO_TABLE, timelineCountText } from './core/copy'
-import type { TimelineMonth } from './core/timeline'
-import { longMonth, shortMonth } from './dates'
+import {
+  formatCount,
+  TIMELINE_UNIT,
+  TIMELINE_TO_CHART,
+  TIMELINE_TO_TABLE,
+  TIMELINE_ZOOM_LABEL,
+  TIMELINE_ZOOM_TEXT,
+  timelineCountText,
+  timelineNote,
+  timelineStateText,
+} from './core/copy'
+import type { Timeline as TimelineData, TimelinePeriod, Zoom } from './core/timeline'
+import { dayText, longMonth, shortMonth } from './dates'
 
-function at(month: string) {
-  const [year, number] = month.split('-').map(Number)
-  return Date.UTC(year, number - 1, 1)
+const ZOOMS: Zoom[] = ['day', 'week', 'month']
+
+function at(start: string) {
+  const [year, month, day] = start.split('-').map(Number)
+  return Date.UTC(year, month - 1, day)
 }
 
-function describe({ month, count, state }: TimelineMonth) {
-  const name = longMonth.format(at(month))
-  return state === 'outside' ? `${name}: ${TIMELINE_STATE_TEXT.outside}` : `${name}: ${timelineCountText(count)}, ${TIMELINE_STATE_TEXT[state]}`
+function name(zoom: Zoom, start: string) {
+  if (zoom === 'month') return longMonth.format(at(start))
+  return zoom === 'week' ? `Week of ${dayText(start)}` : dayText(start)
 }
 
-export function Timeline({ months }: { months: TimelineMonth[] }) {
+function describe(zoom: Zoom, { start, count, state }: TimelinePeriod) {
+  const label = name(zoom, start)
+  return state === 'outside' ? `${label}: ${timelineStateText(zoom, state)}` : `${label}: ${timelineCountText(count)}, ${timelineStateText(zoom, state)}`
+}
+
+export function Timeline({ timeline }: { timeline: TimelineData }) {
+  const [zoom, setZoom] = useState<Zoom>('month')
   const [asTable, setAsTable] = useState(false)
-  if (months.length === 0) return null
+  const periods = timeline[zoom]
+  if (periods.length === 0) return null
 
   return (
     <section className="timeline" aria-labelledby="timeline-title">
-      <h2 id="timeline-title">{TIMELINE_TITLE}</h2>
-      <p className="note">{TIMELINE_NOTE}</p>
+      <h2 id="timeline-title">{TIMELINE_UNIT[zoom].title}</h2>
+      <p className="note">{timelineNote(zoom)}</p>
+      <div className="zoom" role="group" aria-label={TIMELINE_ZOOM_LABEL}>
+        {ZOOMS.map((z) => (
+          <button key={z} type="button" className="choice quiet" aria-pressed={z === zoom} onClick={() => setZoom(z)}>
+            {TIMELINE_ZOOM_TEXT[z]}
+          </button>
+        ))}
+      </div>
       <button type="button" className="choice quiet" onClick={() => setAsTable(!asTable)}>
         {asTable ? TIMELINE_TO_CHART : TIMELINE_TO_TABLE}
       </button>
-      {asTable ? <MonthTable months={months} /> : <MonthBars months={months} />}
+      {asTable ? <PeriodTable zoom={zoom} periods={periods} /> : <PeriodBars zoom={zoom} periods={periods} />}
     </section>
   )
 }
 
-function MonthBars({ months }: { months: TimelineMonth[] }) {
-  const busiest = Math.max(1, ...months.map((m) => m.count))
+function PeriodBars({ zoom, periods }: { zoom: Zoom; periods: TimelinePeriod[] }) {
+  const busiest = Math.max(1, ...periods.map((p) => p.count))
   return (
     <>
-      <div className="scroll" tabIndex={0} role="region" aria-label="Scrollable month view">
-        <ul className="timeline-bars" data-testid="timeline">
-          {months.map((m, i) => {
-            const showYear = i === 0 || m.month.endsWith('-01')
+      <div className="scroll" tabIndex={0} role="region" aria-label={TIMELINE_UNIT[zoom].scroll}>
+        <ul className={`timeline-bars ${zoom}`} data-testid="timeline">
+          {periods.map((p, i) => {
+            const dayOfMonth = Number(p.start.slice(8))
+            const startsMonth = zoom === 'month' || i === 0 || dayOfMonth <= (zoom === 'week' ? 7 : 1)
+            const showYear = startsMonth && (i === 0 || p.start.slice(5, 7) === '01')
             return (
-              <li key={m.month} className={`month ${m.state}`} data-testid="month">
-                <span className="sr-only">{describe(m)}</span>
+              <li key={p.start} className={`month ${p.state}`} data-testid={zoom}>
+                <span className="sr-only">{describe(zoom, p)}</span>
                 <span className="count" aria-hidden="true">
-                  {m.state === 'outside' ? '' : formatCount(m.count)}
+                  {p.state === 'outside' || zoom === 'day' ? '' : formatCount(p.count)}
                 </span>
                 <span className="well" aria-hidden="true">
-                  {m.state === 'outside' ? <span className="hatch" /> : <span className="bar" style={{ height: `${(m.count / busiest) * 100}%` }} />}
+                  {p.state === 'outside' ? <span className="hatch" /> : <span className="bar" style={{ height: `${(p.count / busiest) * 100}%` }} />}
                 </span>
                 <span className="name" aria-hidden="true">
-                  {shortMonth.format(at(m.month))}
+                  {startsMonth ? shortMonth.format(at(p.start)) : ''}
                 </span>
                 <span className="year" aria-hidden="true">
-                  {showYear ? m.month.slice(0, 4) : ''}
+                  {showYear ? p.start.slice(0, 4) : ''}
                 </span>
                 <span className="flag" aria-hidden="true">
-                  {m.state === 'partial' ? 'partial' : ''}
+                  {p.state === 'partial' ? 'partial' : ''}
                 </span>
               </li>
             )
           })}
         </ul>
       </div>
-      <ul className="legend" aria-label="Month marks">
+      <ul className="legend" aria-label={`${zoom[0].toUpperCase()}${zoom.slice(1)} marks`}>
         <li>
           <span className="key hatch" aria-hidden="true" />
           Outside the chat report: unknown
@@ -69,33 +97,36 @@ function MonthBars({ months }: { months: TimelineMonth[] }) {
           <span className="key zero" aria-hidden="true" />
           Inside it with no messages: zero
         </li>
-        <li>
-          <span className="key part" aria-hidden="true" />
-          Partial month
-        </li>
+        {zoom !== 'day' && (
+          <li>
+            <span className="key part" aria-hidden="true" />
+            Partial {zoom}
+          </li>
+        )}
       </ul>
     </>
   )
 }
 
-function MonthTable({ months }: { months: TimelineMonth[] }) {
+function PeriodTable({ zoom, periods }: { zoom: Zoom; periods: TimelinePeriod[] }) {
+  const unit = TIMELINE_UNIT[zoom]
   return (
-    <div className="scroll bounded" tabIndex={0} role="region" aria-label="Scrollable month view">
+    <div className="scroll bounded" tabIndex={0} role="region" aria-label={unit.scroll}>
       <table className="week-table" data-testid="timeline-table">
-        <caption className="sr-only">Messages sent in each month</caption>
+        <caption className="sr-only">{unit.caption}</caption>
         <thead>
           <tr>
-            <th scope="col">Month</th>
+            <th scope="col">{unit.column}</th>
             <th scope="col">Messages sent</th>
             <th scope="col">In the export</th>
           </tr>
         </thead>
         <tbody>
-          {months.map((m) => (
-            <tr key={m.month}>
-              <th scope="row">{longMonth.format(at(m.month))}</th>
-              <td>{m.state === 'outside' ? 'Unknown' : formatCount(m.count)}</td>
-              <td>{TIMELINE_STATE_TEXT[m.state]}</td>
+          {periods.map((p) => (
+            <tr key={p.start}>
+              <th scope="row">{zoom === 'week' ? dayText(p.start) : name(zoom, p.start)}</th>
+              <td>{p.state === 'outside' ? 'Unknown' : formatCount(p.count)}</td>
+              <td>{timelineStateText(zoom, p.state)}</td>
             </tr>
           ))}
         </tbody>

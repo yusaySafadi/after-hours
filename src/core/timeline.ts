@@ -3,43 +3,63 @@ import type { Coverage } from './normalise'
 import { localTime } from './time'
 
 export type TimelineState = 'full' | 'partial' | 'outside'
-export type TimelineMonth = { month: string; count: number; state: TimelineState }
+export type TimelinePeriod = { start: string; count: number; state: TimelineState }
+export type Zoom = 'day' | 'week' | 'month'
+export type Timeline = Record<Zoom, TimelinePeriod[]>
 
 const EARLIEST_YEAR = 2009
+const DAY_MS = 86_400_000
 
-function monthOf(date: string) {
-  return date.slice(0, 7)
+function dayNumber(date: string) {
+  const [year, month, day] = date.split('-').map(Number)
+  return Date.UTC(year, month - 1, day) / DAY_MS
 }
 
-function nextMonth(month: string) {
-  const [year, number] = month.split('-').map(Number)
-  return number === 12 ? `${year + 1}-01` : `${year}-${String(number + 1).padStart(2, '0')}`
+function dateOf(dayNum: number) {
+  return new Date(dayNum * DAY_MS).toISOString().slice(0, 10)
 }
 
-function lastDayOf(month: string) {
-  const [year, number] = month.split('-').map(Number)
-  return `${month}-${String(new Date(Date.UTC(year, number, 0)).getUTCDate()).padStart(2, '0')}`
+// Weeks run Monday to Sunday. 1970-01-01 was a Thursday, so day number 4 is the first Monday.
+function mondayOf(date: string) {
+  const n = dayNumber(date)
+  return dateOf(n - ((n + 3) % 7))
 }
 
-// Calendar months in the viewing time zone. The chat report's coverage decides which months hold data;
-// the drawn span also reaches across the other reports, so months only they cover show as outside.
-export function timeline(conversations: LocalMessage[][], others: Coverage[], timeZone: string): TimelineMonth[] {
-  const counts = new Map<string, number>()
+function nextMonthStart(start: string) {
+  const [year, month] = start.split('-').map(Number)
+  return month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`
+}
+
+const periods = {
+  day: { startOf: (date: string) => date, endOf: (start: string) => start, next: (start: string) => dateOf(dayNumber(start) + 1) },
+  week: { startOf: mondayOf, endOf: (start: string) => dateOf(dayNumber(start) + 6), next: (start: string) => dateOf(dayNumber(start) + 7) },
+  month: {
+    startOf: (date: string) => `${date.slice(0, 7)}-01`,
+    endOf: (start: string) => dateOf(dayNumber(nextMonthStart(start)) - 1),
+    next: nextMonthStart,
+  },
+}
+
+// Calendar periods in the viewing time zone. The chat report's coverage decides which periods hold data;
+// the drawn span also reaches across the other reports, so periods only they cover show as outside.
+// A period is partial when coverage starts or ends inside it, which a single day never does.
+export function timeline(conversations: LocalMessage[][], others: Coverage[], timeZone: string): Timeline {
+  const perDay = new Map<string, number>()
   let first: string | null = null
   let last: string | null = null
   let latestAt = -Infinity
   for (const messages of conversations) {
     for (const { at, date } of messages) {
       if (at > latestAt) latestAt = at
-      counts.set(monthOf(date), (counts.get(monthOf(date)) ?? 0) + 1)
+      perDay.set(date, (perDay.get(date) ?? 0) + 1)
       if (first === null || date < first) first = date
       if (last === null || date > last) last = date
     }
   }
-  if (first === null || last === null) return []
+  if (first === null || last === null) return { day: [], week: [], month: [] }
 
-  let from = monthOf(first)
-  let to = monthOf(last)
+  let from = first
+  let to = last
   const earliestPlausible = Date.UTC(EARLIEST_YEAR, 0, 1)
   const latest = new Date(latestAt)
   latest.setUTCFullYear(latest.getUTCFullYear() + 1)
@@ -47,21 +67,28 @@ export function timeline(conversations: LocalMessage[][], others: Coverage[], ti
   for (const { state, first: start, last: end } of others) {
     if (state !== 'read' || start === null || end === null) continue
     if (start >= earliestPlausible && start <= latestPlausible) {
-      const a = monthOf(localTime(start, timeZone).date)
+      const a = localTime(start, timeZone).date
       if (a < from) from = a
     }
     if (end >= earliestPlausible && end <= latestPlausible) {
-      const b = monthOf(localTime(end, timeZone).date)
+      const b = localTime(end, timeZone).date
       if (b > to) to = b
     }
   }
 
-  const months: TimelineMonth[] = []
-  for (let month = from; month <= to; month = nextMonth(month)) {
-    let state: TimelineState = 'full'
-    if (lastDayOf(month) < first || `${month}-01` > last) state = 'outside'
-    else if (`${month}-01` < first || lastDayOf(month) > last) state = 'partial'
-    months.push({ month, count: counts.get(month) ?? 0, state })
+  const build = (zoom: Zoom) => {
+    const { startOf, endOf, next } = periods[zoom]
+    const counts = new Map<string, number>()
+    for (const [date, count] of perDay) counts.set(startOf(date), (counts.get(startOf(date)) ?? 0) + count)
+    const result: TimelinePeriod[] = []
+    for (let start = startOf(from); start <= to; start = next(start)) {
+      const end = endOf(start)
+      let state: TimelineState = 'full'
+      if (end < first! || start > last!) state = 'outside'
+      else if (start < first! || end > last!) state = 'partial'
+      result.push({ start, count: counts.get(start) ?? 0, state })
+    }
+    return result
   }
-  return months
+  return { day: build('day'), week: build('week'), month: build('month') }
 }

@@ -25,9 +25,10 @@ Working towards the first release, 0.1.
 - Browse and sort your conversations
 - Open the encrypted export zip with its password
 - Go from a busy hour straight to its conversations
+- Open a conversation
+- Zoom the timeline to weeks and days
 
 **Now**
-- Open a conversation
 
 **Next**
 
@@ -36,7 +37,6 @@ Working towards the first release, 0.1.
 - See how every number is counted
 - A short intro before the Explorer
 - Use the Explorer on a phone
-- Zoom the timeline to weeks and days
 - Open very large exports without stalls
 
 ## Develop
