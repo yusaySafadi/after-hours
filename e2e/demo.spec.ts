@@ -35,6 +35,7 @@ test('footer links the build commit to the source', async ({ page }) => {
 
 test('demo works from the keyboard', async ({ page }) => {
   await page.goto('')
+  await expect(page.getByRole('button', { name: 'Open your export' })).toBeVisible()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Open your export' })).toBeFocused()
   await page.keyboard.press('Tab')
