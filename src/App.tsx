@@ -3,11 +3,13 @@ import { STEP, type Analysis, type WeekCell } from './core/analyze'
 import type { ConversationDetail } from './core/detail'
 import type { WorkerRequest, WorkerResponse } from './worker'
 import { CheckPage, Commit } from './CheckPage'
+import { Intro, introSeen } from './Intro'
 import { Landing } from './Landing'
+import { introFacts } from './core/intro'
 import { Result } from './Result'
 import { browserZone } from './TimeZonePicker'
 
-type View = { name: 'landing' } | { name: 'loading'; demo: boolean; step: string | null } | { name: 'result'; result: Analysis; demo: boolean } | { name: 'error'; message: string }
+type View = { name: 'landing' } | { name: 'loading'; demo: boolean; step: string | null } | { name: 'intro' | 'result'; result: Analysis; demo: boolean } | { name: 'error'; message: string }
 
 export function App() {
   const [view, setView] = useState<View>({ name: 'landing' })
@@ -107,7 +109,8 @@ export function App() {
         if (asked?.row !== answered?.row || asked?.hour !== answered?.hour) return
         setPassword('')
         setNotice(null)
-        setView({ name: 'result', result: response.result, demo })
+        const first = !introSeen() && introFacts(response.result)
+        setView({ name: first ? 'intro' : 'result', result: response.result, demo })
       } else if (response.wrongPassword) {
         setPassword('')
         setNotice(response.message)
@@ -191,7 +194,7 @@ export function App() {
     setView({ name: 'landing' })
   }
 
-  const isDemo = (view.name === 'result' || view.name === 'loading') && view.demo
+  const isDemo = (view.name === 'result' || view.name === 'intro' || view.name === 'loading') && view.demo
 
   return (
     <div className="page">
@@ -250,6 +253,10 @@ export function App() {
               {view.step ?? (view.demo ? 'Reading the made-up export.' : 'Reading your export.')}
             </p>
           </section>
+        )}
+
+        {!onCheck && view.name === 'intro' && (
+          <Intro heading={heading} facts={introFacts(view.result)!} timeZone={timeZone} onDone={() => setView({ name: 'result', result: view.result, demo: view.demo })} />
         )}
 
         {!onCheck && view.name === 'result' && (
