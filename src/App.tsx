@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { PROBLEM_TEXT, type Analysis } from './core/analyze'
+import { problemText, type Analysis, type CoverageRow } from './core/analyze'
+import { COVERAGE_STATE_TEXT, COVERAGE_TITLE, coverageDates, historyStartsText, PANEL_ITEMS, PANEL_TITLE } from './core/copy'
 import type { WorkerRequest, WorkerResponse } from './worker'
 import { CheckPage, Commit } from './CheckPage'
 
@@ -154,7 +155,7 @@ export function App() {
                 <h2>Skipped while reading</h2>
                 <ul>
                   {view.result.problems.map((problem) => (
-                    <li key={problem.reason}>{PROBLEM_TEXT[problem.reason]}</li>
+                    <li key={`${problem.report}-${problem.reason}`}>{problemText(problem)}</li>
                   ))}
                 </ul>
               </div>
@@ -170,6 +171,26 @@ export function App() {
               </select>
             </p>
             <p className="note">Hours and dates follow this time zone, with daylight saving applied to each message. A night runs from 18:00 to 06:00 and belongs to the evening it starts.</p>
+            <section className="coverage" aria-labelledby="coverage-title">
+              <h2 id="coverage-title">{COVERAGE_TITLE}</h2>
+              <ul>
+                {view.result.coverage.map((row) => (
+                  <li key={row.report}>
+                    <span className="what">{row.label}</span>
+                    <span className="when">{coverageText(row)}</span>
+                  </li>
+                ))}
+              </ul>
+              {view.result.firstDate !== null && <p className="note">{historyStartsText(dayText(view.result.firstDate))}</p>}
+            </section>
+            <section className="coverage" aria-labelledby="panel-title">
+              <h2 id="panel-title">{PANEL_TITLE}</h2>
+              <ul className="panel">
+                {PANEL_ITEMS.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </section>
             <button type="button" className="choice quiet" onClick={clearAndClose}>
               Clear and close
             </button>
@@ -214,4 +235,10 @@ function dayText(isoDate: string) {
 function rangeText({ firstDate, lastDate }: Analysis) {
   if (firstDate === null || lastDate === null) return ''
   return ` between ${dayText(firstDate)} and ${dayText(lastDate)}`
+}
+
+function coverageText({ state, firstDate, lastDate }: CoverageRow) {
+  if (state !== 'read') return COVERAGE_STATE_TEXT[state]
+  if (firstDate === null || lastDate === null) return COVERAGE_STATE_TEXT.empty
+  return coverageDates(dayText(firstDate), dayText(lastDate))
 }

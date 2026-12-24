@@ -139,3 +139,37 @@ test.describe('in a browser outside UTC', () => {
     await expect(picker).toHaveValue('UTC')
   })
 })
+
+test('shows what the demo covers, an empty report, the history note and the panel', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const coverage = page.getByRole('region', { name: 'What your export covers' })
+  await expect(coverage.getByRole('listitem')).toHaveCount(4)
+  await expect(coverage.getByRole('listitem').filter({ hasText: 'Right Now report' })).toContainText('Empty')
+  await expect(coverage.getByText(/^Chat history starts on /)).toBeVisible()
+  await expect(coverage.getByText(/since you|joined|sign/i)).toHaveCount(0)
+
+  const panel = page.getByRole('region', { name: "What this export can't tell you" })
+  await expect(panel).toContainText('only holds the messages you sent')
+  await expect(panel).toContainText('reply rates')
+})
+
+test('coverage dates follow the viewing time zone without reading again', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const long = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
+  const picker = page.getByLabel('Time zone for dates and times')
+  const coverage = page.getByRole('region', { name: 'What your export covers' })
+  for (const zone of ['Pacific/Pago_Pago', 'Pacific/Kiritimati']) {
+    const expected = analyze(demoExport(), { timeZone: zone })
+    await picker.selectOption(zone)
+    for (const row of expected.coverage.filter((r) => r.firstDate)) {
+      await expect(coverage.getByRole('listitem').filter({ hasText: row.label })).toContainText(coverageText(row.firstDate!, row.lastDate!, long))
+    }
+    await expect(coverage.getByText(`Chat history starts on ${long(expected.firstDate!)}.`)).toBeVisible()
+  }
+})
+
+function coverageText(first: string, last: string, long: (iso: string) => string) {
+  return first === last ? `Only ${long(first)}` : `${long(first)} to ${long(last)}`
+}
