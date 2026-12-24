@@ -108,6 +108,8 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
   }
 
   const phone = usePhone()
+  const phoneRef = useRef(phone)
+  phoneRef.current = phone
   const closing = useRef<number | null>(null)
 
   // Closing can also come from the browser's back button, so focus returns here instead of in the click handler.
@@ -120,9 +122,9 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
     if (closing.current === null) return
     const row = document.querySelector<HTMLElement>(`[data-open="${closing.current}"]`)
     closing.current = null
-    if (row) row.focus({ preventScroll: phone })
+    if (row) row.focus({ preventScroll: phoneRef.current })
     else title.current?.focus()
-  }, [opened, title, phone])
+  }, [opened, title])
 
   const close = () => {
     moveFocus.current = false

@@ -275,6 +275,24 @@ test('narrowing the screen on the check page adds no history entry', async ({ pa
   await expect(page).not.toHaveURL(/#check/)
 })
 
+test('a time zone change after a resize leaves focus and scroll where they were', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const list = page.getByRole('region', { name: 'Scrollable conversation list' })
+  await list.locator('[data-open]').first().tap()
+  await expect(page.getByTestId('conversation-detail').getByRole('heading', { level: 3 })).toBeFocused()
+  await page.setViewportSize({ width: 800, height: 800 })
+  const zone = page.getByLabel('Time zone for dates and times')
+  await zone.scrollIntoViewIfNeeded()
+  await zone.focus()
+  const scrolled = await page.evaluate(() => window.scrollY)
+  await zone.selectOption('Pacific/Kiritimati')
+  await expect(page.getByTestId('conversation-detail').getByRole('heading', { level: 3 })).toBeVisible()
+  await page.waitForTimeout(300)
+  await expect(zone).toBeFocused()
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrolled)).toBeLessThan(5)
+})
+
 test('choosing another conversation updates the history entry', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 800 })
   await page.goto('')
