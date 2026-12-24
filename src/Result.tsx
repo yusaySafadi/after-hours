@@ -1,4 +1,5 @@
-import { useRef, type Ref } from 'react'
+import { useEffect, useLayoutEffect, useRef, type Ref } from 'react'
+import { usePhone } from './usePhone'
 import { problemText, type Analysis, type WeekCell } from './core/analyze'
 import { ConversationList } from './ConversationList'
 import type { Reveal } from './ConversationDetail'
@@ -23,12 +24,36 @@ type Props = {
   opened: number | null
   detail: ConversationDetail | null
   reveal: Reveal
-  onOpen: (key: number | null) => void
+  onOpen: (key: number) => void
+  onClose: () => void
   onClear: () => void
 }
 
-export function Result({ heading, result, demo, timeZone, onZone, cell, onCell, opened, detail, reveal, onOpen, onClear }: Props) {
+export function Result({ heading, result, demo, timeZone, onZone, cell, onCell, opened, detail, reveal, onOpen, onClose, onClear }: Props) {
   const listTitle = useRef<HTMLHeadingElement>(null)
+  const phone = usePhone()
+  const onDetail = phone && opened !== null
+  const listScroll = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (phone && cell) onCell(null)
+  }, [phone, cell, onCell])
+
+  // Hiding the list shortens the page and the browser clamps scrollY, so the position is kept from scroll events while the list shows. A conversation can also open from browser history, not only from a click.
+  const hidden = useRef(false)
+  hidden.current = onDetail
+  useEffect(() => {
+    const keep = () => {
+      if (!hidden.current) listScroll.current = window.scrollY
+    }
+    addEventListener('scroll', keep, { passive: true })
+    return () => removeEventListener('scroll', keep)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (onDetail) window.scrollTo(0, 0)
+    else if (listScroll.current !== null) window.scrollTo(0, listScroll.current)
+  }, [onDetail])
 
   const pick = (next: WeekCell) => {
     onCell(next)
@@ -43,7 +68,7 @@ export function Result({ heading, result, demo, timeZone, onZone, cell, onCell, 
   }
 
   return (
-    <section aria-labelledby="title">
+    <section aria-labelledby="title" className={onDetail ? 'on-detail' : undefined}>
       <h1 id="title" ref={heading} tabIndex={-1} className="sr-only">
         {demo ? 'Your made-up export' : 'Your export'}
       </h1>
@@ -71,7 +96,7 @@ export function Result({ heading, result, demo, timeZone, onZone, cell, onCell, 
       <TimeZonePicker timeZone={timeZone} onChange={onZone} />
       <Heatmap week={result.week} timeZone={result.timeZone} active={cell} onPick={pick} />
       <Timeline timeline={result.timeline} />
-      <ConversationList rows={result.conversations} cell={cell ? result.hourCell : null} counts={cell ? result.hourCounts : null} title={listTitle} onShowAll={showAll} opened={opened} detail={detail} reveal={reveal} onOpen={onOpen} />
+      <ConversationList rows={result.conversations} cell={cell ? result.hourCell : null} counts={cell ? result.hourCounts : null} title={listTitle} onShowAll={showAll} opened={opened} detail={detail} reveal={reveal} onOpen={onOpen} onClose={onClose} />
 
       <Coverage result={result} />
       <button type="button" className="choice quiet" onClick={onClear}>

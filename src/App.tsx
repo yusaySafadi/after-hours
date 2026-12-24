@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { usePhone } from './usePhone'
 import { STEP, type Analysis, type WeekCell } from './core/analyze'
 import type { ConversationDetail } from './core/detail'
 import type { RevealedText } from './core/reveal'
@@ -26,6 +27,9 @@ export function App() {
   const [showText, setShowText] = useState(false)
   const showTextRef = useRef(false)
   const worker = useRef<Worker | null>(null)
+  const pushed = useRef(false)
+  const importId = useRef(crypto.randomUUID())
+  const openRef = useRef<(key: number) => void>(() => {})
   const heading = useRef<HTMLHeadingElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const zipPicker = useRef<HTMLInputElement>(null)
@@ -50,9 +54,38 @@ export function App() {
   useEffect(() => () => worker.current?.terminate(), [])
   useEffect(() => {
     const sync = () => setOnCheck(location.hash === '#check')
+    const back = () => {
+      const key = history.state?.conversation
+      if (typeof key === 'number' && history.state.importId === importId.current) {
+        pushed.current = true
+        if (openedRef.current !== key) openRef.current(key)
+      } else if (pushed.current) {
+        pushed.current = false
+        closeConversation()
+      }
+    }
+    // A reload keeps the history state of the entry it was on, which no longer matches anything on screen.
+    history.replaceState(null, '')
+    // The conversation entry is pushed after the page has scrolled to the top, so the browser would restore that top position on Back.
+    history.scrollRestoration = 'manual'
     addEventListener('hashchange', sync)
-    return () => removeEventListener('hashchange', sync)
+    addEventListener('popstate', back)
+    return () => {
+      removeEventListener('hashchange', sync)
+      removeEventListener('popstate', back)
+    }
   }, [])
+  // On a phone a conversation is its own screen, so the browser's back button has to leave it. This also covers a screen that turns narrow while a conversation is open.
+  const phone = usePhone()
+  useEffect(() => {
+    if (opened === null || location.hash === '#check') return
+    const state = { conversation: opened, importId: importId.current }
+    if (pushed.current) history.replaceState(state, '')
+    else if (phone) {
+      pushed.current = true
+      history.pushState(state, '')
+    }
+  }, [phone, opened, onCheck])
   const firstRender = useRef(true)
   useLayoutEffect(() => {
     if (firstRender.current) firstRender.current = false
@@ -72,6 +105,7 @@ export function App() {
     stopWorker()
     stopZipBusy()
     requested.current = null
+    importId.current = crypto.randomUUID()
     setCell(null)
     closeConversation()
     // A zip stays on the landing page until its password is confirmed, so a wrong password does not redraw the page.
@@ -174,6 +208,10 @@ export function App() {
   }
 
   function closeConversation() {
+    if (pushed.current) {
+      pushed.current = false
+      history.replaceState(null, '')
+    }
     openedRef.current = null
     setOpened(null)
     setDetail(null)
@@ -187,13 +225,19 @@ export function App() {
     if (on && openedRef.current !== null) worker.current?.postMessage({ kind: 'reveal', key: openedRef.current } satisfies WorkerRequest)
   }
 
-  function openConversation(key: number | null) {
-    if (key === null) return closeConversation()
+  function openConversation(key: number) {
     openedRef.current = key
     setOpened(key)
     setDetail(null)
     chooseShowText(false)
     worker.current?.postMessage({ kind: 'open', key, timeZone } satisfies WorkerRequest)
+  }
+
+  openRef.current = openConversation
+
+  function leaveConversation() {
+    if (pushed.current) history.back()
+    else closeConversation()
   }
 
   function chooseCell(next: WeekCell | null) {
@@ -205,6 +249,7 @@ export function App() {
   function clearAndClose() {
     stopWorker()
     requested.current = null
+    importId.current = crypto.randomUUID()
     setCell(null)
     closeConversation()
     if (picker.current) picker.current.value = ''
@@ -273,7 +318,7 @@ export function App() {
         )}
 
         {!onCheck && view.name === 'result' && (
-          <Result heading={heading} result={view.result} demo={view.demo} timeZone={timeZone} onZone={chooseZone} cell={cell} onCell={chooseCell} opened={opened} detail={detail} reveal={{ shown: showText, texts, onChange: chooseShowText }} onOpen={openConversation} onClear={clearAndClose} />
+          <Result heading={heading} result={view.result} demo={view.demo} timeZone={timeZone} onZone={chooseZone} cell={cell} onCell={chooseCell} opened={opened} detail={detail} reveal={{ shown: showText, texts, onChange: chooseShowText }} onOpen={openConversation} onClose={leaveConversation} onClear={clearAndClose} />
         )}
 
         {!onCheck && view.name === 'error' && (

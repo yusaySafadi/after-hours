@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { legendSteps, rampStep, WEEKDAYS, type Week, type WeekCell } from './core/analyze'
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { blockCounts, blockName, BLOCKS, type Blocks, legendSteps, rampStep, WEEKDAYS, type Week, type WeekCell } from './core/analyze'
 import { busiestCells, weekInsight } from './core/insights'
 import { INSIGHT_METHOD, weekMethod } from './core/methods'
+import { usePhone } from './usePhone'
 import { Insight } from './Insight'
 import { Method } from './Method'
-import { BUSIEST_HOUR, formatCount, legendRange, weekCellLabel, weekNote, WEEK_INTRO, WEEK_NONE, WEEK_PICK, WEEK_TITLE, WEEK_TO_HEATMAP, WEEK_TO_TABLE } from './core/copy'
+import { BUSIEST_HOUR, formatCount, legendRange, weekCellLabel, weekBlockLabel, weekNote, WEEK_BLOCKS_LABEL, WEEK_INTRO, WEEK_INTRO_BLOCKS, WEEK_NONE, WEEK_PICK, WEEK_TITLE, WEEK_TO_HEATMAP, WEEK_TO_TABLE } from './core/copy'
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
 const hourText = (hour: number) => String(hour).padStart(2, '0')
@@ -15,6 +16,8 @@ export function Heatmap({ week, timeZone, active, onPick }: Props) {
   const [asTable, setAsTable] = useState(false)
   const insight = useMemo(() => weekInsight(week), [week])
   const peaks = useMemo(() => new Set(insight ? busiestCells(week).map(cellId) : []), [week, insight])
+  const phone = usePhone()
+  const blocks = useMemo(() => blockCounts(week), [week])
 
   return (
     <section className="week" aria-labelledby="week-title">
@@ -24,10 +27,10 @@ export function Heatmap({ week, timeZone, active, onPick }: Props) {
           {asTable ? WEEK_TO_HEATMAP : WEEK_TO_TABLE}
         </button>
       </div>
-      <p className="note">{WEEK_INTRO}</p>
+      <p className="note">{phone && !asTable ? WEEK_INTRO_BLOCKS : WEEK_INTRO}</p>
       <Insight insight={insight} testId="insight-week" />
-      {asTable ? <WeekTable week={week} peaks={peaks} /> : <WeekGrid week={week} active={active} peaks={peaks} onPick={onPick} />}
-      <Method lines={insight ? [...weekMethod(week.max), ...INSIGHT_METHOD[insight.methodId]] : weekMethod(week.max)}>
+      {asTable ? <WeekTable week={week} peaks={peaks} /> : phone ? <WeekBlocks blocks={blocks} /> : <WeekGrid week={week} active={active} peaks={peaks} onPick={onPick} />}
+      <Method lines={insight ? [...weekMethod(week.max, phone && !asTable ? blocks.max : undefined), ...INSIGHT_METHOD[insight.methodId]] : weekMethod(week.max, phone && !asTable ? blocks.max : undefined)}>
         <p data-testid="week-note">{weekNote(timeZone)}</p>
       </Method>
     </section>
@@ -172,6 +175,56 @@ function WeekGrid({ week, active, peaks, onPick }: { week: Week; active: WeekCel
       </div>
       <p className="note">{WEEK_PICK}</p>
     </>
+  )
+}
+
+// A block adds up a whole export, so its count can be wider than the cell. It may break after a thousands separator, and stays complete.
+function BlockCount({ text }: { text: string }) {
+  return text.split(',').map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && (
+        <>
+          ,<wbr />
+        </>
+      )}
+      {part}
+    </Fragment>
+  ))
+}
+
+// Phones get no hour filter: a block is not one hour, and the list filter is for a single hour.
+function WeekBlocks({ blocks }: { blocks: Blocks }) {
+  return (
+    <div className="heat">
+      <table className="blocks" data-testid="week-blocks">
+        <caption className="sr-only">{WEEK_BLOCKS_LABEL}</caption>
+        <thead>
+          <tr>
+            <td />
+            {Array.from({ length: BLOCKS }, (_, block) => (
+              <th key={block} scope="col" aria-label={blockName(block)}>
+                {blockName(block).slice(0, 5)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {blocks.cells.map((counts, row) => (
+            <tr key={WEEKDAYS[row]}>
+              <th scope="row" aria-label={WEEKDAYS[row]}>
+                {WEEKDAYS[row].slice(0, 3)}
+              </th>
+              {counts.map((count, block) => (
+                <td key={block} className={`step-${rampStep(count, blocks.max)}`} aria-label={weekBlockLabel(WEEKDAYS[row], blockName(block), count)}>
+                  {count > 0 ? <BlockCount text={formatCount(count)} /> : ''}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <Legend max={blocks.max} />
+    </div>
   )
 }
 

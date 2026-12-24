@@ -1,4 +1,5 @@
 // First draft of the coverage wording, to be rewritten by the owner. Everything the person reads about coverage lives here.
+import { BLOCK_HOURS } from './heatmap'
 import { NIGHT_ENDS, NIGHT_STARTS } from './time'
 
 export const COVERAGE_TITLE = 'What your export covers'
@@ -35,6 +36,10 @@ export const WEEK_TITLE = 'Your week'
 
 export const WEEK_INTRO = 'How many messages you sent in each hour of the week.'
 
+export const WEEK_INTRO_BLOCKS = `How many messages you sent in each ${BLOCK_HOURS}-hour block of the week.`
+
+export const WEEK_BLOCKS_LABEL = `Messages by weekday and ${BLOCK_HOURS}-hour block`
+
 export const WEEK_PICK = 'Choose an hour to see which conversations have messages in it. Use the arrow keys to move and Enter to choose.'
 
 export function weekNote(timeZone: string) {
@@ -52,6 +57,8 @@ export const BUSIEST_HOUR = 'busiest hour'
 export function weekCellLabel(weekday: string, hour: number, count: number, busiest = false) {
   return `${weekday} ${String(hour).padStart(2, '0')}:00, ${count === 1 ? '1 message' : `${formatCount(count)} messages`}${busiest ? `, ${BUSIEST_HOUR}` : ''}`
 }
+
+export const weekBlockLabel = (weekday: string, block: string, count: number) => `${weekday} ${block}, ${count === 1 ? '1 message' : `${formatCount(count)} messages`}`
 
 export const weekCellName = (weekday: string, hour: number) => `${weekday} ${String(hour).padStart(2, '0')}:00`
 
@@ -108,6 +115,7 @@ export const hourNone = (name: string) => `No conversation has messages in ${nam
 export const DETAIL_PLACEHOLDER = 'Choose a conversation to see how it unfolded.'
 export const DETAIL_LOADING = 'Reading the conversation.'
 export const DETAIL_CLOSE = 'Close conversation'
+export const DETAIL_BACK = 'Back to your conversations'
 export const DETAIL_FACTS_TITLE = 'Facts'
 export const DETAIL_TIMELINE_TITLE = 'Your messages in order'
 export const SIZE_FACT = 'Conversation size'

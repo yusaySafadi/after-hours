@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from 'react'
 import { useProgressive } from './progressive'
+import { usePhone } from './usePhone'
 import { ConversationDetail, type Reveal } from './ConversationDetail'
 import type { ConversationDetail as Detail } from './core/detail'
 import { DEFAULT_SORT, rowsInHour, sortRows, spanText, type ConversationRow, type SortDirection, type SortKey } from './core/conversations'
@@ -86,10 +87,11 @@ type Props = {
   opened: number | null
   detail: Detail | null
   reveal: Reveal
-  onOpen: (key: number | null) => void
+  onOpen: (key: number) => void
+  onClose: () => void
 }
 
-export function ConversationList({ rows: all, cell, counts, title, onShowAll, opened, detail, reveal, onOpen }: Props) {
+export function ConversationList({ rows: all, cell, counts, title, onShowAll, opened, detail, reveal, onOpen, onClose }: Props) {
   const detailHeading = useRef<HTMLHeadingElement>(null)
   const moveFocus = useRef(false)
 
@@ -105,13 +107,28 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
     onOpen(key)
   }
 
-  const close = () => {
-    const key = opened
-    moveFocus.current = false
-    onOpen(null)
-    const row = document.querySelector<HTMLElement>(`[data-open="${key}"]`)
-    if (row) row.focus()
+  const phone = usePhone()
+  const phoneRef = useRef(phone)
+  phoneRef.current = phone
+  const closing = useRef<number | null>(null)
+
+  // Closing can also come from the browser's back button, so focus returns here instead of in the click handler.
+  useEffect(() => {
+    if (opened !== null) {
+      closing.current = opened
+      moveFocus.current = true
+      return
+    }
+    if (closing.current === null) return
+    const row = document.querySelector<HTMLElement>(`[data-open="${closing.current}"]`)
+    closing.current = null
+    if (row) row.focus({ preventScroll: phoneRef.current })
     else title.current?.focus()
+  }, [opened, title])
+
+  const close = () => {
+    moveFocus.current = false
+    onClose()
   }
 
   const [chosen, setSort] = useState(DEFAULT_SORT)
@@ -190,7 +207,7 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
         {(rows.length > 0 || opened !== null) && (
           <div className={opened === null ? 'conversation-detail' : 'conversation-detail has-detail'} data-testid="conversation-detail">
             <div className="fade" key={opened ?? 'none'}>
-              {opened === null ? <p className="note">{DETAIL_PLACEHOLDER}</p> : <ConversationDetail detail={detail} heading={detailHeading} reveal={reveal} onClose={close} />}
+              {opened === null ? <p className="note">{DETAIL_PLACEHOLDER}</p> : <ConversationDetail detail={detail} heading={detailHeading} reveal={reveal} onClose={close} phone={phone} />}
             </div>
 
           </div>

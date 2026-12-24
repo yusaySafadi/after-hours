@@ -17,7 +17,7 @@ import { timeline, type Timeline } from './timeline'
 import { localTime } from './time'
 
 export { DEFAULT_SORT, rowsInHour, sortRows, spanText, type ConversationRow, type SortDirection, type SortKey } from './conversations'
-export { hourCounts, legendSteps, rampStep, WEEKDAYS, type LegendStep, type Week, type WeekCell } from './heatmap'
+export { blockCounts, blockName, BLOCKS, type Blocks, hourCounts, legendSteps, PHONE_MAX_WIDTH, rampStep, WEEKDAYS, type LegendStep, type Week, type WeekCell } from './heatmap'
 export { ExportProblem, PROBLEM_TEXT, problemText, type Problem, type ReportName } from './normalise'
 export { localTime, nightOf, type LocalTime } from './time'
 
