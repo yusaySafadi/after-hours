@@ -122,7 +122,12 @@ describe('timelineInsight', () => {
 
   it('does not name three or more tied periods', () => {
     const periods = [period('2024-02-01', 7), period('2024-03-01', 7), period('2024-04-01', 7), period('2024-05-01', 2)]
-    expect(timelineInsight(periods, 'month', name)!.headline).toBe('3 months shared your highest count of 7 messages.')
+    expect(timelineInsight(periods, 'month', name)!.headline).toBe('3 complete months shared your highest count of 7 messages.')
+  })
+
+  it('says complete for three tied periods even when a partial period is taller', () => {
+    const periods = [period('2024-01-01', 50, 'partial'), period('2024-02-01', 7), period('2024-03-01', 7), period('2024-04-01', 7)]
+    expect(timelineInsight(periods, 'month', name)!.headline).toBe('3 complete months shared your highest count of 7 messages.')
     expect(busiestPeriods(periods)).toHaveLength(3)
   })
 

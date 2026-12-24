@@ -95,11 +95,11 @@ export const INTRO_METHOD = {
 export const INSIGHT_METHOD: Record<MethodId, string[]> = {
   'busiest-hour': [
     `The sentence above the heatmap appears only with at least ${MIN_HEATMAP_MESSAGES} messages in all and at least ${MIN_PEAK_MESSAGES} in the busiest hour. These limits are product choices, not statistics.`,
-    'The weekday is the calendar weekday in the viewing time zone, so 01:00 on a Sunday is Sunday here, unlike the night rule. If hours tie, they are all named, or all counted when there are more than two, and all are outlined.',
+    'The weekday is the calendar weekday in the viewing time zone, so 01:00 on a Sunday is Sunday here, unlike the night rule. If two hours tie, both are named. With three or more, the sentence says each had the same count, and all of them are outlined.',
   ],
   'busiest-period': [
     `The sentence above the chart appears only with at least ${MIN_COMPLETE_PERIODS} complete periods and a busiest one above zero. These limits are product choices, not statistics.`,
-    'Only complete periods compete, so a partial period or one outside the chat report is never named, even when its bar is taller. If periods tie, they are all named, or all counted when there are more than two, and all are marked.',
+    'Only complete periods compete, so a partial period or one outside the chat report is never named, even when its bar is taller. If two periods tie, both are named. With three or more, the sentence counts them, and all of them are marked.',
   ],
   'list-summary': [
     `The sentence above the list appears only with at least ${MIN_CONVERSATIONS} conversations. These limits are product choices, not statistics.`,

@@ -78,7 +78,7 @@ export function timelineInsight(periods: TimelinePeriod[], zoom: Zoom, name: (st
   const base = { id: 'timeline-busiest-period', methodId: 'busiest-period' } as const
   if (peaks.length === 1) return { ...base, headline: `${name(peaks[0].start)} was your busiest complete ${zoom}, with ${messages(max)}.` }
   if (peaks.length === 2) return { ...base, headline: `${name(peaks[0].start)} and ${name(peaks[1].start)} were your busiest complete ${zoom}s, each with ${messages(max)}.` }
-  return { ...base, headline: `${peaks.length} ${zoom}s shared your highest count of ${messages(max)}.` }
+  return { ...base, headline: `${peaks.length} complete ${zoom}s shared your highest count of ${messages(max)}.` }
 }
 
 const share = (count: number, total: number) => (count === total ? null : Math.min(99, Math.round((count * 100) / total)))
