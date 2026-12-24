@@ -4,12 +4,22 @@ import { DUPLICATE_RULE, FIRST_MESSAGE_CAVEAT, NIGHT_SPAN, timelineNote } from '
 import { CATEGORIES } from './detail'
 import { RAMP_STEPS, legendSteps } from './heatmap'
 import { introFacts } from './intro'
-import { FACTS_METHOD, INTRO_METHOD, LIST_METHOD, NIGHT_RULE, timelineMethod, TOTAL_METHOD, weekMethod } from './methods'
+import { FACTS_METHOD, hourMethod, INTRO_METHOD, LIST_METHOD, NIGHT_RULE, timelineMethod, TOTAL_METHOD, weekMethod } from './methods'
 import { isNightHour, nightOf, NIGHT_ENDS, NIGHT_STARTS } from './time'
 
 const msg = (time: string) => ({ time, type: 'Text', body: { text: 'a' } })
 
 describe('methods text', () => {
+  it('never repeats a line when the hour explanation is added to the list explanation', () => {
+    const lines = [...LIST_METHOD, ...hourMethod('Monday 09:00')]
+    expect(new Set(lines).size).toBe(lines.length)
+  })
+
+  it('names the message type in the duplicate rule and the skipped records in the total', () => {
+    expect(TOTAL_METHOD.join(' ')).toContain('same message type')
+    expect(TOTAL_METHOD.join(' ')).toContain('without a readable time')
+  })
+
   it('states the night rule from the same constants the night code uses', () => {
     expect(NIGHT_SPAN).toBe(`${String(NIGHT_STARTS).padStart(2, '0')}:00 to ${String(NIGHT_ENDS).padStart(2, '0')}:00`)
     expect(NIGHT_RULE).toContain(NIGHT_SPAN)

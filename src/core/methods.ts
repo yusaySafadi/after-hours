@@ -17,14 +17,15 @@ export const VIEWING_ZONE_RULE = 'Days, weekdays and hours follow the viewing ti
 
 const ONLY_SENT = 'Only messages you sent are in an export, so messages other people sent to you are never counted.'
 
-const DUPLICATE_DEFINITION = `${DUPLICATE_RULE} That is a record that repeats another in the same conversation, at the same millisecond, with the same content.`
+const DUPLICATE_DEFINITION = `${DUPLICATE_RULE} That is a record that repeats another in the same conversation, at the same millisecond, with the same message type and the same content.`
 
 const UNKNOWN_TYPE_RULE = 'A message with no message type still counts. It is listed as Other.'
 
 export const NIGHT_RULE = `Night is ${NIGHT_SPAN} in the viewing time zone. It belongs to the evening it starts, so 01:00 on a Sunday is part of Saturday night.`
 
 export const TOTAL_METHOD = [
-  'Every message you sent, in every conversation in the chat report.',
+  'Every message you sent with a readable time, in every conversation in the chat report.',
+  'A message without a readable time, and a conversation without a readable list of messages, are skipped and not counted.',
   DUPLICATE_DEFINITION,
   UNKNOWN_TYPE_RULE,
   ONLY_SENT,
@@ -60,7 +61,7 @@ export const LIST_METHOD = [
 ]
 
 export function hourMethod(name: string) {
-  return [`The last column counts the messages you sent in each conversation during ${name}, on any week. Conversations with none are left out.`, VIEWING_ZONE_RULE]
+  return [`The last column counts the messages you sent in each conversation during ${name}, on any week. Conversations with none are left out.`]
 }
 
 export const FACTS_METHOD = [
