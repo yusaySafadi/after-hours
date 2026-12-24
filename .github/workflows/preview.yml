@@ -1,0 +1,86 @@
+name: PR preview
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: pr-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  preview:
+    # Pull requests from forks get a read-only token, so they cannot publish a preview.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      PREVIEW_DIR: pr-preview/pr-${{ github.event.pull_request.number }}
+    steps:
+      - if: github.event.action != 'closed'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - if: github.event.action != 'closed'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - if: github.event.action != 'closed'
+        run: npm ci
+      - if: github.event.action != 'closed'
+        run: npm run build
+        env:
+          BASE_PATH: /after-hours/${{ env.PREVIEW_DIR }}/
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+      - if: github.event.action != 'closed'
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: dist
+          target-folder: ${{ env.PREVIEW_DIR }}
+          force: false
+          attempt-limit: 5
+
+      - if: github.event.action == 'closed'
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - if: github.event.action == 'closed'
+        run: |
+          [ -d "$PREVIEW_DIR" ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -rq "$PREVIEW_DIR"
+          git commit -qm "Remove preview for #${{ github.event.pull_request.number }}"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase -q && git push -q && exit 0
+            sleep 2
+          done
+          exit 1
+
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const marker = '<!-- pr-preview-comment -->'
+            const pr = context.payload.pull_request
+            const sha = pr.head.sha
+            const commitUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/pull/${pr.number}/commits/${sha}`
+            const url = `https://${context.repo.owner.toLowerCase()}.github.io/${context.repo.repo}/${process.env.PREVIEW_DIR}/`
+            const updatedAt = new Date().toLocaleString('en-GB', {
+              day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+              timeZone: 'Europe/Berlin', timeZoneName: 'short',
+            })
+            const line = context.payload.action === 'closed'
+              ? 'The preview for this PR was removed when it closed.'
+              : `We deployed a [preview of After Hours](${url}) for this PR. It can take a minute to go live.`
+            const body = `${marker}\n${line}\n\n<sub>Last updated at ${updatedAt} with commit [\`${sha.slice(0, 7)}\`](${commitUrl})</sub>`
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo, issue_number: pr.number, per_page: 100,
+            })
+            const existing = comments.find((c) => c.user?.type === 'Bot' && c.body?.includes(marker))
+            if (existing) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body })
+            } else if (context.payload.action !== 'closed') {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: pr.number, body })
+            }
