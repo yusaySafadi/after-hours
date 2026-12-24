@@ -103,10 +103,10 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
           </button>
         </div>
       )}
-      {rows.length === 0 ? (
-        <p className="note">{filtered ? hourNone(name) : NO_CONVERSATIONS}</p>
-      ) : (
-        <div className="conversations-split">
+      <div className="conversations-split">
+        {rows.length === 0 ? (
+          <p className="note">{filtered ? hourNone(name) : NO_CONVERSATIONS}</p>
+        ) : (
           <div className="scroll bounded" tabIndex={0} role="region" aria-label="Scrollable conversation list">
             <table className="conversation-table">
               <thead>
@@ -158,11 +158,13 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
               </tbody>
             </table>
           </div>
+        )}
+        {(rows.length > 0 || opened !== null) && (
           <div className={opened === null ? 'conversation-detail' : 'conversation-detail has-detail'} data-testid="conversation-detail">
             {opened === null ? <p className="note">{DETAIL_PLACEHOLDER}</p> : <ConversationDetail detail={detail} heading={detailHeading} onClose={close} />}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   )
 }

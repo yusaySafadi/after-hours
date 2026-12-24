@@ -114,6 +114,30 @@ test('filters the list to a hand-made hour with the right counts, and recounts i
   expect(await inHour()).toEqual(['1', '1'])
 })
 
+test('an open conversation stays open when a zone change empties the hour filter', async ({ page }) => {
+  const msg = (time: string) => ({ time, type: 'Text', body: { text: 'a' } })
+  const chat = { conversations: [{ messages: [msg('2024-01-01T09:00:00.000Z'), msg('2024-01-01T09:30:00.000Z')] }] }
+  await page.goto('')
+  await chooseFolder(page, writeExport({ chat_report: JSON.stringify(chat) }))
+  const picker = page.getByLabel('Time zone for dates and times')
+  await picker.selectOption('UTC')
+  const list = page.getByRole('region', { name: 'Your conversations' })
+  const detail = page.getByTestId('conversation-detail')
+
+  await page.getByRole('gridcell', { name: 'Monday 09:00, 2 messages' }).click()
+  await list.locator('button.open').click()
+  await expect(detail.getByRole('button', { name: 'Close conversation' })).toBeVisible()
+
+  await picker.selectOption('Europe/Berlin')
+  await expect(page.getByTestId('hour-filter').getByRole('status')).toHaveText('No conversation has messages in Monday 09:00.')
+  await expect(list.locator('tbody tr')).toHaveCount(0)
+  await expect(detail.getByRole('button', { name: 'Close conversation' })).toBeVisible()
+
+  await detail.getByRole('button', { name: 'Close conversation' }).click()
+  await expect(detail).toHaveCount(0)
+  await expect(page.locator('#conversations-title')).toBeFocused()
+})
+
 test('says there are no conversations when every conversation is empty', async ({ page }) => {
   await page.goto('')
   await chooseFolder(page, writeExport({ chat_report: JSON.stringify({ conversations: [{ messages: [] }, { messages: [] }] }) }))
