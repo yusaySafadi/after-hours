@@ -102,6 +102,21 @@ test('going back from a conversation does not leave the Explorer when the back b
   await expect(list).toBeVisible()
 })
 
+test('the list position comes back even when the browser does not restore it', async ({ page }) => {
+  await page.goto('')
+  await page.evaluate(() => (history.scrollRestoration = 'manual'))
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const list = page.getByRole('region', { name: 'Scrollable conversation list' })
+  await list.scrollIntoViewIfNeeded()
+  const scrolled = await page.evaluate(() => window.scrollY)
+  expect(scrolled).toBeGreaterThan(0)
+  await list.locator('[data-open]').nth(2).tap()
+  await expect(list).toBeHidden()
+  await page.getByRole('button', { name: 'Back to your conversations' }).tap()
+  await expect(list).toBeVisible()
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrolled)).toBeLessThan(60)
+})
+
 plain('the intro buttons are large and a swipe moves between slides', async ({ page }) => {
   await page.goto('')
   await page.getByRole('button', { name: 'Try with made-up data' }).click()

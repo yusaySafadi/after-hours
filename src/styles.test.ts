@@ -45,4 +45,10 @@ describe('styles.css tokens', () => {
     const loose = [...css.matchAll(/(?:^|\})\s*([^{}@]*:hover[^{}]*)\{/g)].map((match) => match[1].trim()).filter((selector) => /^\.(choice|zipform|method)/.test(selector))
     expect(loose).toEqual([])
   })
+
+  it('keeps pinch zoom on the intro while it handles swipes', () => {
+    const touch = [...css.matchAll(/touch-action:\s*([^;]+);/g)].map((match) => match[1])
+    expect(touch.length).toBeGreaterThan(0)
+    for (const value of touch) expect(value).toContain('pinch-zoom')
+  })
 })
