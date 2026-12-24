@@ -350,6 +350,9 @@ test.describe('opening a conversation', () => {
     const detail = await openIt(page)
     await expect(detail.getByRole('heading', { name: '30 March 2024, 23:30' })).toBeFocused()
     const fact = (name: string) => detail.locator('dt', { hasText: name }).locator('+ dd')
+    await expect(fact('First message')).toContainText('30 March 2024, 23:30')
+    await expect(fact('First message')).toContainText('The earliest message you sent in this conversation within the chat report.')
+    await expect(fact('First message')).not.toContainText('May have started earlier')
     await expect(fact('Conversation size')).toHaveText('7 messages')
     await expect(fact('Conversation span')).toHaveText('1 day 9 h')
     await expect(fact('Longest quiet gap')).toHaveText('23 h 5 min')
@@ -369,6 +372,7 @@ test.describe('opening a conversation', () => {
     await expect(detail.getByRole('heading', { name: '10 January 2024, 12:00' })).toBeFocused()
     await expect(detail.locator('dt', { hasText: 'Longest quiet gap' }).locator('+ dd')).toHaveText('None, there is only one message')
     await expect(detail.locator('dt', { hasText: 'Conversation size' }).locator('+ dd')).toHaveText('1 message')
+    await expect(detail.locator('dt', { hasText: 'First message' }).locator('+ dd')).toContainText('May have started earlier')
   })
 
   test('works from the keyboard and returns focus to the row when closed', async ({ page }) => {

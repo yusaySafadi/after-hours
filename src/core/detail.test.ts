@@ -88,3 +88,45 @@ describe('conversationDetail', () => {
     expect(conversationDetail(model, 9, 'UTC')).toBeNull()
   })
 })
+
+// Worked out by hand. Coverage starts at 2024-05-01 22:30 UTC, the first message of conversation 0.
+// That is day 05-01 in UTC, 05-02 07:30 in Asia/Tokyo (UTC+9) and 05-01 18:30 in America/New_York (UTC-4 in May).
+// Conversation 0 first 05-01 22:30Z: flagged in every zone (it holds the coverage start itself).
+// Conversation 1 first 05-01 23:45Z: UTC 05-01 flagged; Tokyo 05-02 08:45 flagged; New York 05-01 19:45 flagged.
+// Conversation 2 first 05-02 05:00Z: UTC 05-02 not flagged; Tokyo 05-02 14:00 flagged; New York 05-02 01:00 not flagged.
+// Conversation 3 single message 05-04 12:00Z: not flagged anywhere.
+// Conversation 4 two records at exactly 05-01 22:30Z (Text, Album): first message 22:30, size 2, span 0, flagged in UTC.
+const coverageModel: ChatModel = {
+  conversations: [
+    { messages: [m('2024-05-03T10:00:00Z', 'Text'), m('2024-05-01T22:30:00Z', 'Text')] },
+    { messages: [m('2024-05-01T23:45:00Z', 'Text'), m('2024-05-02T08:00:00Z', 'Text')] },
+    { messages: [m('2024-05-02T05:00:00Z', 'Text'), m('2024-05-02T06:00:00Z', 'Text')] },
+    { messages: [m('2024-05-04T12:00:00Z', 'Text')] },
+    { messages: [m('2024-05-01T22:30:00Z', 'Text'), m('2024-05-01T22:30:00Z', 'Album')] },
+  ],
+}
+
+describe('first message and the coverage start flag', () => {
+  const flags = (zone: string) => [0, 1, 2, 3, 4].map((key) => conversationDetail(coverageModel, key, zone)!.mayHaveStartedEarlier)
+
+  it('flags conversations whose first message is on the first day of coverage, in UTC', () => {
+    expect(flags('UTC')).toEqual([true, true, false, false, true])
+  })
+
+  it('uses the local calendar day of the coverage start in the viewing zone', () => {
+    expect(flags('Asia/Tokyo')).toEqual([true, true, true, false, true])
+    expect(flags('America/New_York')).toEqual([true, true, false, false, true])
+  })
+
+  it('takes the first message from the earliest time, not the order given', () => {
+    const detail = conversationDetail(coverageModel, 0, 'Asia/Tokyo')!
+    expect([detail.messages[0].date, detail.messages[0].time]).toEqual(['2024-05-02', '07:30'])
+  })
+
+  it('handles a single message, and a pair at the same millisecond', () => {
+    const single = conversationDetail(coverageModel, 3, 'UTC')!
+    expect([single.messages[0].date, single.messages[0].time, single.size]).toEqual(['2024-05-04', '12:00', 1])
+    const pair = conversationDetail(coverageModel, 4, 'UTC')!
+    expect([pair.messages[0].time, pair.size, pair.spanMs]).toEqual(['22:30', 2, 0])
+  })
+})

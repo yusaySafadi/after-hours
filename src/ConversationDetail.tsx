@@ -7,6 +7,9 @@ import {
   DETAIL_FACTS_TITLE,
   DETAIL_LOADING,
   DETAIL_TIMELINE_TITLE,
+  FIRST_MESSAGE_CAVEAT,
+  FIRST_MESSAGE_FACT,
+  FIRST_MESSAGE_METHOD,
   formatCount,
   GAP_FACT,
   messageCountText,
@@ -16,6 +19,7 @@ import {
   SHOW_TEXT,
   SHOW_TEXT_NOTE,
   SPAN_FACT,
+  STARTED_EARLIER,
   TEXT_LOADING,
   textCutText,
 } from './core/copy'
@@ -70,6 +74,14 @@ export function ConversationDetail({ detail, heading, reveal, onClose }: Props) 
       </button>
       <h4>{DETAIL_FACTS_TITLE}</h4>
       <dl className="facts">
+        <dt>{FIRST_MESSAGE_FACT}</dt>
+        <dd>
+          {dayText(first.date)}, {first.time}
+          {detail.mayHaveStartedEarlier && <p className="note">{STARTED_EARLIER}</p>}
+          <p className="note">
+            {FIRST_MESSAGE_METHOD} {FIRST_MESSAGE_CAVEAT}
+          </p>
+        </dd>
         <dt>{SIZE_FACT}</dt>
         <dd>{messageCountText(detail.size)}</dd>
         <dt>{SPAN_FACT}</dt>

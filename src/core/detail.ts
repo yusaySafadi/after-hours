@@ -21,6 +21,8 @@ export type ConversationDetail = {
   // Null when the conversation has a single message, so there is no gap to measure.
   longestGapMs: number | null
   categories: { category: Category; count: number }[]
+  // True when the first message is on the local calendar day the chat report's coverage starts, so earlier messages may exist outside the export.
+  mayHaveStartedEarlier: boolean
   messages: DetailMessage[]
 }
 
@@ -42,9 +44,13 @@ export function conversationDetail(model: ChatModel, key: number, timeZone: stri
     return { at, date, time: `${two(hour)}:${two(minute)}`, category }
   })
 
+  let coverageStart = sorted[0].at
+  for (const { messages: others } of model.conversations) for (const { at } of others) if (at < coverageStart) coverageStart = at
+
   return {
     key,
     size: messages.length,
+    mayHaveStartedEarlier: messages[0].date === localTime(coverageStart, timeZone).date,
     spanMs: sorted[sorted.length - 1].at - sorted[0].at,
     longestGapMs,
     categories: CATEGORIES.filter((category) => counts.has(category)).map((category) => ({ category, count: counts.get(category)! })),
