@@ -2,6 +2,7 @@ import type { Ref } from 'react'
 import { problemText, type Analysis } from './core/analyze'
 import { Coverage } from './Coverage'
 import { dayText } from './dates'
+import { Heatmap } from './Heatmap'
 import { TimeZonePicker } from './TimeZonePicker'
 
 type Props = {
@@ -40,6 +41,7 @@ export function Result({ heading, result, demo, timeZone, onZone, onClear }: Pro
         </div>
       )}
       <TimeZonePicker timeZone={timeZone} onChange={onZone} />
+      <Heatmap week={result.week} timeZone={result.timeZone} />
       <Coverage result={result} />
       <button type="button" className="choice quiet" onClick={onClear}>
         Clear and close

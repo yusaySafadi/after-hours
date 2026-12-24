@@ -17,7 +17,7 @@ export function TimeZonePicker({ timeZone, onChange }: Props) {
           ))}
         </select>
       </p>
-      <p className="note">Hours and dates follow this time zone, with daylight saving applied to each message. A night runs from 18:00 to 06:00 and belongs to the evening it starts.</p>
+      <p className="note">Hours and dates follow this time zone, with daylight saving applied to each message.</p>
     </>
   )
 }

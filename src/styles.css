@@ -286,3 +286,119 @@ h1 {
 .coverage ul.panel li + li {
   margin-top: 0.4rem;
 }
+
+.week {
+  margin-top: 2.5rem;
+}
+
+.week h2 {
+  font: 400 1.5rem/1.2 var(--display);
+}
+
+.week .quiet {
+  margin-top: 1.25rem;
+}
+
+.scroll {
+  margin-top: 1.25rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 2.5rem repeat(24, minmax(0.75rem, 1fr));
+  gap: 3px;
+  min-width: 30rem;
+  font-size: 0.75rem;
+  color: var(--dusk);
+}
+
+.grid .hour {
+  text-align: center;
+  overflow: visible;
+  white-space: nowrap;
+}
+
+.grid .day {
+  align-self: center;
+}
+
+.cell {
+  display: block;
+  aspect-ratio: 1;
+  border: 1px solid #3a3560;
+  border-radius: 3px;
+}
+
+.cell.step-1,
+.cell.step-2,
+.cell.step-3,
+.cell.step-4,
+.cell.step-5 {
+  border-color: transparent;
+}
+
+.step-1 {
+  background: color-mix(in srgb, var(--pink) 20%, var(--sky));
+}
+
+.step-2 {
+  background: color-mix(in srgb, var(--pink) 40%, var(--sky));
+}
+
+.step-3 {
+  background: color-mix(in srgb, var(--pink) 60%, var(--sky));
+}
+
+.step-4 {
+  background: color-mix(in srgb, var(--pink) 80%, var(--sky));
+}
+
+.step-5 {
+  background: var(--pink);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  color: #cfc9e6;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.legend .cell {
+  width: 1rem;
+}
+
+.week-table {
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.week-table th,
+.week-table td {
+  padding: 0.25rem 0.4rem;
+  border: 1px solid #2a2547;
+  text-align: center;
+}
+
+.week-table tbody th {
+  text-align: left;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.scroll:focus-visible {
+  outline-offset: 0;
+}
