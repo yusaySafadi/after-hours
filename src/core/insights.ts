@@ -96,12 +96,12 @@ export function listInsight(rows: ConversationRow[]): Insight | null {
   const median = sizes[Math.ceil(total / 2) - 1]
   const atOrUnder = sizes.filter((size) => size <= median).length
   const id = 'list-median'
-  if (atOrUnder * 100 <= MEDIAN_HALF_LIMIT_PERCENT * total) return { ...base, id, headline: `In half your conversations, you sent ${median} messages or fewer.` }
+  if (atOrUnder * 100 <= MEDIAN_HALF_LIMIT_PERCENT * total) return { ...base, id, headline: `In half your conversations, you sent ${messages(median)} or fewer.` }
   const percent = share(atOrUnder, total)
   return {
     ...base,
     id,
-    headline: percent === null ? `In every conversation, you sent ${median} messages or fewer.` : `In ${percent}% of your conversations, you sent ${median} messages or fewer.`,
+    headline: percent === null ? `In every conversation, you sent ${messages(median)} or fewer.` : `In ${percent}% of your conversations, you sent ${messages(median)} or fewer.`,
   }
 }
 

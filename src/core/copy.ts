@@ -47,8 +47,10 @@ export const WEEK_TO_TABLE = 'Show as a table'
 export const WEEK_TO_HEATMAP = 'Show as a heatmap'
 export const WEEK_NONE = 'No messages'
 
-export function weekCellLabel(weekday: string, hour: number, count: number) {
-  return `${weekday} ${String(hour).padStart(2, '0')}:00, ${count === 1 ? '1 message' : `${formatCount(count)} messages`}`
+export const BUSIEST_HOUR = 'busiest hour'
+
+export function weekCellLabel(weekday: string, hour: number, count: number, busiest = false) {
+  return `${weekday} ${String(hour).padStart(2, '0')}:00, ${count === 1 ? '1 message' : `${formatCount(count)} messages`}${busiest ? `, ${BUSIEST_HOUR}` : ''}`
 }
 
 export const weekCellName = (weekday: string, hour: number) => `${weekday} ${String(hour).padStart(2, '0')}:00`

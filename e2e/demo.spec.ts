@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures'
 import { analyze } from '../src/core/analyze'
+import { busiestCells } from '../src/core/insights'
 import { demoExport } from '../src/core/demo'
 
 test('landing, demo, clear and close', async ({ page }) => {
@@ -259,11 +260,13 @@ test('changing the viewing time zone changes the heatmap without reading again',
   for (const zone of ['UTC', 'Pacific/Kiritimati']) {
     await picker.selectOption(zone)
     await expect(week.getByTestId('week-note')).toContainText(`Hours are in ${zone.replaceAll('_', ' ')}.`)
-    const expected = analyze(demoExport(), { timeZone: zone }).week.cells
+    const analysis = analyze(demoExport(), { timeZone: zone }).week
+    const expected = analysis.cells
+    const peaks = new Set(busiestCells(analysis).map(({ row, hour }) => `${row}-${hour}`))
     const labels = await week.getByTestId('cell').evaluateAll((cells) => cells.map((cell) => cell.getAttribute('aria-label')))
     const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
     expect(labels).toEqual(
-      expected.flatMap((row, day) => row.map((count, hour) => `${days[day]} ${String(hour).padStart(2, '0')}:00, ${count === 1 ? '1 message' : `${count.toLocaleString('en-GB')} messages`}`)),
+      expected.flatMap((row, day) => row.map((count, hour) => `${days[day]} ${String(hour).padStart(2, '0')}:00, ${count === 1 ? '1 message' : `${count.toLocaleString('en-GB')} messages`}${peaks.has(`${day}-${hour}`) ? ', busiest hour' : ''}`)),
     )
   }
   const kiritimati = await week.getByTestId('cell').evaluateAll((cells) => cells.map((cell) => cell.getAttribute('aria-label')))
@@ -512,7 +515,7 @@ test.describe('busy hour filter', () => {
     for (let i = 0; i < cell.row; i++) await page.keyboard.press('ArrowDown')
     for (let i = 0; i < cell.hour; i++) await page.keyboard.press('ArrowRight')
     await expect(cellOf(page, cell)).toBeFocused()
-    await expect(cellOf(page, cell)).toHaveAccessibleName(`${nameOf(cell)}, ${cell.count} messages`)
+    await expect(cellOf(page, cell)).toHaveAccessibleName(`${nameOf(cell)}, ${cell.count} messages, busiest hour`)
     await expect(grid.locator('[role="gridcell"][tabindex="0"]')).toHaveCount(1)
     await page.keyboard.press('Enter')
 
@@ -744,4 +747,25 @@ test('shows one plain sentence above the heatmap, the months, the list and an op
 
   await page.locator('.conversation-table .open').first().click()
   await expect(page.getByTestId('insight-detail')).toHaveText(/^(You sent one message in this conversation\.|You sent [\d,]+ messages (in under a minute|over .+)\.|[\d,]+ messages share the same recorded time\.)$/)
+})
+
+test('a busiest hour is marked for focus, screen readers and the table', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const peak = page.locator('.grid .cell.peak').first()
+  await expect(peak).toHaveAttribute('aria-label', /, busiest hour$/)
+  const outline = () => peak.evaluate((el) => { const s = getComputedStyle(el); return `${s.outlineStyle} ${s.outlineOffset}` })
+  const resting = await outline()
+  await page.keyboard.press('Shift')
+  await peak.focus()
+  await expect(peak).toBeFocused()
+  expect(await outline()).not.toBe(resting)
+  await page.getByRole('button', { name: 'Show as a table' }).first().click()
+  await expect(page.locator('[data-testid="week-table"] td.peak').first()).toHaveAttribute('aria-description', 'busiest hour')
+})
+
+test('the list sentence is announced when it changes', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await expect(page.getByTestId('insight-list').locator('xpath=..')).toHaveAttribute('aria-live', 'polite')
 })

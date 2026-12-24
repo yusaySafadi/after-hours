@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ConversationRow } from './conversations'
+import { weekCellLabel } from './copy'
 import { busiestCells, busiestPeriods, detailInsight, durationText, listInsight, scopedListInsight, timelineInsight, weekInsight } from './insights'
 import { weekCounts } from './heatmap'
 import type { LocalMessage } from './local'
@@ -161,6 +162,23 @@ describe('timelineInsight', () => {
 
 const row = (key: number, size: number, inHour?: number): ConversationRow => ({ key, startAt: key, startDate: '2024-01-01', startTime: '00:00', size, spanMs: 0, inHour })
 const rows = (sizes: number[]) => sizes.map((size, key) => row(key, size))
+
+describe('listInsight large numbers', () => {
+  it('groups the thousands in the median headlines', () => {
+    const half = [...new Array(4).fill(1), ...new Array(2).fill(1200), ...new Array(4).fill(5000)]
+    expect(listInsight(rows(half))!.headline).toBe('In half your conversations, you sent 1,200 messages or fewer.')
+    const ties = [...new Array(3).fill(1), ...new Array(4).fill(1200), ...new Array(3).fill(5000)]
+    expect(listInsight(rows(ties))!.headline).toBe('In 70% of your conversations, you sent 1,200 messages or fewer.')
+    expect(listInsight(rows(new Array(10).fill(1200)))!.headline).toBe('In every conversation, you sent 1,200 messages or fewer.')
+  })
+})
+
+describe('weekCellLabel', () => {
+  it('says when the cell is a busiest hour', () => {
+    expect(weekCellLabel('Tuesday', 23, 5, true)).toBe('Tuesday 23:00, 5 messages, busiest hour')
+    expect(weekCellLabel('Tuesday', 23, 5)).toBe('Tuesday 23:00, 5 messages')
+  })
+})
 
 describe('listInsight', () => {
   it('needs at least 10 conversations', () => {

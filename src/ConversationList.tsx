@@ -118,7 +118,7 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
   const filtered = cell !== null && counts !== null
   const rows = useMemo(() => (counts ? rowsInHour(all, counts) : all), [all, counts])
   const insight = useMemo(() => (cell ? (counts ? scopedListInsight(rows) : null) : listInsight(rows)), [cell, counts, rows])
-  const columns = filtered ?[...COLUMNS, HOUR_COLUMN] : COLUMNS
+  const columns = filtered ? [...COLUMNS, HOUR_COLUMN] : COLUMNS
   const sort = chosen.key === 'hour' && !filtered ? DEFAULT_SORT : chosen
   const sorted = useMemo(() => sortRows(rows, sort.key, sort.direction), [rows, sort])
   const maxSize = useMemo(() => rows.reduce((max, r) => Math.max(max, r.size), 1), [rows])
@@ -153,7 +153,9 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
           </button>
         </div>
       )}
-      <Insight insight={insight} testId="insight-list" />
+      <div aria-live="polite">
+        <Insight insight={insight} testId="insight-list" />
+      </div>
       <Method lines={[...LIST_METHOD, ...(cell ? hourMethod(name) : []), ...(insight ? INSIGHT_METHOD[insight.methodId] : [])]} />
       <div className="conversations-split">
         {rows.length === 0 ? (

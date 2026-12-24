@@ -95,7 +95,7 @@ export const INTRO_METHOD = {
 export const INSIGHT_METHOD: Record<MethodId, string[]> = {
   'busiest-hour': [
     `The sentence above the heatmap appears only with at least ${MIN_HEATMAP_MESSAGES} messages in all and at least ${MIN_PEAK_MESSAGES} in the busiest hour. These limits are product choices, not statistics.`,
-    'The weekday is the calendar weekday in the viewing time zone, so 01:00 on a Sunday is Sunday here, unlike the night rule. If two hours tie, both are named. With three or more, the sentence says each had the same count, and all of them are outlined.',
+    'The weekday is the calendar weekday in the viewing time zone, so 01:00 on a Sunday is Sunday here, unlike the night rule. If two hours tie, both are named. With three or more, the sentence says each had the same count. Every tied hour is marked: dashed in the heatmap, and called a busiest hour in its label and in the table.',
   ],
   'busiest-period': [
     `The sentence above the chart appears only with at least ${MIN_COMPLETE_PERIODS} complete periods and a busiest one above zero. These limits are product choices, not statistics.`,
