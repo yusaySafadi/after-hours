@@ -81,6 +81,23 @@ describe('timeline', () => {
     ])
   })
 
+  it('ignores other-report dates before 2009 or more than a year after the last message', () => {
+    const one: ChatModel = {
+      conversations: [{ messages: [{ at: at('2026-03-04T09:00:00Z'), type: 'Text' }] }],
+    }
+    const stray: Coverage[] = [
+      { report: 'login_report', state: 'read', first: at('1970-01-01T00:00:00Z'), last: at('2026-03-20T08:00:00Z') },
+      { report: 'location_report', state: 'read', first: at('2026-03-01T08:00:00Z'), last: at('2100-06-01T00:00:00Z') },
+    ]
+    expect(timeline(one, stray, 'UTC')).toEqual([{ month: '2026-03', count: 1, state: 'partial' }])
+    const edge: Coverage[] = [{ report: 'login_report', state: 'read', first: at('2009-01-01T00:00:00Z'), last: at('2027-03-04T09:00:00Z') }]
+    expect(timeline(one, edge, 'UTC')).toHaveLength(219)
+  })
+
+  it('draws no timeline for an empty chat even when other reports have coverage', () => {
+    expect(timeline({ conversations: [{ messages: [] }] }, others, 'UTC')).toEqual([])
+  })
+
   it('sums to the total and is empty with no messages', () => {
     for (const zone of ['UTC', 'Europe/Berlin', 'Pacific/Kiritimati']) {
       expect(timeline(model, others, zone).reduce((sum, m) => sum + m.count, 0)).toBe(6)

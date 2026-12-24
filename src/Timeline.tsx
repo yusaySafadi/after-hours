@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { TIMELINE_NOTE, TIMELINE_STATE_TEXT, TIMELINE_TITLE, TIMELINE_TO_CHART, timelineCountText, WEEK_TO_TABLE } from './core/copy'
+import { TIMELINE_NOTE, TIMELINE_STATE_TEXT, TIMELINE_TITLE, TIMELINE_TO_CHART, TIMELINE_TO_TABLE, timelineCountText } from './core/copy'
 import type { TimelineMonth } from './core/timeline'
 
 const longMonth = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -24,7 +24,7 @@ export function Timeline({ months }: { months: TimelineMonth[] }) {
       <h2 id="timeline-title">{TIMELINE_TITLE}</h2>
       <p className="note">{TIMELINE_NOTE}</p>
       <button type="button" className="choice quiet" onClick={() => setAsTable(!asTable)}>
-        {asTable ? TIMELINE_TO_CHART : WEEK_TO_TABLE}
+        {asTable ? TIMELINE_TO_CHART : TIMELINE_TO_TABLE}
       </button>
       {asTable ? <MonthTable months={months} /> : <MonthBars months={months} />}
     </section>

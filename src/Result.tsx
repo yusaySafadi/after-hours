@@ -21,7 +21,7 @@ export function Result({ heading, result, demo, timeZone, onZone, onClear }: Pro
       <h1 id="title" ref={heading} tabIndex={-1} className="sr-only">
         {demo ? 'Your made-up export' : 'Your export'}
       </h1>
-      <p className="number">{result.totalMessages.toLocaleString('en-GB')}</p>
+      <p className="number" data-testid="total">{result.totalMessages.toLocaleString('en-GB')}</p>
       <p className="lede">messages sent{rangeText(result)}</p>
       <p className="note">
         Counted from the chat report, in {result.conversationCount.toLocaleString('en-GB')} conversations. A duplicate record counts once.

@@ -469,15 +469,10 @@ h1 {
   background: repeating-linear-gradient(135deg, var(--dusk) 0 2px, transparent 2px 7px);
 }
 
-.hatch {
-  background: repeating-linear-gradient(135deg, var(--dusk) 0 2px, transparent 2px 7px);
-}
-
 .timeline-bars .hatch {
   display: block;
   width: 100%;
   height: 100%;
-  opacity: 0.55;
 }
 
 .timeline-bars .name {

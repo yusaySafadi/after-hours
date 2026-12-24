@@ -204,7 +204,7 @@ test('shows the week as a heatmap with a legend and a note, and as a table by ke
   await expect(week.getByTestId('week-note')).toContainText('Each row is one calendar day, midnight to midnight.')
   await expect(week.getByTestId('week-note')).not.toContainText('18:00')
 
-  const total = Number((await page.locator('.number').innerText()).replaceAll(',', ''))
+  const total = Number((await page.getByTestId('total').innerText()).replaceAll(',', ''))
   const toggle = week.getByRole('button', { name: 'Show as a table' })
   await toggle.focus()
   await page.keyboard.press('Enter')
@@ -259,7 +259,7 @@ test('shows the months as a timeline with partial edges, and as a table by keybo
   await expect(items.nth(3).locator('.sr-only')).toHaveText(/^June 2023: \d+ messages?, whole month in the export$/)
   await expect(months.getByRole('list', { name: 'Month marks' }).getByRole('listitem')).toHaveCount(3)
 
-  const total = Number((await page.locator('.number').innerText()).replaceAll(',', ''))
+  const total = Number((await page.getByTestId('total').innerText()).replaceAll(',', ''))
   const toggle = months.getByRole('button', { name: 'Show as a table' })
   await toggle.focus()
   await page.keyboard.press('Enter')
