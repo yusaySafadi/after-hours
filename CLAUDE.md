@@ -22,7 +22,7 @@ Notes for anyone (people or coding agents) changing this repo. The README explai
 - `npm run typecheck`, `npm test` (Vitest, the core seam) and `npm run test:e2e` (Playwright against the built site).
 - Expected values in tests are worked out by hand, not computed by the code under test. Include a time zone and a daylight saving case when times are involved.
 - Fixtures are made up. Never put real export data, real counts or screenshots of real data anywhere in the repo.
-- Playwright specs import `test` from `e2e/fixtures.ts`, which skips the intro. Only `e2e/intro.spec.ts` uses the plain Playwright `test`.
+- Playwright specs import `test` from `e2e/fixtures.ts`, which skips the intro. A test that needs to see the intro uses the plain Playwright `test` instead.
 - Fix a bug by writing the failing test first.
 
 ### Running Playwright in a git worktree
@@ -41,7 +41,7 @@ export default {
 
 ## Changes and pull requests
 
-- One ticket per branch, in its own git worktree, landing as one squash-merged PR. Every PR gets a preview at `/after-hours/pr-preview/pr-N/`.
+- One ticket per branch, in its own git worktree, landing as one squash-merged PR. A PR from a branch in this repository gets a preview at `/after-hours/pr-preview/pr-N/`; PRs from forks do not.
 - When a PR is stacked on another, retarget it to `main` before deleting the base branch, or GitHub closes it.
 - Roadmap updates in the README happen when a PR lands.
 
