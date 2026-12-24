@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent, type Ref } from 'react'
-import { demoSkyline, type Skyline as SkylineData } from './core/skyline'
+import type { Skyline as SkylineData } from './core/skyline'
 import { Skyline } from './Skyline'
+import { startWorker } from './startWorker'
+import type { WorkerRequest, WorkerResponse } from './worker'
 
 type Props = {
   timeZone: string
@@ -27,9 +29,17 @@ export function Landing({ timeZone, onExplore, heading, passwordField, zipName, 
     if (zipName && !busy) onOpenZip()
   }
 
-  // Drawn after the first paint, so counting the made-up export does not delay the headline.
+  // Counted in a worker like every other analysis, so it never holds up the headline. The worker lives only for this one answer.
   const [skyline, setSkyline] = useState<SkylineData | null>(null)
-  useEffect(() => setSkyline(demoSkyline(timeZone)), [timeZone])
+  useEffect(() => {
+    const worker = startWorker()
+    worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
+      if (event.data.kind === 'skyline') setSkyline(event.data.skyline)
+      worker.terminate()
+    }
+    worker.postMessage({ kind: 'skyline', timeZone } satisfies WorkerRequest)
+    return () => worker.terminate()
+  }, [timeZone])
 
   return (
     <section aria-labelledby="title" className="landing">

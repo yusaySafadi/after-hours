@@ -151,6 +151,7 @@ export function App() {
         if (response.key === openedRef.current && showTextRef.current) setTexts(response.texts)
         return
       }
+      if (response.kind === 'skyline') return
       stopZipBusy()
       if (response.kind === 'done') {
         const asked = requested.current

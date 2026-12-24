@@ -8,8 +8,10 @@ test('the worker obeys the page security policy and cannot reach another site', 
     reached++
     return route.fulfill({ status: 200, body: 'ok', headers: { 'access-control-allow-origin': '*' } })
   })
-  const workerStarted = page.waitForEvent('worker')
   await page.goto('')
+  // The landing page starts a short-lived worker for the skyline, so wait until that one has answered.
+  await expect(page.getByRole('slider')).toBeVisible()
+  const workerStarted = page.waitForEvent('worker')
   await page.getByRole('button', { name: 'Explore the demo' }).click()
   const worker = await workerStarted
   await expect(page.getByText('Made-up data', { exact: true })).toBeVisible()

@@ -43,7 +43,10 @@ export function Timeline({ timeline, focusWeek = null }: { timeline: TimelineDat
   const [zoom, setZoom] = useState<Zoom>(focusWeek ? 'week' : 'month')
   const [asTable, setAsTable] = useState(false)
   const section = useRef<HTMLElement>(null)
+  const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
+    if (!focusWeek) return
+    title.current?.focus({ preventScroll: true })
     section.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'center', inline: 'center' })
   }, [])
   const periods = timeline[zoom]
@@ -53,7 +56,9 @@ export function Timeline({ timeline, focusWeek = null }: { timeline: TimelineDat
 
   return (
     <section className="timeline" aria-labelledby="timeline-title" ref={section}>
-      <h2 id="timeline-title">{TIMELINE_UNIT[zoom].title}</h2>
+      <h2 id="timeline-title" ref={title} tabIndex={-1}>
+        {TIMELINE_UNIT[zoom].title}
+      </h2>
       <p className="note">{timelineLine(zoom)}</p>
       <Insight insight={insight} testId="insight-timeline" />
       <div className="controls">

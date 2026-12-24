@@ -17,7 +17,8 @@ const servers = await Promise.all(
       let rel = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/after-hours\/?/, '')
       if (rel === '' || rel.endsWith('/')) rel += 'index.html'
       const file = path.join(dist, rel)
-      if (!file.startsWith(dist) || !fs.existsSync(file)) return res.writeHead(404).end()
+      const outside = path.relative(dist, file).startsWith('..')
+      if (outside || !fs.existsSync(file)) return res.writeHead(404).end()
       res.writeHead(200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream' })
       fs.createReadStream(file).pipe(res)
     })

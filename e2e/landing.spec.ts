@@ -42,6 +42,22 @@ test('the landing page shows the skyline of the made-up data under the chosen he
   await expect(readout(page)).toContainText(/lit windows?, one for (each|every \d+) night messages?( or fewer)?\./)
 })
 
+test('the skyline is counted in a worker, not on the page thread', async ({ page }) => {
+  const started = page.waitForEvent('worker')
+  await page.goto('')
+  await started
+  await expect(slider(page)).toBeVisible()
+})
+
+test('after Explore this week by keyboard, focus is on the timeline heading', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Explore this week' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.timeline-bars li[aria-current="true"]')).toHaveCount(1)
+  await expect(page.locator('#timeline-title')).toBeFocused()
+  await expect(page.locator('.timeline-bars li[aria-current="true"]')).toBeInViewport()
+})
+
 test('the skyline asks for nothing beyond the page itself', async ({ page }) => {
   const requests: string[] = []
   page.on('request', (request) => {
