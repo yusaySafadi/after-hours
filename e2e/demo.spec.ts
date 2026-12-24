@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test'
+import { analyze } from '../src/core/analyze'
+import { demoExport } from '../src/core/demo'
 
 test('landing, demo, clear and close', async ({ page }) => {
   await page.goto('')
@@ -38,6 +40,8 @@ test('demo works from the keyboard', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Try with made-up data' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByText(/messages sent between/)).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(page.getByLabel('Time zone for dates and times')).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Clear and close' })).toBeFocused()
   await page.keyboard.press('Enter')
@@ -100,4 +104,38 @@ test('check page explains each browser, links the source and shows the policy', 
   await expect(page.getByTestId('rule')).toHaveCount(rules.length)
   for (const rule of rules) await expect(page.getByTestId('rule').filter({ hasText: rule })).toHaveCount(1)
   await expect(page.getByText('The page can only make network requests to this site.', { exact: false })).toBeVisible()
+})
+
+test('the viewing time zone defaults to the browser and changes the dates without reading again', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const picker = page.getByLabel('Time zone for dates and times')
+  const browserZone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)
+  await expect(picker).toHaveValue(browserZone)
+
+  const long = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
+  for (const zone of ['Pacific/Pago_Pago', 'Pacific/Kiritimati']) {
+    const expected = analyze(demoExport(), { timeZone: zone })
+    await picker.selectOption(zone)
+    await expect(page.getByText(`between ${long(expected.firstDate!)} and ${long(expected.lastDate!)}`)).toBeVisible()
+  }
+
+  await picker.focus()
+  await expect(picker).toBeFocused()
+  await page.getByRole('button', { name: 'Clear and close' }).click()
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await expect(page.getByLabel('Time zone for dates and times')).toHaveValue(browserZone)
+})
+
+test.describe('in a browser outside UTC', () => {
+  test.use({ timezoneId: 'Europe/Berlin' })
+
+  test('UTC can still be chosen as the viewing time zone', async ({ page }) => {
+    await page.goto('')
+    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    const picker = page.getByLabel('Time zone for dates and times')
+    await expect(picker).toHaveValue('Europe/Berlin')
+    await picker.selectOption('UTC')
+    await expect(picker).toHaveValue('UTC')
+  })
 })

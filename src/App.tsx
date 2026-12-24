@@ -5,11 +5,15 @@ import { CheckPage, Commit } from './CheckPage'
 
 type View = { name: 'landing' } | { name: 'loading'; demo: boolean } | { name: 'result'; result: Analysis; demo: boolean } | { name: 'error'; message: string }
 
-const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' })
+const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
+const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+const zones = Intl.supportedValuesOf('timeZone')
+for (const zone of ['UTC', browserZone]) if (!zones.includes(zone)) zones.unshift(zone)
 
 export function App() {
   const [view, setView] = useState<View>({ name: 'landing' })
   const [onCheck, setOnCheck] = useState(() => location.hash === '#check')
+  const [timeZone, setTimeZone] = useState(browserZone)
   const worker = useRef<Worker | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -38,8 +42,11 @@ export function App() {
     worker.current = w
     w.onmessage = (event: MessageEvent<WorkerResponse>) => {
       const response = event.data
-      setView(response.kind === 'done' ? { name: 'result', result: response.result, demo } : { name: 'error', message: response.message })
-      stopWorker()
+      if (response.kind === 'done') setView({ name: 'result', result: response.result, demo })
+      else {
+        setView({ name: 'error', message: response.message })
+        stopWorker()
+      }
     }
     w.onerror = () => {
       setView({ name: 'error', message: 'The import could not start in this browser.' })
@@ -50,12 +57,18 @@ export function App() {
 
   function chosen(event: React.ChangeEvent<HTMLInputElement>) {
     const files = [...(event.target.files ?? [])]
-    if (files.length > 0) start({ kind: 'files', files }, false)
+    if (files.length > 0) start({ kind: 'files', files, timeZone }, false)
+  }
+
+  function chooseZone(event: React.ChangeEvent<HTMLSelectElement>) {
+    setTimeZone(event.target.value)
+    worker.current?.postMessage({ kind: 'zone', timeZone: event.target.value } satisfies WorkerRequest)
   }
 
   function clearAndClose() {
     stopWorker()
     if (picker.current) picker.current.value = ''
+    setTimeZone(browserZone)
     setView({ name: 'landing' })
   }
 
@@ -94,7 +107,7 @@ export function App() {
               <button type="button" className="choice" aria-describedby="open-note" onClick={() => picker.current?.click()}>
                 Open your export
               </button>
-              <button type="button" className="choice" onClick={() => start({ kind: 'demo' }, true)}>
+              <button type="button" className="choice" onClick={() => start({ kind: 'demo', timeZone }, true)}>
                 Try with made-up data
               </button>
             </div>
@@ -146,6 +159,17 @@ export function App() {
                 </ul>
               </div>
             )}
+            <p className="zone">
+              <label htmlFor="zone">Time zone for dates and times</label>
+              <select id="zone" value={timeZone} onChange={chooseZone}>
+                {zones.map((zone) => (
+                  <option key={zone} value={zone}>
+                    {zone.replaceAll('_', ' ')}
+                  </option>
+                ))}
+              </select>
+            </p>
+            <p className="note">Hours and dates follow this time zone, with daylight saving applied to each message. A night runs from 18:00 to 06:00 and belongs to the evening it starts.</p>
             <button type="button" className="choice quiet" onClick={clearAndClose}>
               Clear and close
             </button>
@@ -182,7 +206,12 @@ export function App() {
   )
 }
 
-function rangeText({ firstAt, lastAt }: Analysis) {
-  if (firstAt === null || lastAt === null) return ''
-  return ` between ${date.format(firstAt)} and ${date.format(lastAt)}`
+function dayText(isoDate: string) {
+  const [year, month, day] = isoDate.split('-').map(Number)
+  return date.format(Date.UTC(year, month - 1, day))
+}
+
+function rangeText({ firstDate, lastDate }: Analysis) {
+  if (firstDate === null || lastDate === null) return ''
+  return ` between ${dayText(firstDate)} and ${dayText(lastDate)}`
 }

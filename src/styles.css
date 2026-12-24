@@ -92,6 +92,24 @@ h1 {
   color: #cfc9e6;
 }
 
+.zone {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 2rem;
+  max-width: 24rem;
+}
+
+.zone select {
+  min-height: 48px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--dusk);
+  border-radius: 8px;
+  background: var(--sky);
+  color: var(--moon);
+  font: 400 1rem var(--body);
+}
+
 .note {
   margin-top: 1rem;
   max-width: 44ch;

@@ -26,11 +26,14 @@ const fixture = {
 describe('analyze', () => {
   it('counts messages once per duplicate record and finds the date range', () => {
     expect(analyze(fixture)).toEqual({
+      timeZone: 'UTC',
       conversationCount: 2,
       totalMessages: 5,
       unknownTypeCount: 0,
       firstAt: Date.UTC(2024, 0, 5, 10, 0),
       lastAt: Date.UTC(2024, 2, 31, 0, 1),
+      firstDate: '2024-01-05',
+      lastDate: '2024-03-31',
       problems: [],
     })
   })
@@ -171,7 +174,7 @@ describe('allowlist', () => {
   it('puts no field or value outside the allowlist into what analysis returns', () => {
     const result: Analysis = analyze({ chat_report: dirty })
     expect([...keysOf(result)].sort()).toEqual(
-      ['conversationCount', 'firstAt', 'lastAt', 'problems', 'totalMessages', 'unknownTypeCount'].sort(),
+      ['conversationCount', 'firstAt', 'firstDate', 'lastAt', 'lastDate', 'problems', 'timeZone', 'totalMessages', 'unknownTypeCount'].sort(),
     )
     const text = JSON.stringify(result)
     for (const value of planted) expect(text).not.toContain(value)
