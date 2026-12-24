@@ -131,3 +131,39 @@ test('makes no request to another origin while importing a folder', async ({ pag
   await page.waitForLoadState('networkidle')
   expect(foreign).toEqual([])
 })
+
+test('months outside the chat report are marked unknown, not zero', async ({ page }) => {
+  const chat = {
+    conversations: [
+      {
+        messages: [
+          { time: '2025-02-10T12:00:00Z', type: 'Text', body: { text: 'a' } },
+          { time: '2025-04-20T12:00:00Z', type: 'Text', body: { text: 'b' } },
+        ],
+      },
+    ],
+  }
+  const login = { loginActivity: [{ timestamp: '2024-12-05 08:00:00.000' }, { timestamp: '2025-06-05 08:00:00.000' }] }
+  await page.goto('')
+  await chooseFolder(page, writeExport({ chat_report: JSON.stringify(chat), login_report: JSON.stringify(login) }))
+  const months = page.getByRole('region', { name: 'Your months' })
+  const items = months.getByTestId('month')
+  await expect(items).toHaveCount(7)
+  const text = (i: number) => items.nth(i).locator('.sr-only')
+  await expect(text(0)).toHaveText('December 2024: outside the chat report, unknown')
+  await expect(text(1)).toHaveText('January 2025: outside the chat report, unknown')
+  await expect(text(2)).toHaveText('February 2025: 1 message, partial month')
+  await expect(text(3)).toHaveText('March 2025: 0 messages, whole month in the export')
+  await expect(text(4)).toHaveText('April 2025: 1 message, partial month')
+  await expect(text(6)).toHaveText('June 2025: outside the chat report, unknown')
+  await expect(items.nth(0)).toHaveClass(/outside/)
+  await expect(items.nth(3)).not.toHaveClass(/outside/)
+  await expect(items.nth(0).locator('.hatch')).toHaveCount(1)
+  await expect(items.nth(3).locator('.hatch')).toHaveCount(0)
+
+  await months.getByRole('button', { name: 'Show as a table' }).click()
+  const rows = months.getByRole('table').locator('tbody tr')
+  await expect(rows.nth(0)).toContainText('Unknown')
+  await expect(rows.nth(3)).toContainText('0')
+  await expect(rows.nth(3)).not.toContainText('Unknown')
+})

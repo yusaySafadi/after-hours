@@ -200,6 +200,9 @@ describe('allowlist', () => {
       [
         'cells',
         'conversationCount',
+        'count',
+        'month',
+        'timeline',
         'coverage',
         'firstAt',
         'firstDate',
