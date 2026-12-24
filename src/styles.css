@@ -401,6 +401,87 @@ h1 {
 
 .scroll:focus-visible {
   outline-offset: 0;
+
+/* Conversation list */
+.conversations h2 {
+  font: 400 1.5rem/1.2 var(--display);
+}
+
+.conversations-split {
+  margin-top: 0.75rem;
+}
+
+.conversation-detail {
+  display: none;
+}
+
+.conversation-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.conversation-table th,
+.conversation-table td {
+  padding: 0.6rem 0.5rem 0.6rem 0;
+  border-top: 1px solid #2a2547;
+  text-align: left;
+  vertical-align: top;
+}
+
+.conversation-table th .caption {
+  display: block;
+  color: var(--dusk);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.conversation-table .sort {
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--moon);
+  font: 700 1rem/1.4 var(--body);
+  cursor: pointer;
+}
+
+.conversation-table .bar-value {
+  display: block;
+}
+
+.conversation-table .bar {
+  display: block;
+  height: 0.4rem;
+  min-width: 3rem;
+  margin-top: 0.25rem;
+  border-radius: 0.2rem;
+  background: #2a2547;
+}
+
+.conversation-table .bar span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 0.2rem;
+  background: var(--pink);
+}
+
+@media (min-width: 60rem) {
+  .conversations-split {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .conversation-detail {
+    display: block;
+    min-height: 12rem;
+    padding: 1rem;
+    border: 1px dashed #2a2547;
+    border-radius: 0.5rem;
+    position: sticky;
+    top: 1rem;
+  }
 }
 
 .timeline {
