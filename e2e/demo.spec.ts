@@ -716,3 +716,13 @@ test('the heatmap tooltip hides while its cell is scrolled out of view and the p
   await expect(page.getByTestId('tip')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
+
+test('data numerals use the display face with tabular figures', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  const open = page.locator('.conversation-table .open').first()
+  await expect(open).toBeVisible()
+  const style = await open.evaluate((el) => ({ family: getComputedStyle(el).fontFamily, numeric: getComputedStyle(el).fontVariantNumeric }))
+  expect(style.family).toContain('Jost')
+  expect(style.numeric).toContain('tabular-nums')
+})

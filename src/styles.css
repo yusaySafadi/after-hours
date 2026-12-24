@@ -1061,3 +1061,16 @@ select,
     opacity: 0;
   }
 }
+
+/* Last in the file so it wins over the font shorthands above. */
+.conversation-table td,
+.conversation-table .open,
+.message-timeline .when,
+.timeline-bars,
+.week-table,
+.legend,
+.tip,
+.coverage .when {
+  font-family: var(--display);
+  font-variant-numeric: tabular-nums;
+}
