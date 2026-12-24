@@ -4,7 +4,9 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
 function commit() {
-  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA
+  // On pull_request events GITHUB_SHA is a temporary merge commit, so previews pass the head commit as COMMIT.
+  const sha = process.env.COMMIT || process.env.GITHUB_SHA
+  if (sha) return sha
   try {
     return execSync('git rev-parse HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
   } catch {
@@ -33,7 +35,7 @@ function csp(): Plugin {
 }
 
 export default defineConfig({
-  base: '/after-hours/',
+  base: process.env.BASE_PATH || '/after-hours/',
   plugins: [react(), csp()],
   define: { __COMMIT__: JSON.stringify(commit()) },
   build: { assetsInlineLimit: 0 },
