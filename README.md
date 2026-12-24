@@ -28,16 +28,16 @@ Working towards the first release, 0.1.
 - Open a conversation
 - Zoom the timeline to weeks and days
 - A short intro before the Explorer
+- Reveal a conversation's text, masked by default
 
 **Now**
+- Open very large exports without stalls
 
 **Next**
 
 **Later**
-- Reveal a conversation's text, masked by default
 - See how every number is counted
 - Use the Explorer on a phone
-- Open very large exports without stalls
 
 ## Develop
 
