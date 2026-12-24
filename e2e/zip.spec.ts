@@ -37,9 +37,19 @@ test('a wrong password asks again on the same screen and keeps the chosen zip', 
   await page.goto('')
   await chooseZip(page, await zipOnDisk())
   await page.getByLabel('Zip password').fill('not-the-made-up-password')
+  await page.evaluate(() => {
+    const flags = window as unknown as { loadingSeen: boolean }
+    flags.loadingSeen = false
+    document.querySelector('main section')!.setAttribute('data-kept', 'yes')
+    new MutationObserver(() => {
+      if (document.querySelector('main')!.textContent!.includes('Counting your nights')) flags.loadingSeen = true
+    }).observe(document.querySelector('main')!, { childList: true, subtree: true, characterData: true })
+  })
   await page.getByRole('button', { name: 'Open the zip' }).click()
 
   await expect(page.getByRole('alert')).toHaveText('That password did not open the zip. Check it and try again.')
+  await expect(page.locator('main section[data-kept="yes"]')).toHaveCount(1)
+  expect(await page.evaluate(() => (window as unknown as { loadingSeen: boolean }).loadingSeen)).toBe(false)
   await expect(page.getByLabel('Zip password')).toBeFocused()
   await expect(page.getByLabel('Zip password')).toHaveValue('')
   await expect(page.getByTestId('zip-name')).toHaveText('Chosen: made-up-export.zip')

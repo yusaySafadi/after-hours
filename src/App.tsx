@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { Analysis } from './core/analyze'
+import { STEP, type Analysis } from './core/analyze'
 import type { WorkerRequest, WorkerResponse } from './worker'
 import { CheckPage, Commit } from './CheckPage'
 import { Landing } from './Landing'
@@ -20,6 +20,7 @@ export function App() {
   const [zip, setZip] = useState<File | null>(null)
   const [password, setPassword] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
+  const [zipStep, setZipStep] = useState<string | null>(null)
 
   useEffect(() => () => worker.current?.terminate(), [])
   useEffect(() => {
@@ -45,19 +46,30 @@ export function App() {
   function start(request: WorkerRequest, demo: boolean) {
     stopWorker()
     setNotice(null)
-    setView({ name: 'loading', demo, step: null })
+    // A zip stays on the landing page until its password is confirmed, so a wrong password does not redraw the page.
+    let onLanding = request.kind === 'zip'
+    if (onLanding) setZipStep(STEP.opening)
+    else setView({ name: 'loading', demo, step: null })
     const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
     worker.current = w
     w.onmessage = (event: MessageEvent<WorkerResponse>) => {
       const response = event.data
-      if (response.kind === 'step') setView({ name: 'loading', demo, step: response.step })
-      else if (response.kind === 'done') {
+      if (response.kind === 'step') {
+        if (onLanding && (response.step === STEP.opening || response.step === STEP.password)) setZipStep(response.step)
+        else {
+          onLanding = false
+          setZipStep(null)
+          setView({ name: 'loading', demo, step: response.step })
+        }
+        return
+      }
+      setZipStep(null)
+      if (response.kind === 'done') {
         setPassword('')
         setView({ name: 'result', result: response.result, demo })
       } else if (response.wrongPassword) {
         setPassword('')
         setNotice(response.message)
-        setView({ name: 'landing' })
         stopWorker()
       } else {
         setPassword('')
@@ -66,6 +78,7 @@ export function App() {
       }
     }
     w.onerror = () => {
+      setZipStep(null)
       setView({ name: 'error', message: 'The import could not start in this browser.' })
       stopWorker()
     }
@@ -101,6 +114,7 @@ export function App() {
     setZip(null)
     setPassword('')
     setNotice(null)
+    setZipStep(null)
     setTimeZone(browserZone)
     setView({ name: 'landing' })
   }
@@ -144,6 +158,7 @@ export function App() {
             zipName={zip?.name ?? null}
             password={password}
             notice={notice}
+            busyStep={zipStep}
             onOpen={() => picker.current?.click()}
             onDemo={() => start({ kind: 'demo', timeZone }, true)}
             onPickZip={() => zipPicker.current?.click()}

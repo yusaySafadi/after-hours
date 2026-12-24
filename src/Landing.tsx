@@ -6,6 +6,7 @@ type Props = {
   zipName: string | null
   password: string
   notice: string | null
+  busyStep: string | null
   onOpen: () => void
   onDemo: () => void
   onPickZip: () => void
@@ -13,10 +14,10 @@ type Props = {
   onOpenZip: () => void
 }
 
-export function Landing({ heading, passwordField, zipName, password, notice, onOpen, onDemo, onPickZip, onPassword, onOpenZip }: Props) {
+export function Landing({ heading, passwordField, zipName, password, notice, busyStep, onOpen, onDemo, onPickZip, onPassword, onOpenZip }: Props) {
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (zipName) onOpenZip()
+    if (zipName && !busyStep) onOpenZip()
   }
 
   return (
@@ -73,10 +74,13 @@ export function Landing({ heading, passwordField, zipName, password, notice, onO
           </p>
         )}
         <div className="choices">
-          <button type="submit" className="choice" aria-disabled={!zipName}>
+          <button type="submit" className="choice" aria-disabled={!zipName || busyStep !== null}>
             Open the zip
           </button>
         </div>
+        <p className="note" role="status" data-testid="zip-step">
+          {busyStep ?? ''}
+        </p>
       </form>
 
       <p className="note">
