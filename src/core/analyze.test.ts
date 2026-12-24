@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { analyze, analyzeFiles, ExportProblem, load, PROBLEM_TEXT, type Analysis, type ExportFile } from './analyze'
 import { MESSAGE_KEYS, normaliseChat } from './normalise'
+import { revealText } from './reveal'
 
 const msg = (time: string, text: string, type = 'Text') => ({ time, type, body: { text } })
 
@@ -210,6 +211,13 @@ describe('allowlist', () => {
     for (const message of model.conversations[0].messages) expect(Object.keys(message).sort()).toEqual([...MESSAGE_KEYS].sort())
     const text = JSON.stringify(model)
     for (const value of planted) expect(text).not.toContain(value)
+  })
+
+  it('keeps text only for Text messages, so no other body text can be revealed', () => {
+    const { model, texts } = normaliseChat(dirty)
+    expect(texts[0]).toEqual([null, null, null])
+    expect(JSON.stringify(revealText(model, texts, 0))).not.toContain(note)
+    expect(JSON.stringify(revealText(model, texts, 0))).not.toContain(contact)
   })
 
   it('puts no field or value outside the allowlist into what analysis returns', () => {

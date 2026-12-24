@@ -1,6 +1,7 @@
 import { ExportProblem, load, loadFiles, STEP, view, type Analysis, type Loaded, type WeekCell } from './core/analyze'
 import { conversationDetail, type ConversationDetail } from './core/detail'
 import { demoExport } from './core/demo'
+import { revealText, type RevealedText } from './core/reveal'
 import { WrongPassword, zipFiles } from './core/zip'
 
 export type WorkerRequest =
@@ -9,10 +10,12 @@ export type WorkerRequest =
   | { kind: 'zip'; file: File; password: string; timeZone: string }
   | { kind: 'zone' | 'cell'; timeZone: string; cell: WeekCell | null }
   | { kind: 'open'; key: number; timeZone: string }
+  | { kind: 'reveal'; key: number }
 export type WorkerResponse =
   | { kind: 'step'; step: string }
   | { kind: 'done'; result: Analysis }
   | { kind: 'conversation'; key: number; timeZone: string; detail: ConversationDetail | null }
+  | { kind: 'text'; key: number; texts: RevealedText[] }
   | { kind: 'error'; message: string; wrongPassword?: boolean }
 
 let loaded: Loaded | null = null
@@ -26,6 +29,11 @@ onmessage = async (event: MessageEvent<WorkerRequest>) => {
     if (request.kind === 'open') {
       if (!loaded) throw new Error('nothing loaded')
       postMessage({ kind: 'conversation', key: request.key, timeZone: request.timeZone, detail: conversationDetail(loaded.model, request.key, request.timeZone) } satisfies WorkerResponse)
+      return
+    }
+    if (request.kind === 'reveal') {
+      if (!loaded) throw new Error('nothing loaded')
+      postMessage({ kind: 'text', key: request.key, texts: revealText(loaded.model, loaded.texts, request.key) } satisfies WorkerResponse)
       return
     }
     if (request.kind === 'demo') loaded = load(demoExport())

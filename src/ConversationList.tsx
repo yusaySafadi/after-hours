@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { ConversationDetail } from './ConversationDetail'
+import { ConversationDetail, type Reveal } from './ConversationDetail'
 import type { ConversationDetail as Detail } from './core/detail'
 import { DEFAULT_SORT, rowsInHour, sortRows, spanText, type ConversationRow, type SortDirection, type SortKey } from './core/conversations'
 import { WEEKDAYS, type WeekCell } from './core/heatmap'
@@ -44,10 +44,11 @@ type Props = {
   onShowAll: () => void
   opened: number | null
   detail: Detail | null
+  reveal: Reveal
   onOpen: (key: number | null) => void
 }
 
-export function ConversationList({ rows: all, cell, counts, title, onShowAll, opened, detail, onOpen }: Props) {
+export function ConversationList({ rows: all, cell, counts, title, onShowAll, opened, detail, reveal, onOpen }: Props) {
   const detailHeading = useRef<HTMLHeadingElement>(null)
   const moveFocus = useRef(false)
 
@@ -161,7 +162,7 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
         )}
         {(rows.length > 0 || opened !== null) && (
           <div className={opened === null ? 'conversation-detail' : 'conversation-detail has-detail'} data-testid="conversation-detail">
-            {opened === null ? <p className="note">{DETAIL_PLACEHOLDER}</p> : <ConversationDetail detail={detail} heading={detailHeading} onClose={close} />}
+            {opened === null ? <p className="note">{DETAIL_PLACEHOLDER}</p> : <ConversationDetail detail={detail} heading={detailHeading} reveal={reveal} onClose={close} />}
           </div>
         )}
       </div>

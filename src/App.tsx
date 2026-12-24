@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { STEP, type Analysis, type WeekCell } from './core/analyze'
 import type { ConversationDetail } from './core/detail'
+import type { RevealedText } from './core/reveal'
 import type { WorkerRequest, WorkerResponse } from './worker'
 import { CheckPage, Commit } from './CheckPage'
 import { Intro, introSeen } from './Intro'
@@ -20,6 +21,9 @@ export function App() {
   const [opened, setOpened] = useState<number | null>(null)
   const [detail, setDetail] = useState<ConversationDetail | null>(null)
   const openedRef = useRef<number | null>(null)
+  const [texts, setTexts] = useState<RevealedText[] | null>(null)
+  const [showText, setShowText] = useState(false)
+  const showTextRef = useRef(false)
   const worker = useRef<Worker | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -102,6 +106,10 @@ export function App() {
         if (response.key === openedRef.current) setDetail(response.detail)
         return
       }
+      if (response.kind === 'text') {
+        if (response.key === openedRef.current && showTextRef.current) setTexts(response.texts)
+        return
+      }
       stopZipBusy()
       if (response.kind === 'done') {
         const asked = requested.current
@@ -120,12 +128,14 @@ export function App() {
       } else {
         setNotice(null)
         setPassword('')
+        closeConversation()
         setView({ name: 'error', message: response.message })
         stopWorker()
       }
     }
     w.onerror = () => {
       stopZipBusy()
+      closeConversation()
       setView({ name: 'error', message: 'The import could not start in this browser.' })
       stopWorker()
     }
@@ -163,6 +173,14 @@ export function App() {
     openedRef.current = null
     setOpened(null)
     setDetail(null)
+    chooseShowText(false)
+  }
+
+  function chooseShowText(on: boolean) {
+    showTextRef.current = on
+    setShowText(on)
+    setTexts(null)
+    if (on && openedRef.current !== null) worker.current?.postMessage({ kind: 'reveal', key: openedRef.current } satisfies WorkerRequest)
   }
 
   function openConversation(key: number | null) {
@@ -170,6 +188,7 @@ export function App() {
     openedRef.current = key
     setOpened(key)
     setDetail(null)
+    chooseShowText(false)
     worker.current?.postMessage({ kind: 'open', key, timeZone } satisfies WorkerRequest)
   }
 
@@ -260,7 +279,7 @@ export function App() {
         )}
 
         {!onCheck && view.name === 'result' && (
-          <Result heading={heading} result={view.result} demo={view.demo} timeZone={timeZone} onZone={chooseZone} cell={cell} onCell={chooseCell} opened={opened} detail={detail} onOpen={openConversation} onClear={clearAndClose} />
+          <Result heading={heading} result={view.result} demo={view.demo} timeZone={timeZone} onZone={chooseZone} cell={cell} onCell={chooseCell} opened={opened} detail={detail} reveal={{ shown: showText, texts, onChange: chooseShowText }} onOpen={openConversation} onClear={clearAndClose} />
         )}
 
         {!onCheck && view.name === 'error' && (

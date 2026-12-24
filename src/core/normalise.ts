@@ -4,6 +4,8 @@ export type MessageType = 'Text' | 'Album' | 'Photo or video' | 'Location' | 'Ot
 export type Message = { at: number; type: MessageType | null }
 export type Conversation = { messages: Message[] }
 export type ChatModel = { conversations: Conversation[] }
+// Message text, kept apart from the model and parallel to it (ADR 0012). It stays in the worker and never enters an Analysis.
+export type ChatTexts = (string | null)[][]
 
 export const MESSAGE_KEYS = ['at', 'type'] as const
 
@@ -100,13 +102,14 @@ export function normaliseCoverage(report: OtherReportName, raw: unknown): { cove
   }
 }
 
-export function normaliseChat(chat: unknown): { model: ChatModel; problems: Problem[] } {
+export function normaliseChat(chat: unknown): { model: ChatModel; texts: ChatTexts; problems: Problem[] } {
   if (!isRecord(chat) || !Array.isArray(chat.conversations)) {
     throw new ExportProblem('The chat report was skipped because it is not shaped like a Grindr chat report. There is no list of conversations in it.')
   }
 
   const problems = new Set<Problem['reason']>()
   const conversations: Conversation[] = []
+  const texts: ChatTexts = []
 
   for (const raw of chat.conversations as unknown[]) {
     if (!isRecord(raw) || !Array.isArray(raw.messages)) {
@@ -115,6 +118,7 @@ export function normaliseChat(chat: unknown): { model: ChatModel; problems: Prob
     }
     const seen = new Set<string>()
     const messages: Message[] = []
+    const words: (string | null)[] = []
     for (const record of raw.messages as unknown[]) {
       if (!isRecord(record) || typeof record.time !== 'string' || Number.isNaN(Date.parse(record.time))) {
         problems.add('messages-skipped')
@@ -122,14 +126,16 @@ export function normaliseChat(chat: unknown): { model: ChatModel; problems: Prob
       }
       const at = Date.parse(record.time)
       const label = typeof record.type === 'string' ? record.type : null
-      // The content is only used to spot a duplicate record, and is dropped with the key.
+      // The content is used to spot a duplicate record; only a text message's words are kept, apart from the model (ADR 0012).
       const key = `${at}|${JSON.stringify(record.type ?? null)}|${JSON.stringify(record.body ?? null)}`
       if (seen.has(key)) continue
       seen.add(key)
       messages.push({ at, type: label === null ? null : (Object.hasOwn(TYPE_LABELS, label) ? TYPE_LABELS[label] : 'Other') })
+      words.push(label === 'Text' && isRecord(record.body) && typeof record.body.text === 'string' && record.body.text !== '' ? record.body.text : null)
     }
     conversations.push({ messages })
+    texts.push(words)
   }
 
-  return { model: { conversations }, problems: [...problems].map((reason) => ({ report: 'chat_report', reason })) }
+  return { model: { conversations }, texts, problems: [...problems].map((reason) => ({ report: 'chat_report', reason })) }
 }
