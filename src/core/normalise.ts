@@ -58,7 +58,7 @@ export function normaliseChat(chat: unknown): { model: ChatModel; problems: Prob
       const key = `${at}|${JSON.stringify(record.type ?? null)}|${JSON.stringify(record.body ?? null)}`
       if (seen.has(key)) continue
       seen.add(key)
-      messages.push({ at, type: label === null ? null : (TYPE_LABELS[label] ?? 'Other') })
+      messages.push({ at, type: label === null ? null : (Object.hasOwn(TYPE_LABELS, label) ? TYPE_LABELS[label] : 'Other') })
     }
     conversations.push({ messages })
   }

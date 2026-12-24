@@ -183,4 +183,13 @@ describe('allowlist', () => {
     const { model } = normaliseChat(dirty)
     expect(model.conversations[0].messages.map((m) => m.type)).toEqual(['Location', 'Other', null])
   })
+
+  it('treats type labels that match built-in object properties as Other', () => {
+    const labels = ['constructor', 'toString', '__proto__', 'hasOwnProperty']
+    const chat = {
+      conversations: [{ messages: labels.map((type, i) => ({ time: `2026-01-0${i + 1}T00:00:00Z`, type, body: 'x' })) }],
+    }
+    const { model } = normaliseChat(chat)
+    expect(model.conversations[0].messages.map((m) => m.type)).toEqual(['Other', 'Other', 'Other', 'Other'])
+  })
 })
