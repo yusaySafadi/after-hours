@@ -300,7 +300,7 @@ test('changing the viewing time zone changes the months without reading again', 
 })
 
 test.describe('conversation list', () => {
-  const sizes = async (list: import('@playwright/test').Locator) => (await list.locator('tbody tr td:nth-child(2) .bar-value').allInnerTexts()).map(Number)
+  const sizes = async (list: import('@playwright/test').Locator) => (await list.locator('tbody tr td:nth-child(2) .bar-value').allInnerTexts()).map((text) => Number(text.replaceAll(',', '')))
 
   test('lists every conversation by start and size, with captions and no names', async ({ page }) => {
     await page.goto('')
