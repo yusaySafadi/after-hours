@@ -8,7 +8,7 @@ type View = { name: 'landing' } | { name: 'loading'; demo: boolean } | { name: '
 const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
 const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 const zones = Intl.supportedValuesOf('timeZone')
-if (!zones.includes(browserZone)) zones.unshift(browserZone)
+for (const zone of ['UTC', browserZone]) if (!zones.includes(zone)) zones.unshift(zone)
 
 export function App() {
   const [view, setView] = useState<View>({ name: 'landing' })

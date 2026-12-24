@@ -126,3 +126,16 @@ test('the viewing time zone defaults to the browser and changes the dates withou
   await page.getByRole('button', { name: 'Try with made-up data' }).click()
   await expect(page.getByLabel('Time zone for dates and times')).toHaveValue(browserZone)
 })
+
+test.describe('in a browser outside UTC', () => {
+  test.use({ timezoneId: 'Europe/Berlin' })
+
+  test('UTC can still be chosen as the viewing time zone', async ({ page }) => {
+    await page.goto('')
+    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    const picker = page.getByLabel('Time zone for dates and times')
+    await expect(picker).toHaveValue('Europe/Berlin')
+    await picker.selectOption('UTC')
+    await expect(picker).toHaveValue('UTC')
+  })
+})
