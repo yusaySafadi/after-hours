@@ -19,12 +19,12 @@ Working towards the first release, 0.1.
 - Check for yourself that nothing leaves the browser
 - Open your own extracted export folder
 - Choose the time zone the times are shown in
+- See what your export covers and what it cannot tell you
 
 **Now**
 
 **Next**
 - Open the encrypted export zip with its password
-- See what your export covers and what it cannot tell you
 - See your week as a heatmap and your months as a timeline
 - Browse, sort and open your conversations
 

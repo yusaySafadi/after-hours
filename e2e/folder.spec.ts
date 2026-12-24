@@ -28,18 +28,30 @@ async function chooseFolder(page: Page, folder: string) {
 
 test('opens an extracted export folder and shows the same summary as the demo', async ({ page }) => {
   const expected = analyze(demoExport())
-  const folder = writeExport({ chat_report: JSON.stringify(demoExport().chat_report), account_report: account })
+  const reports = demoExport()
+  const folder = writeExport({
+    chat_report: JSON.stringify(reports.chat_report),
+    location_report: JSON.stringify(reports.location_report),
+    login_report: JSON.stringify(reports.login_report),
+    right_now_report: JSON.stringify(reports.right_now_report),
+    account_report: account,
+  })
 
   await page.goto('')
   await chooseFolder(page, folder)
 
-  await expect(page.getByRole('heading', { name: 'Your export' })).toBeAttached()
+  await expect(page.getByRole('heading', { name: 'Your export', exact: true })).toBeAttached()
   await expect(page.getByText(/messages sent between/)).toBeVisible()
   await expect(page.locator('.number')).toHaveText(expected.totalMessages.toLocaleString('en-GB'))
   await expect(page.getByText('Made-up data', { exact: true })).toHaveCount(0)
   await expect(page.getByText(/no message type in the export/)).toBeVisible()
   await expect(page.getByText('Skipped while reading')).toHaveCount(0)
   await expect(page.getByText(/made-up-status|203\.0\.113/)).toHaveCount(0)
+
+  const coverage = page.getByRole('region', { name: 'What your export covers' })
+  await expect(coverage.getByRole('listitem')).toHaveCount(4)
+  await expect(coverage.getByRole('listitem').filter({ hasText: 'Right Now report' })).toContainText('Empty')
+  await expect(coverage.getByRole('listitem').filter({ hasText: 'Location report' })).toContainText(' to ')
 
   await page.getByRole('button', { name: 'Clear and close' }).click()
   await expect(page.getByRole('heading', { name: 'Look back at your own nights' })).toBeVisible()
@@ -68,7 +80,24 @@ test('lists what was skipped in a partly broken chat report', async ({ page }) =
   await chooseFolder(page, writeExport({ chat_report: JSON.stringify(broken) }))
   await expect(page.locator('.number')).toHaveText('1')
   await expect(page.getByRole('heading', { name: 'Skipped while reading' })).toBeVisible()
-  await expect(page.getByRole('listitem')).toHaveCount(2)
+  await expect(page.locator('.problems').getByRole('listitem')).toHaveCount(2)
+})
+
+test('shows a missing, a broken and a planted-with-secrets report without any of their values', async ({ page }) => {
+  const sensitive = JSON.stringify({
+    locations: [{ timestampUTC: '2024-02-01T08:00:00.000Z', location: { lat: 48.123456789, city: 'Planted City' }, ipAddress: '203.0.113.9' }],
+  })
+  await page.goto('')
+  await chooseFolder(
+    page,
+    writeExport({ chat_report: JSON.stringify(demoExport().chat_report), location_report: sensitive, login_report: '{ planted-secret' }),
+  )
+  const coverage = page.getByRole('region', { name: 'What your export covers' })
+  await expect(coverage.getByRole('listitem').filter({ hasText: 'Location report' })).toContainText('Only 1 February 2024')
+  await expect(coverage.getByRole('listitem').filter({ hasText: 'Login report' })).toContainText('Could not be read')
+  await expect(coverage.getByRole('listitem').filter({ hasText: 'Right Now report' })).toContainText('Not in this export')
+  await expect(page.locator('.problems').getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByText(/planted|Planted|48\.1234|203\.0\.113/)).toHaveCount(0)
 })
 
 test('makes no request to another origin while importing a folder', async ({ page, baseURL }) => {

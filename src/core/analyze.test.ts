@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analyze, analyzeFiles, ExportProblem, PROBLEM_TEXT, type Analysis, type ExportFile } from './analyze'
+import { analyze, analyzeFiles, ExportProblem, load, PROBLEM_TEXT, type Analysis, type ExportFile } from './analyze'
 import { MESSAGE_KEYS, normaliseChat } from './normalise'
 
 const msg = (time: string, text: string, type = 'Text') => ({ time, type, body: { text } })
@@ -34,6 +34,12 @@ describe('analyze', () => {
       lastAt: Date.UTC(2024, 2, 31, 0, 1),
       firstDate: '2024-01-05',
       lastDate: '2024-03-31',
+      coverage: [
+        { report: 'chat_report', label: 'Chat report', state: 'read', firstDate: '2024-01-05', lastDate: '2024-03-31' },
+        { report: 'location_report', label: 'Location report', state: 'missing', firstDate: null, lastDate: null },
+        { report: 'login_report', label: 'Login report', state: 'missing', firstDate: null, lastDate: null },
+        { report: 'right_now_report', label: 'Right Now report', state: 'missing', firstDate: null, lastDate: null },
+      ],
       problems: [],
     })
   })
@@ -152,6 +158,17 @@ describe('allowlist', () => {
     ],
   }
 
+  const otherReports = {
+    location_report: {
+      ipAddress: ip,
+      locations: [{ timestampUTC: '2024-02-01T08:00:00.000Z', location: { lat: 48.123456789, lon: 11.123456789, city: name }, ipAddress: ip }],
+    },
+    login_report: {
+      loginActivity: [{ timestamp: '2024-04-02 09:30:15.250', deviceId: device, ipAddress: ip, userAgent: push, hivStatus: hiv }],
+    },
+    right_now_report: { posts: [{ posted: '2024-03-03T03:03:03Z', lat, lon: lat, texts: [note], displayName: name, contact }] },
+  }
+
   function keysOf(value: unknown, into = new Set<string>()) {
     if (Array.isArray(value)) value.forEach((v) => keysOf(v, into))
     else if (typeof value === 'object' && value !== null) {
@@ -172,14 +189,42 @@ describe('allowlist', () => {
   })
 
   it('puts no field or value outside the allowlist into what analysis returns', () => {
-    const result: Analysis = analyze({ chat_report: dirty })
+    const result: Analysis = analyze({ chat_report: dirty, ...otherReports })
     expect([...keysOf(result)].sort()).toEqual(
-      ['conversationCount', 'firstAt', 'firstDate', 'lastAt', 'lastDate', 'problems', 'timeZone', 'totalMessages', 'unknownTypeCount'].sort(),
+      [
+        'conversationCount',
+        'coverage',
+        'firstAt',
+        'firstDate',
+        'label',
+        'lastAt',
+        'lastDate',
+        'problems',
+        'report',
+        'state',
+        'timeZone',
+        'totalMessages',
+        'unknownTypeCount',
+      ].sort(),
     )
     const text = JSON.stringify(result)
     for (const value of planted) expect(text).not.toContain(value)
+    expect(text).not.toContain('48.1234')
     expect(result.totalMessages).toBe(3)
     expect(result.unknownTypeCount).toBe(1)
+    expect(result.coverage.map((row) => [row.report, row.firstDate, row.lastDate])).toEqual([
+      ['chat_report', '2024-05-01', '2024-05-01'],
+      ['location_report', '2024-02-01', '2024-02-01'],
+      ['login_report', '2024-04-02', '2024-04-02'],
+      ['right_now_report', '2024-03-03', '2024-03-03'],
+    ])
+  })
+
+  it('keeps only a start, an end and a state from each other report', () => {
+    const { others } = load({ chat_report: dirty, ...otherReports })
+    for (const coverage of others) expect(Object.keys(coverage).sort()).toEqual(['first', 'last', 'report', 'state'])
+    const text = JSON.stringify(others)
+    for (const value of planted) expect(text).not.toContain(value)
   })
 
   it('never keeps a type label it does not know', () => {

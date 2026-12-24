@@ -46,5 +46,19 @@ export function demoExport(seed = DEMO_SEED) {
     }
     conversations.push({ messages })
   }
-  return { chat_report: { conversations } }
+
+  const within = (from: number, to: number, count: number) =>
+    Array.from({ length: count }, () => from + Math.floor(rand() * (to - from)))
+  const clock = (at: number) => new Date(at).toISOString().replace('T', ' ').replace('Z', '')
+
+  return {
+    chat_report: { conversations },
+    location_report: {
+      locations: within(Date.UTC(2024, 11, 19), Date.UTC(2026, 11, 18), 60).map((at) => ({ timestampUTC: new Date(at).toISOString() })),
+    },
+    login_report: {
+      loginActivity: within(Date.UTC(2026, 8, 21), Date.UTC(2026, 11, 20), 40).map((at) => ({ timestamp: clock(at) })),
+    },
+    right_now_report: { posts: [] },
+  }
 }

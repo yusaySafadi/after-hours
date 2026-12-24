@@ -7,11 +7,41 @@ export type ChatModel = { conversations: Conversation[] }
 
 export const MESSAGE_KEYS = ['at', 'type'] as const
 
-export type Problem = { report: 'chat_report'; reason: 'conversations-skipped' | 'messages-skipped' }
+export const REPORTS = [
+  { report: 'chat_report', label: 'Chat report' },
+  { report: 'location_report', label: 'Location report' },
+  { report: 'login_report', label: 'Login report' },
+  { report: 'right_now_report', label: 'Right Now report' },
+] as const
+
+export type ReportName = (typeof REPORTS)[number]['report']
+export type OtherReportName = Exclude<ReportName, 'chat_report'>
+
+// The only part of a report other than chat that is read: the one timestamp per record that coverage needs (ADR 0003).
+const COVERAGE_FIELDS: Record<OtherReportName, { list: string; time: string }> = {
+  location_report: { list: 'locations', time: 'timestampUTC' },
+  login_report: { list: 'loginActivity', time: 'timestamp' },
+  right_now_report: { list: 'posts', time: 'posted' },
+}
+
+export type Coverage = { report: OtherReportName; state: 'read' | 'missing' | 'unreadable'; first: number | null; last: number | null }
+
+export type Problem = {
+  report: ReportName
+  reason: 'conversations-skipped' | 'messages-skipped' | 'records-skipped' | 'report-unreadable'
+}
 
 export const PROBLEM_TEXT: Record<Problem['reason'], string> = {
   'conversations-skipped': 'Some conversations in the chat report could not be read and were skipped.',
   'messages-skipped': 'Some messages in the chat report had no readable time and were skipped.',
+  'records-skipped': 'Some entries had no readable time and were left out of the dates.',
+  'report-unreadable': 'This report could not be read and was skipped.',
+}
+
+export function problemText({ report, reason }: Problem) {
+  if (reason === 'conversations-skipped' || reason === 'messages-skipped') return PROBLEM_TEXT[reason]
+  const label = REPORTS.find((r) => r.report === report)?.label ?? 'A report'
+  return `${label}: ${PROBLEM_TEXT[reason]}`
 }
 
 const TYPE_LABELS: Record<string, MessageType> = {
@@ -30,6 +60,44 @@ export class ExportProblem extends Error {}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+const ZONELESS = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?$/
+
+// Some reports write UTC times with no zone, which Date.parse would read as local time.
+function parseInstant(value: unknown) {
+  if (typeof value !== 'string') return NaN
+  const m = ZONELESS.exec(value)
+  if (!m) return Date.parse(value)
+  const [year, month, day, hour, minute, second] = m.slice(1, 7).map(Number)
+  return Date.UTC(year, month - 1, day, hour, minute, second, Number((m[7] ?? '0').padEnd(3, '0')))
+}
+
+export function normaliseCoverage(report: OtherReportName, raw: unknown): { coverage: Coverage; problems: Problem[] } {
+  if (raw === undefined) return { coverage: { report, state: 'missing', first: null, last: null }, problems: [] }
+  const { list, time } = COVERAGE_FIELDS[report]
+  if (!isRecord(raw) || !Array.isArray(raw[list])) {
+    return {
+      coverage: { report, state: 'unreadable', first: null, last: null },
+      problems: [{ report, reason: 'report-unreadable' }],
+    }
+  }
+  let first: number | null = null
+  let last: number | null = null
+  let skipped = false
+  for (const record of raw[list] as unknown[]) {
+    const at = isRecord(record) ? parseInstant(record[time]) : NaN
+    if (Number.isNaN(at)) {
+      skipped = true
+      continue
+    }
+    if (first === null || at < first) first = at
+    if (last === null || at > last) last = at
+  }
+  return {
+    coverage: { report, state: 'read', first, last },
+    problems: skipped ? [{ report, reason: 'records-skipped' }] : [],
+  }
 }
 
 export function normaliseChat(chat: unknown): { model: ChatModel; problems: Problem[] } {

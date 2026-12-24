@@ -1,8 +1,26 @@
-import { ExportProblem, normaliseChat, type ChatModel, type Problem } from './normalise'
+import {
+  ExportProblem,
+  normaliseChat,
+  normaliseCoverage,
+  REPORTS,
+  type ChatModel,
+  type Coverage,
+  type OtherReportName,
+  type Problem,
+  type ReportName,
+} from './normalise'
 import { localTime } from './time'
 
-export { ExportProblem, PROBLEM_TEXT, type Problem } from './normalise'
+export { ExportProblem, PROBLEM_TEXT, problemText, type Problem, type ReportName } from './normalise'
 export { localTime, nightOf, type LocalTime } from './time'
+
+export type CoverageRow = {
+  report: ReportName
+  label: string
+  state: 'read' | 'missing' | 'unreadable'
+  firstDate: string | null
+  lastDate: string | null
+}
 
 export type Analysis = {
   timeZone: string
@@ -13,26 +31,36 @@ export type Analysis = {
   lastAt: number | null
   firstDate: string | null
   lastDate: string | null
+  coverage: CoverageRow[]
   problems: Problem[]
 }
 
 export type ExportFile = { name: string; text(): Promise<string> }
-export type Loaded = { model: ChatModel; problems: Problem[] }
+export type Loaded = { model: ChatModel; others: Coverage[]; problems: Problem[] }
 export type Options = { timeZone?: string }
+export type Reports = { chat_report?: unknown } & Partial<Record<OtherReportName, unknown>>
 
-const CHAT_REPORT = 'chat_report.json'
+const OTHER_REPORTS = REPORTS.filter((r) => r.report !== 'chat_report').map((r) => r.report as OtherReportName)
 
 // Plain data in, plain data out, so it runs the same in tests and in the worker.
-export function analyze(reports: { chat_report?: unknown }, options: Options = {}): Analysis {
+export function analyze(reports: Reports, options: Options = {}): Analysis {
   return view(load(reports), options.timeZone ?? 'UTC')
 }
 
-export function load(reports: { chat_report?: unknown }): Loaded {
+export function load(reports: Reports): Loaded {
   if (reports.chat_report === undefined) throw new ExportProblem(missingChatReport)
-  return normaliseChat(reports.chat_report)
+  const chat = normaliseChat(reports.chat_report)
+  const others: Coverage[] = []
+  const problems = [...chat.problems]
+  for (const report of OTHER_REPORTS) {
+    const result = normaliseCoverage(report, reports[report])
+    others.push(result.coverage)
+    problems.push(...result.problems)
+  }
+  return { model: chat.model, others, problems }
 }
 
-export function view({ model, problems }: Loaded, timeZone: string): Analysis {
+export function view({ model, others, problems }: Loaded, timeZone: string): Analysis {
   let totalMessages = 0
   let unknownTypeCount = 0
   let firstAt: number | null = null
@@ -46,6 +74,13 @@ export function view({ model, problems }: Loaded, timeZone: string): Analysis {
     }
   }
 
+  const day = (at: number | null) => (at === null ? null : localTime(at, timeZone).date)
+  const label = (report: ReportName) => REPORTS.find((r) => r.report === report)!.label
+  const coverage: CoverageRow[] = [
+    { report: 'chat_report', label: label('chat_report'), state: 'read', firstDate: day(firstAt), lastDate: day(lastAt) },
+    ...others.map(({ report, state, first, last }) => ({ report, label: label(report), state, firstDate: day(first), lastDate: day(last) })),
+  ]
+
   return {
     timeZone,
     conversationCount: model.conversations.length,
@@ -53,8 +88,9 @@ export function view({ model, problems }: Loaded, timeZone: string): Analysis {
     unknownTypeCount,
     firstAt,
     lastAt,
-    firstDate: firstAt === null ? null : localTime(firstAt, timeZone).date,
-    lastDate: lastAt === null ? null : localTime(lastAt, timeZone).date,
+    firstDate: day(firstAt),
+    lastDate: day(lastAt),
+    coverage,
     problems,
   }
 }
@@ -67,13 +103,24 @@ export async function analyzeFiles(files: ExportFile[], options: Options = {}): 
 }
 
 export async function loadFiles(files: ExportFile[]): Promise<Loaded> {
-  const file = files.find((f) => f.name === CHAT_REPORT)
-  if (!file) throw new ExportProblem(missingChatReport)
+  const chatFile = files.find((f) => f.name === 'chat_report.json')
+  if (!chatFile) throw new ExportProblem(missingChatReport)
   let chat: unknown
   try {
-    chat = JSON.parse(await file.text())
+    chat = JSON.parse(await chatFile.text())
   } catch {
     throw new ExportProblem('The chat report was skipped because chat_report.json is not valid JSON. Extract the export again and choose the new folder.')
   }
-  return load({ chat_report: chat })
+
+  const reports: Reports = { chat_report: chat }
+  for (const report of OTHER_REPORTS) {
+    const file = files.find((f) => f.name === `${report}.json`)
+    if (!file) continue
+    try {
+      reports[report] = JSON.parse(await file.text())
+    } catch {
+      reports[report] = null
+    }
+  }
+  return load(reports)
 }
