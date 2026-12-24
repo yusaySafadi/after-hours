@@ -1,12 +1,10 @@
 import { useMemo, useState } from 'react'
 import { DEFAULT_SORT, sortRows, spanText, type ConversationRow, type SortDirection, type SortKey } from './core/conversations'
+import { dayText } from './dates'
 import { CONVERSATIONS_TITLE, DETAIL_PLACEHOLDER, NO_CONVERSATIONS, SIZE_CAPTION, SPAN_CAPTION, START_CAPTION } from './core/copy'
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })
-
 function startText({ startDate, startTime }: ConversationRow) {
-  const [year, month, day] = startDate.split('-').map(Number)
-  return `${dateFormat.format(Date.UTC(year, month - 1, day))}, ${startTime}`
+  return `${dayText(startDate)}, ${startTime}`
 }
 
 const COLUMNS: { key: SortKey; title: string; caption: string }[] = [

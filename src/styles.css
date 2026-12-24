@@ -401,6 +401,7 @@ h1 {
 
 .scroll:focus-visible {
   outline-offset: 0;
+}
 
 /* Conversation list */
 .conversations h2 {
@@ -585,4 +586,12 @@ h1 {
 .legend .part {
   border: 2px dashed var(--pink);
   border-bottom: 0;
+}
+
+@media (min-width: 60rem) {
+  .conversations {
+    width: min(64rem, calc(100vw - 4rem));
+    margin-left: 50%;
+    transform: translateX(-50%);
+  }
 }
