@@ -108,3 +108,8 @@ export const NO_GAP = 'None, there is only one message'
 
 export const messageCountText = (count: number) => `${formatCount(count)} ${count === 1 ? 'message' : 'messages'}`
 export const NO_CONVERSATIONS = 'There are no conversations in this export.'
+
+export const SHOW_TEXT = 'Show text'
+export const SHOW_TEXT_NOTE = 'Off each time you open a conversation. Phone numbers, email addresses, links and @handles stay hidden even when text is shown.'
+export const TEXT_LOADING = 'Reading the text.'
+export const textCutText = (shown: number, length: number) => `Showing the first ${formatCount(shown)} of ${formatCount(length)} characters.`

@@ -383,6 +383,8 @@ test.describe('opening a conversation', () => {
     await page.keyboard.press('Tab')
     await expect(detail.getByRole('button', { name: 'Close conversation' })).toBeFocused()
     await page.keyboard.press('Tab')
+    await expect(detail.getByRole('checkbox', { name: 'Show text' })).toBeFocused()
+    await page.keyboard.press('Tab')
     await expect(detail.getByRole('region', { name: 'Scrollable message timeline' })).toBeFocused()
     await detail.getByRole('button', { name: 'Close conversation' }).focus()
     await page.keyboard.press('Space')
@@ -412,5 +414,78 @@ test.describe('opening a conversation', () => {
     const detail = await openIt(page)
     await expect(detail).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  })
+})
+
+test.describe('showing a conversation text', () => {
+  const msg = (time: string, text: string) => ({ time, type: 'Text', body: { text } })
+  const chat = {
+    conversations: [
+      { messages: [msg('2024-03-30T23:30:00.000Z', 'first made-up words, call 0151 234 5678'), msg('2024-03-31T00:30:00.000Z', 'mail made.up@example.invalid or @made_up_name')] },
+      { messages: [msg('2024-05-01T10:00:00.000Z', 'other made-up words'), msg('2024-05-01T10:05:00.000Z', `${'y'.repeat(400)}`)] },
+    ],
+  }
+
+  async function openFirst(page: Page) {
+    await page.goto('')
+    await chooseFolder(page, writeExport({ chat_report: JSON.stringify(chat) }))
+    await page.getByLabel('Time zone for dates and times').selectOption('UTC')
+    const list = page.getByRole('region', { name: 'Your conversations' })
+    await list.getByRole('button', { name: '30 March 2024, 23:30' }).click()
+    return page.getByTestId('conversation-detail')
+  }
+
+  test('is hidden until switched on, and contact details stay masked', async ({ page }) => {
+    const detail = await openFirst(page)
+    const toggle = detail.getByRole('checkbox', { name: 'Show text' })
+    await expect(toggle).not.toBeChecked()
+    await expect(page.getByText('made-up words')).toHaveCount(0)
+
+    await toggle.focus()
+    await page.keyboard.press('Space')
+    await expect(toggle).toBeChecked()
+    const items = detail.locator('.message-timeline li .words')
+    await expect(items).toHaveText(['first made-up words, call [hidden number]', 'mail [hidden email] or [hidden handle]'])
+    await expect(page.getByText(/0151|example\.invalid|made_up_name/)).toHaveCount(0)
+
+    await page.keyboard.press('Space')
+    await expect(detail.locator('.words')).toHaveCount(0)
+    await expect(page.getByText('made-up words')).toHaveCount(0)
+  })
+
+  test('switches off when leaving the conversation, by closing it or opening another', async ({ page }) => {
+    const detail = await openFirst(page)
+    await detail.getByRole('checkbox', { name: 'Show text' }).check()
+    await expect(detail.locator('.words')).toHaveCount(2)
+
+    await detail.getByRole('button', { name: 'Close conversation' }).click()
+    await page.getByRole('button', { name: '30 March 2024, 23:30' }).click()
+    await expect(detail.getByRole('checkbox', { name: 'Show text' })).not.toBeChecked()
+    await expect(page.getByText('made-up words')).toHaveCount(0)
+
+    await detail.getByRole('checkbox', { name: 'Show text' }).check()
+    await expect(detail.locator('.words')).toHaveCount(2)
+    await page.getByRole('button', { name: '1 May 2024, 10:00' }).click()
+    await expect(detail.getByRole('checkbox', { name: 'Show text' })).not.toBeChecked()
+    await expect(page.getByText(/made-up words/)).toHaveCount(0)
+  })
+
+  test('cuts a long message and says how long it was', async ({ page }) => {
+    const detail = await openFirst(page)
+    await page.getByRole('button', { name: '1 May 2024, 10:00' }).click()
+    await detail.getByRole('checkbox', { name: 'Show text' }).check()
+    const long = detail.locator('.message-timeline li .words').nth(1)
+    await expect(long).toContainText('Showing the first 280 of 400 characters.')
+    expect((await long.innerText()).startsWith('y'.repeat(280))).toBe(true)
+  })
+
+  test('leaves no text on the page after Clear and close', async ({ page }) => {
+    const detail = await openFirst(page)
+    await detail.getByRole('checkbox', { name: 'Show text' }).check()
+    await expect(detail.locator('.words')).toHaveCount(2)
+    await page.getByRole('button', { name: 'Clear and close' }).click()
+    await expect(page.getByRole('heading', { name: 'Look back at your own nights' })).toBeVisible()
+    await expect(page.getByText('made-up words')).toHaveCount(0)
+    await expect(page.getByText(/hidden number/)).toHaveCount(0)
   })
 })

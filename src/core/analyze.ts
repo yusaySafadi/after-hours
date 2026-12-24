@@ -4,6 +4,7 @@ import {
   normaliseCoverage,
   REPORTS,
   type ChatModel,
+  type ChatTexts,
   type Coverage,
   type OtherReportName,
   type Problem,
@@ -51,7 +52,7 @@ export type Analysis = {
 export class WrongPassword extends ExportProblem {}
 
 export type ExportFile ={ name: string; text(): Promise<string> }
-export type Loaded = { model: ChatModel; others: Coverage[]; problems: Problem[] }
+export type Loaded = { model: ChatModel; texts: ChatTexts; others: Coverage[]; problems: Problem[] }
 export type Options = { timeZone?: string; cell?: WeekCell | null }
 export type Reports = { chat_report?: unknown } & Partial<Record<OtherReportName, unknown>>
 
@@ -72,7 +73,7 @@ export function load(reports: Reports): Loaded {
     others.push(result.coverage)
     problems.push(...result.problems)
   }
-  return { model: chat.model, others, problems }
+  return { model: chat.model, texts: chat.texts, others, problems }
 }
 
 // A new cell or the same zone again must not convert every message a second time.

@@ -12,8 +12,13 @@ import {
   messageCountText,
   NO_GAP,
   SIZE_FACT,
+  SHOW_TEXT,
+  SHOW_TEXT_NOTE,
   SPAN_FACT,
+  TEXT_LOADING,
+  textCutText,
 } from './core/copy'
+import { TEXT_LIMIT, type RevealedText } from './core/reveal'
 import { dayText } from './dates'
 
 const ICONS: Record<Category, string> = {
@@ -32,13 +37,20 @@ function CategoryIcon({ category }: { category: Category }) {
   )
 }
 
+export type Reveal = {
+  shown: boolean
+  texts: RevealedText[] | null
+  onChange: (shown: boolean) => void
+}
+
 type Props = {
   detail: Detail | null
   heading: Ref<HTMLHeadingElement>
+  reveal: Reveal
   onClose: () => void
 }
 
-export function ConversationDetail({ detail, heading, onClose }: Props) {
+export function ConversationDetail({ detail, heading, reveal, onClose }: Props) {
   if (!detail) {
     return (
       <p role="status" className="note">
@@ -75,17 +87,40 @@ export function ConversationDetail({ detail, heading, onClose }: Props) {
         </dd>
       </dl>
       <h4>{DETAIL_TIMELINE_TITLE}</h4>
+      <label className="reveal">
+        <input type="checkbox" checked={reveal.shown} onChange={(event) => reveal.onChange(event.target.checked)} /> {SHOW_TEXT}
+      </label>
+      <p className="note reveal-note">{SHOW_TEXT_NOTE}</p>
+      {reveal.shown && !reveal.texts && (
+        <p role="status" className="note">
+          {TEXT_LOADING}
+        </p>
+      )}
       <div className="scroll bounded detail-scroll" tabIndex={0} role="region" aria-label="Scrollable message timeline">
         <ol className="message-timeline">
-          {detail.messages.map((message, i) => (
-            <li key={i}>
-              <CategoryIcon category={message.category} />
-              <span className="what">{message.category}</span>
-              <span className="when">
-                {dayText(message.date)}, {message.time}
-              </span>
-            </li>
-          ))}
+          {detail.messages.map((message, i) => {
+            const words = reveal.shown ? reveal.texts?.[i] : undefined
+            return (
+              <li key={i}>
+                <CategoryIcon category={message.category} />
+                <span className="what">{message.category}</span>
+                <span className="when">
+                  {dayText(message.date)}, {message.time}
+                </span>
+                {words?.text != null && (
+                  <span className="words">
+                    {words.text}
+                    {words.truncated && (
+                      <>
+                        {'… '}
+                        <span className="when">{textCutText(TEXT_LIMIT, words.length)}</span>
+                      </>
+                    )}
+                  </span>
+                )}
+              </li>
+            )
+          })}
         </ol>
       </div>
     </>
