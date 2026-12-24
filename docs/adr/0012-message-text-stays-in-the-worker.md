@@ -53,6 +53,8 @@ A review found inputs that slipped through. Each word is now put through Unicode
 | sits in a run of digits and separators, where the separators now also include `,` `;` and the dashes (en dash, em dash, minus) | one `[hidden number]` when the run has 7 or more digits |
 | has one short word of 1 to 5 letters between two digit groups of 3 or more digits, in a run that starts with 0, + or an open bracket (`0151 two 2345678`) | the whole run, with that word, as one `[hidden number]` |
 
+A handle after a platform name is masked even when it is spelled "at" or "dot", and brackets around a joined `insta:name` do not hide it. A number after a platform name is masked as a number. A full stop after the ending (`example dot com.`) is ignored when matching. When a long message is cut, a bridged number is dropped as a whole, so no phone prefix is left in the preview.
+
 The phone-start condition on the short word is on purpose. Joining digits across any word would mask "between 2019 and 2023". A number that starts with another digit and is broken by a word is still shown in part.
 
 More false positives we accept: a list of short numbers with commas or semicolons that adds up to 7 digits ("1, 2, 3, 4, 5, 6, 7"), "that dot com" as ordinary prose, a platform name with a colon before any word ("x: marks the spot"), and a word that contains "http:" or "localhost".

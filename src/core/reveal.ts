@@ -72,7 +72,7 @@ function classify(token: string) {
   if (SCHEME_OR_WWW.test(token) || LOCALHOST.test(token) || (DOT_BETWEEN.test(token) && !DOTTED_LETTERS.test(core(token)))) return '[hidden link]'
   if (digitCount(token) >= 7) return '[hidden number]'
   const colon = token.indexOf(':')
-  if (colon > 0 && PLATFORMS.has(token.slice(0, colon).toLowerCase()) && ALNUM.test(token.slice(colon))) return '[hidden handle]'
+  if (colon > 0 && PLATFORMS.has(core(token.slice(0, colon)).toLowerCase()) && ALNUM.test(token.slice(colon))) return '[hidden handle]'
   return null
 }
 
@@ -96,18 +96,15 @@ export function maskContacts(text: string) {
     }
   }
 
-  // A handle after a platform name and a colon ("insta: name"), and a link whose scheme was split from its host ("https:/ /host").
+  // A link whose scheme was split from its host ("https:/ /host").
   for (let at = 0; at < parts.length; at += 2) {
-    const word = norm[at]
-    if (word === '') continue
-    if (SCHEME_ONLY.test(word) && isWord(at + 2)) replace(at, at + 2, '[hidden link]')
-    else if (word.endsWith(':') && PLATFORMS.has(core(word).toLowerCase()) && isWord(at + 2) && kinds[at + 2] === null) replace(at + 2, at + 2, '[hidden handle]')
+    if (norm[at] !== '' && SCHEME_ONLY.test(norm[at]) && isWord(at + 2)) replace(at, at + 2, '[hidden link]')
   }
 
   // An address written with words or brackets ("name [at] host [dot] com"). A bare "at" or "dot" only counts when the rest has the shape of an address.
   const dot = (at: number) => {
     const kind = marker(parts[at] ?? '')
-    return kind === 'dot' || (kind === 'bare-dot' && ENDINGS.has(core(norm[at + 2] ?? '').toLowerCase()))
+    return kind === 'dot' || (kind === 'bare-dot' && ENDINGS.has(core(norm[at + 2] ?? '').replace(/\.+$/, '').toLowerCase()))
   }
   for (let at = 2; at < parts.length; at += 2) {
     const kind = marker(parts[at])
@@ -147,6 +144,11 @@ export function maskContacts(text: string) {
     if (digits >= 7) replace(first, last, '[hidden number]')
     i = end + 2
   }
+
+  // A handle after a platform name and a colon ("insta: name"). This comes last so that a number after the name is masked as a number.
+  for (let at = 0; at + 2 < parts.length; at += 2) {
+    if (norm[at].endsWith(':') && PLATFORMS.has(core(norm[at]).toLowerCase()) && kinds[at + 2] === null && ALNUM.test(norm[at + 2])) replace(at + 2, at + 2, '[hidden handle]')
+  }
   return out.join('')
 }
 
@@ -179,7 +181,9 @@ function withoutPartialEnd(text: string) {
   parts.pop()
   while (parts.length > 0) {
     const last = parts[parts.length - 1]
-    if (last === '' || /^\s+$/.test(last) || NUMBER_PART.test(last.normalize('NFKC'))) parts.pop()
+    const before = (parts[parts.length - 3] ?? '').normalize('NFKC')
+    const bridge = BRIDGE_WORD.test(last.normalize('NFKC')) && NUMBER_PART.test(before) && digitCount(before) > 0
+    if (last === '' || /^\s+$/.test(last) || NUMBER_PART.test(last.normalize('NFKC')) || bridge) parts.pop()
     else break
   }
   return parts.join('')

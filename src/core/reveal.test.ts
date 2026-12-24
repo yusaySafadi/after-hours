@@ -117,6 +117,13 @@ describe('maskContacts', () => {
     ['whatsapp: foo', 'whatsapp: [hidden handle]'],
     ['insta:fooBar', '[hidden handle]'],
     ['tiktok\uFF1A foo', 'tiktok\uFF1A [hidden handle]'],
+    ['(insta:made_up_name)', '[hidden handle]'],
+    ['"insta:made_up_name",', '[hidden handle]'],
+    ['insta: at', 'insta: [hidden handle]'],
+    ['insta: dot', 'insta: [hidden handle]'],
+    ['whatsapp: 07700 900123', 'whatsapp: [hidden number]'],
+    ['example dot com.', '[hidden link]'],
+    ['foo at gmail dot com.', '[hidden email]'],
   ])('masks a handle after a platform name: %s', (input, expected) => {
     expect(maskContacts(input)).toBe(expected)
   })
@@ -199,6 +206,13 @@ describe('revealText', () => {
     expect(note).not.toMatch(/280 of 100/)
     expect(note).toContain('100')
     expect(note).toContain('280')
+  })
+
+  it('never shows the start of a number joined by a short word that the safe bound cut', () => {
+    const long = one(`call 0151 two 2345678 ${'x'.repeat(2000)}`)
+    const [only] = revealText(long.model, long.texts, 0)
+    expect(only.truncated).toBe(true)
+    expect(only.text).not.toMatch(/\d|two/)
   })
 
   it('never shows the start of a number that the safe bound cut in half', () => {
