@@ -114,6 +114,30 @@ test('filters the list to a hand-made hour with the right counts, and recounts i
   expect(await inHour()).toEqual(['1', '1'])
 })
 
+test('an open conversation stays open when a zone change empties the hour filter', async ({ page }) => {
+  const msg = (time: string) => ({ time, type: 'Text', body: { text: 'a' } })
+  const chat = { conversations: [{ messages: [msg('2024-01-01T09:00:00.000Z'), msg('2024-01-01T09:30:00.000Z')] }] }
+  await page.goto('')
+  await chooseFolder(page, writeExport({ chat_report: JSON.stringify(chat) }))
+  const picker = page.getByLabel('Time zone for dates and times')
+  await picker.selectOption('UTC')
+  const list = page.getByRole('region', { name: 'Your conversations' })
+  const detail = page.getByTestId('conversation-detail')
+
+  await page.getByRole('gridcell', { name: 'Monday 09:00, 2 messages' }).click()
+  await list.locator('button.open').click()
+  await expect(detail.getByRole('button', { name: 'Close conversation' })).toBeVisible()
+
+  await picker.selectOption('Europe/Berlin')
+  await expect(page.getByTestId('hour-filter').getByRole('status')).toHaveText('No conversation has messages in Monday 09:00.')
+  await expect(list.locator('tbody tr')).toHaveCount(0)
+  await expect(detail.getByRole('button', { name: 'Close conversation' })).toBeVisible()
+
+  await detail.getByRole('button', { name: 'Close conversation' }).click()
+  await expect(detail).toHaveCount(0)
+  await expect(page.locator('#conversations-title')).toBeFocused()
+})
+
 test('says there are no conversations when every conversation is empty', async ({ page }) => {
   await page.goto('')
   await chooseFolder(page, writeExport({ chat_report: JSON.stringify({ conversations: [{ messages: [] }, { messages: [] }] }) }))
@@ -237,4 +261,103 @@ test('moves messages across month edges when the viewing time zone changes', asy
 
   await picker.selectOption('Pacific/Kiritimati')
   await expect(items).toHaveText(['April 2025: 2 messages, whole month in the export', 'May 2025: 0 messages, whole month in the export', 'June 2025: 1 message, partial month'])
+})
+
+test.describe('opening a conversation', () => {
+  const msg = (time: string, type: string | null) => ({ time, type, body: type === null ? null : { text: 'made-up-secret-words' } })
+  // The same hand-worked conversation as src/core/detail.test.ts: 7 messages, span 33 h 30 min, longest quiet gap 23 h 5 min.
+  const chat = {
+    conversations: [
+      { messages: [msg('2024-01-10T12:00:00.000Z', 'Text')] },
+      {
+        messages: [
+          msg('2024-03-31T09:45:00.000Z', 'Image'),
+          msg('2024-04-01T09:00:00.000Z', 'Location'),
+          msg('2024-03-30T23:30:00.000Z', 'Text'),
+          msg('2024-03-31T09:50:00.000Z', null),
+          msg('2024-03-31T01:30:00.000Z', 'Album'),
+          msg('2024-03-31T09:55:00.000Z', 'SomethingNew'),
+          msg('2024-03-31T00:00:00.000Z', 'Text'),
+        ],
+      },
+    ],
+  }
+
+  async function openIt(page: Page) {
+    await page.goto('')
+    await chooseFolder(page, writeExport({ chat_report: JSON.stringify(chat) }))
+    await page.getByLabel('Time zone for dates and times').selectOption('UTC')
+    const list = page.getByRole('region', { name: 'Your conversations' })
+    await list.getByRole('button', { name: '30 March 2024, 23:30' }).click()
+    return list.getByTestId('conversation-detail')
+  }
+
+  test('shows the hand-worked facts and the messages in order, with no message text', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    const detail = await openIt(page)
+    await expect(detail.getByRole('heading', { name: '30 March 2024, 23:30' })).toBeFocused()
+    const fact = (name: string) => detail.locator('dt', { hasText: name }).locator('+ dd')
+    await expect(fact('Conversation size')).toHaveText('7 messages')
+    await expect(fact('Conversation span')).toHaveText('1 day 9 h')
+    await expect(fact('Longest quiet gap')).toHaveText('23 h 5 min')
+    await expect(fact('Message categories').getByRole('listitem')).toHaveText(['Text: 2', 'Albums: 1', 'Photos and video: 1', 'Location: 1', 'Other: 2'])
+    const items = detail.locator('.message-timeline li')
+    await expect(items).toHaveCount(7)
+    await expect(items.first()).toHaveText('Text30 March 2024, 23:30')
+    await expect(items.last()).toHaveText('Location1 April 2024, 09:00')
+    await expect(items.nth(4)).toContainText('Other')
+    await expect(page.getByText('made-up-secret-words')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: '30 March 2024, 23:30' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('says there is no quiet gap in a one-message conversation', async ({ page }) => {
+    const detail = await openIt(page)
+    await page.getByRole('button', { name: '10 January 2024, 12:00' }).click()
+    await expect(detail.getByRole('heading', { name: '10 January 2024, 12:00' })).toBeFocused()
+    await expect(detail.locator('dt', { hasText: 'Longest quiet gap' }).locator('+ dd')).toHaveText('None, there is only one message')
+    await expect(detail.locator('dt', { hasText: 'Conversation size' }).locator('+ dd')).toHaveText('1 message')
+  })
+
+  test('works from the keyboard and returns focus to the row when closed', async ({ page }) => {
+    await page.goto('')
+    await chooseFolder(page, writeExport({ chat_report: JSON.stringify(chat) }))
+    await page.getByLabel('Time zone for dates and times').selectOption('UTC')
+    const row = page.getByRole('button', { name: /30 March 2024/ })
+    await row.focus()
+    await page.keyboard.press('Enter')
+    const detail = page.getByTestId('conversation-detail')
+    await expect(detail.getByRole('heading', { level: 3 })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(detail.getByRole('button', { name: 'Close conversation' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(detail.getByRole('region', { name: 'Scrollable message timeline' })).toBeFocused()
+    await detail.getByRole('button', { name: 'Close conversation' }).focus()
+    await page.keyboard.press('Space')
+    await expect(row).toBeFocused()
+    await expect(detail.getByRole('heading', { level: 3 })).toHaveCount(0)
+  })
+
+  test('shows the messages in the new time zone without reading the export again', async ({ page }) => {
+    const detail = await openIt(page)
+    await page.getByLabel('Time zone for dates and times').selectOption('Europe/Berlin')
+    const items = detail.locator('.message-timeline li .when')
+    await expect(items).toHaveText([
+      '31 March 2024, 00:30',
+      '31 March 2024, 01:00',
+      '31 March 2024, 03:30',
+      '31 March 2024, 11:45',
+      '31 March 2024, 11:50',
+      '31 March 2024, 11:55',
+      '1 April 2024, 11:00',
+    ])
+    await expect(detail.getByRole('heading', { level: 3 })).toHaveText('31 March 2024, 00:30')
+    await expect(detail.locator('dt', { hasText: 'Longest quiet gap' }).locator('+ dd')).toHaveText('23 h 5 min')
+  })
+
+  test('is shown below the list on a narrow screen and keeps the page from scrolling sideways', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
+    const detail = await openIt(page)
+    await expect(detail).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  })
 })

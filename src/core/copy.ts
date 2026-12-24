@@ -83,5 +83,16 @@ export function hourFilterText(name: string, count: number) {
 
 export const hourNone = (name: string) => `No conversation has messages in ${name}.`
 
-export const DETAIL_PLACEHOLDER = 'Opening a conversation is not available yet.'
+export const DETAIL_PLACEHOLDER = 'Choose a conversation to see how it unfolded.'
+export const DETAIL_LOADING = 'Reading the conversation.'
+export const DETAIL_CLOSE = 'Close conversation'
+export const DETAIL_FACTS_TITLE = 'Facts'
+export const DETAIL_TIMELINE_TITLE = 'Your messages in order'
+export const SIZE_FACT = 'Conversation size'
+export const SPAN_FACT = 'Conversation span'
+export const GAP_FACT = 'Longest quiet gap'
+export const CATEGORIES_FACT = 'Message categories'
+export const NO_GAP = 'None, there is only one message'
+
+export const messageCountText = (count: number) => `${formatCount(count)} ${count === 1 ? 'message' : 'messages'}`
 export const NO_CONVERSATIONS = 'There are no conversations in this export.'
