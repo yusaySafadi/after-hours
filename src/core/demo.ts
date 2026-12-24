@@ -23,7 +23,7 @@ const TO = Date.UTC(2026, 11, 20)
 export const DEMO_SEED = 20261223
 
 // Raw, export-shaped reports, so the demo goes through the same code as a real export.
-export function demoExport(seed = DEMO_SEED) {
+export function demoExport(seed = DEMO_SEED, scale = 1) {
   const rand = mulberry32(seed)
   const pick = <T>(items: T[]) => items[Math.floor(rand() * items.length)]
   const weighted = (pairs: [string, number][]) => {
@@ -33,7 +33,7 @@ export function demoExport(seed = DEMO_SEED) {
   }
 
   const conversations = []
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0; i < 150 * scale; i++) {
     let at = FROM + Math.floor(rand() * ((TO - FROM) / DAY)) * DAY + Math.floor(rand() * DAY)
     const length = rand() < 0.3 ? 1 : Math.ceil(-Math.log(1 - rand()) * 8)
     const messages = []

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from 'react'
+import { useProgressive } from './progressive'
 import { ConversationDetail, type Reveal } from './ConversationDetail'
 import type { ConversationDetail as Detail } from './core/detail'
 import { DEFAULT_SORT, rowsInHour, sortRows, spanText, type ConversationRow, type SortDirection, type SortKey } from './core/conversations'
@@ -37,6 +38,42 @@ const COLUMNS: Column[] = [
 const HOUR_COLUMN: Column = { key: 'hour', title: HOUR_TITLE, caption: HOUR_CAPTION }
 
 const FIRST_DIRECTION: Record<SortKey, SortDirection> = { start: 'desc', size: 'desc', span: 'desc', hour: 'desc' }
+
+const ROW_CHUNK = 150
+
+type RowProps = { row: ConversationRow; index: number; selected: boolean; filtered: boolean; maxSize: number; maxSpan: number; maxHour: number }
+
+const Row = memo(function Row({ row, index, selected, filtered, maxSize, maxSpan, maxHour }: RowProps) {
+  return (
+    <tr aria-rowindex={index + 2} className={selected ? 'selected' : undefined}>
+      <td>
+        <button type="button" className="open" data-open={row.key} aria-pressed={selected}>
+          {startText(row)}
+        </button>
+      </td>
+      <td>
+        <span className="bar-value">{formatCount(row.size)}</span>
+        <span className="bar" aria-hidden="true">
+          <span style={{ width: `${(row.size / maxSize) * 100}%` }} />
+        </span>
+      </td>
+      <td>
+        <span className="bar-value">{spanText(row.spanMs)}</span>
+        <span className="bar" aria-hidden="true">
+          <span style={{ width: `${(row.spanMs / maxSpan) * 100}%` }} />
+        </span>
+      </td>
+      {filtered && (
+        <td>
+          <span className="bar-value">{formatCount(row.inHour ?? 0)}</span>
+          <span className="bar" aria-hidden="true">
+            <span style={{ width: `${((row.inHour ?? 0) / maxHour) * 100}%` }} />
+          </span>
+        </td>
+      )}
+    </tr>
+  )
+})
 
 type Props = {
   rows: ConversationRow[]
@@ -85,6 +122,13 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
   const maxSpan = useMemo(() => rows.reduce((max, r) => Math.max(max, r.spanMs), 1), [rows])
   const maxHour = useMemo(() => rows.reduce((max, r) => Math.max(max, r.inHour ?? 0), 1), [rows])
 
+  const { shown, generation } = useProgressive(sorted, ROW_CHUNK)
+
+  const openClicked = (event: MouseEvent) => {
+    const button = (event.target as Element).closest<HTMLElement>('[data-open]')
+    if (button) open(Number(button.dataset.open))
+  }
+
   const choose = (key: SortKey) =>
     setSort(() => (sort.key === key ? { key, direction: sort.direction === 'desc' ? 'asc' : 'desc' } : { key, direction: FIRST_DIRECTION[key] }))
 
@@ -112,7 +156,7 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
           <p className="note">{filtered ? hourNone(name) : NO_CONVERSATIONS}</p>
         ) : (
           <div className="scroll bounded" tabIndex={0} role="region" aria-label="Scrollable conversation list">
-            <table className="conversation-table">
+            <table className="conversation-table" aria-rowcount={sorted.length + 1} onClick={openClicked}>
               <thead>
                 <tr>
                   {columns.map(({ key, title: heading, caption }) => {
@@ -129,35 +173,9 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
                   })}
                 </tr>
               </thead>
-              <tbody>
-                {sorted.map((row) => (
-                  <tr key={row.key} className={row.key === opened ? 'selected' : undefined}>
-                    <td>
-                      <button type="button" className="open" data-open={row.key} aria-pressed={row.key === opened} onClick={() => open(row.key)}>
-                        {startText(row)}
-                      </button>
-                    </td>
-                    <td>
-                      <span className="bar-value">{formatCount(row.size)}</span>
-                      <span className="bar" aria-hidden="true">
-                        <span style={{ width: `${(row.size / maxSize) * 100}%` }} />
-                      </span>
-                    </td>
-                    <td>
-                      <span className="bar-value">{spanText(row.spanMs)}</span>
-                      <span className="bar" aria-hidden="true">
-                        <span style={{ width: `${(row.spanMs / maxSpan) * 100}%` }} />
-                      </span>
-                    </td>
-                    {filtered && (
-                      <td>
-                        <span className="bar-value">{formatCount(row.inHour ?? 0)}</span>
-                        <span className="bar" aria-hidden="true">
-                          <span style={{ width: `${((row.inHour ?? 0) / maxHour) * 100}%` }} />
-                        </span>
-                      </td>
-                    )}
-                  </tr>
+              <tbody key={generation}>
+                {sorted.slice(0, shown).map((row, i) => (
+                  <Row key={row.key} row={row} index={i} selected={row.key === opened} filtered={filtered} maxSize={maxSize} maxSpan={maxSpan} maxHour={maxHour} />
                 ))}
               </tbody>
             </table>

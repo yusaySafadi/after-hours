@@ -27,6 +27,9 @@ import { FACTS_METHOD } from './core/methods'
 import { Method } from './Method'
 import { TEXT_LIMIT, type RevealedText } from './core/reveal'
 import { dayText } from './dates'
+import { useProgressive } from './progressive'
+
+const NONE: never[] = []
 
 const ICONS: Record<Category, string> = {
   Text: 'M4 5h16v11H9l-5 4z',
@@ -57,7 +60,10 @@ type Props = {
   onClose: () => void
 }
 
+const MESSAGE_CHUNK = 200
+
 export function ConversationDetail({ detail, heading, reveal, onClose }: Props) {
+  const { shown } = useProgressive(detail?.messages ?? NONE, MESSAGE_CHUNK)
   if (!detail) {
     return (
       <p role="status" className="note">
@@ -116,7 +122,7 @@ export function ConversationDetail({ detail, heading, reveal, onClose }: Props) 
       )}
       <div className="scroll bounded detail-scroll" tabIndex={0} role="region" aria-label="Scrollable message timeline">
         <ol className="message-timeline">
-          {detail.messages.map((message, i) => {
+          {detail.messages.slice(0, shown).map((message, i) => {
             const words = reveal.shown ? reveal.texts?.[i] : undefined
             return (
               <li key={i}>
