@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { analyze } from '../src/core/analyze'
 import { demoExport } from '../src/core/demo'
 
