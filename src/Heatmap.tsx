@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { blockCounts, blockName, BLOCKS, type Blocks, legendSteps, rampStep, WEEKDAYS, type Week, type WeekCell } from './core/analyze'
 import { busiestCells, weekInsight } from './core/insights'
 import { INSIGHT_METHOD, weekMethod } from './core/methods'
@@ -178,6 +178,20 @@ function WeekGrid({ week, active, peaks, onPick }: { week: Week; active: WeekCel
   )
 }
 
+// A block adds up a whole export, so its count can be wider than the cell. It may break after a thousands separator, and stays complete.
+function BlockCount({ text }: { text: string }) {
+  return text.split(',').map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && (
+        <>
+          ,<wbr />
+        </>
+      )}
+      {part}
+    </Fragment>
+  ))
+}
+
 // Phones get no hour filter: a block is not one hour, and the list filter is for a single hour.
 function WeekBlocks({ blocks }: { blocks: Blocks }) {
   return (
@@ -202,7 +216,7 @@ function WeekBlocks({ blocks }: { blocks: Blocks }) {
               </th>
               {counts.map((count, block) => (
                 <td key={block} className={`step-${rampStep(count, blocks.max)}`} aria-label={weekBlockLabel(WEEKDAYS[row], blockName(block), count)}>
-                  {count > 0 ? formatCount(count) : ''}
+                  {count > 0 ? <BlockCount text={formatCount(count)} /> : ''}
                 </td>
               ))}
             </tr>

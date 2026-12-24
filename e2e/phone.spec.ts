@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, test } from './fixtures'
 import { test as plain } from '@playwright/test'
 import type { Page } from '@playwright/test'
@@ -375,4 +378,35 @@ test('an hour picked on a wide screen does not keep filtering once the blocks sh
   await page.setViewportSize({ width: 390, height: 800 })
   await expect(page.getByTestId('week-blocks')).toBeVisible()
   await expect(page.getByTestId('hour-filter')).toHaveCount(0)
+})
+
+test.describe('a block with thousands of messages', () => {
+  test.use({ isMobile: false })
+
+  for (const width of [320, 390]) {
+    test(`keeps every count inside its cell at ${width}px`, async ({ page }) => {
+      const folder = join(mkdtempSync(join(tmpdir(), 'after-hours-blocks-')), 'export')
+      mkdirSync(join(folder, 'chat_report'), { recursive: true })
+      const at = (hour: number) => ({ time: `2024-01-01T${String(hour).padStart(2, '0')}:30:00.000Z`, type: 'Text', body: { text: 'a' } })
+      const distinct = (index: number) => ({ time: new Date(Date.UTC(2024, 0, 1, 1, 0, 0) + index * 250).toISOString(), type: 'Text', body: { text: 'a' } })
+      const messages = [...Array.from({ length: 12345 }, (_, index) => distinct(index)), at(9), at(21)]
+      writeFileSync(join(folder, 'chat_report', 'chat_report.json'), JSON.stringify({ conversations: [{ messages }] }))
+
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto('')
+      const chooser = page.waitForEvent('filechooser')
+      await page.getByRole('button', { name: 'Open your export' }).click()
+      await (await chooser).setFiles(folder)
+      const blocks = page.getByTestId('week-blocks')
+      await expect(blocks).toBeVisible({ timeout: 30_000 })
+      await expect(blocks.locator('tbody td').first()).toHaveText('12,345')
+
+      const overflowing = await blocks.locator('tbody td').evaluateAll((cells) => cells.filter((cell) => cell.scrollWidth > cell.clientWidth).map((cell) => cell.textContent))
+      expect(overflowing).toEqual([])
+      expect(await noSideways(page)).toBe(true)
+      const box = (await blocks.locator('tbody td').first().boundingBox())!
+      expect(box.width).toBeGreaterThanOrEqual(24)
+      expect(box.height).toBeGreaterThanOrEqual(24)
+    })
+  }
 })
