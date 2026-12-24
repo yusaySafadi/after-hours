@@ -4,6 +4,8 @@ import type { ConversationDetail as Detail } from './core/detail'
 import { DEFAULT_SORT, rowsInHour, sortRows, spanText, type ConversationRow, type SortDirection, type SortKey } from './core/conversations'
 import { WEEKDAYS, type WeekCell } from './core/heatmap'
 import { dayText } from './dates'
+import { hourMethod, LIST_METHOD } from './core/methods'
+import { Method } from './Method'
 import {
   CONVERSATIONS_TITLE,
   formatCount,
@@ -104,6 +106,7 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
           </button>
         </div>
       )}
+      <Method lines={cell ? [...LIST_METHOD, ...hourMethod(name)] : LIST_METHOD} />
       <div className="conversations-split">
         {rows.length === 0 ? (
           <p className="note">{filtered ? hourNone(name) : NO_CONVERSATIONS}</p>

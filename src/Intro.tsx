@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from 'react'
-import { FIRST_MESSAGE_CAVEAT, formatCount } from './core/copy'
+import { FIRST_MESSAGE_CAVEAT, formatCount, NIGHT_SPAN } from './core/copy'
+import { INTRO_METHOD } from './core/methods'
+import { Method } from './Method'
 import { spanText } from './core/conversations'
 import type { IntroFacts } from './core/intro'
 import { dayText } from './dates'
 
-type Slide = { title: string; figure: string; lines: string[] }
+type Slide = { title: string; figure: string; lines: string[]; how: string[] }
 
 type Props = {
   heading: RefObject<HTMLHeadingElement | null>
@@ -27,26 +29,31 @@ function slides(facts: IntroFacts, timeZone: string): Slide[] {
       title: 'What your export covers',
       figure: `${dayText(facts.firstDate)} to ${dayText(facts.lastDate)}`,
       lines: ['These are the days your chat report reaches. Anything before the first day is not in this export, so it is unknown, not empty.'],
+      how: INTRO_METHOD.coverage,
     },
     {
       title: 'How much you wrote',
       figure: formatCount(facts.messages),
       lines: [`messages sent, in ${plural(facts.conversations, 'conversation', 'conversations')}.`],
+      how: INTRO_METHOD.messages,
     },
     {
       title: 'Your week and your nights',
       figure: `${facts.nightPercent}%`,
-      lines: [`of your messages were sent at night, from 18:00 to 06:00 in the ${timeZone} time zone.`, `Your busiest day of the week was ${facts.busiestDay}.`],
+      lines: [`of your messages were sent at night, from ${NIGHT_SPAN} in the ${timeZone} time zone.`, `Your busiest day of the week was ${facts.busiestDay}.`],
+      how: INTRO_METHOD.week,
     },
     {
       title: 'Your first message',
       figure: dayText(facts.first.date),
       lines: [`at ${facts.first.time}. ${FIRST_MESSAGE_CAVEAT}`],
+      how: INTRO_METHOD.first,
     },
     {
       title: 'Your longest conversation',
       figure: plural(facts.longest.size, 'message', 'messages'),
       lines: ['You sent this many in your biggest conversation.', `From its first to its last message: ${spanText(facts.longest.spanMs).toLowerCase()}.`],
+      how: INTRO_METHOD.longest,
     },
   ]
 }
@@ -115,6 +122,9 @@ export function Intro({ heading, facts, timeZone, onDone }: Props) {
             {line}
           </p>
         ))}
+        <div onClick={(event) => event.stopPropagation()}>
+          <Method lines={slide.how} />
+        </div>
       </div>
       <div className="choices">
         {index > 0 && (

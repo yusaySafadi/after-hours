@@ -102,6 +102,8 @@ test('every control is reachable by keyboard with a visible focus ring', async (
   await expect(slide(page)).toHaveText('What your export covers')
   await expect(slide(page)).toBeFocused()
   await page.keyboard.press('Tab')
+  await expect(page.locator('.slide summary')).toBeFocused()
+  await page.keyboard.press('Tab')
   const next = page.getByRole('button', { name: 'Next' })
   await expect(next).toBeFocused()
   expect(await next.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid')

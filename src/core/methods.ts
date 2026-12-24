@@ -1,0 +1,91 @@
+// What each number counts and leaves out. The rules here reuse the wording and constants the rest of the site already uses, so a note and its explanation cannot drift apart.
+import { RAMP_STEPS } from './heatmap'
+import {
+  DUPLICATE_RULE,
+  FIRST_MESSAGE_CAVEAT,
+  FIRST_MESSAGE_METHOD,
+  formatCount,
+  NIGHT_SPAN,
+  STARTED_EARLIER,
+  TIMELINE_UNIT,
+} from './copy'
+import { CATEGORIES } from './detail'
+
+export const METHOD_TITLE = 'How this is counted'
+
+export const VIEWING_ZONE_RULE = 'Days, weekdays and hours follow the viewing time zone you chose, so changing it can move a message to another day.'
+
+const ONLY_SENT = 'Only messages you sent are in an export, so messages other people sent to you are never counted.'
+
+const DUPLICATE_DEFINITION = `${DUPLICATE_RULE} That is a record that repeats another in the same conversation, at the same millisecond, with the same content.`
+
+const UNKNOWN_TYPE_RULE = 'A message with no message type still counts. It is listed as Other.'
+
+export const NIGHT_RULE = `Night is ${NIGHT_SPAN} in the viewing time zone. It belongs to the evening it starts, so 01:00 on a Sunday is part of Saturday night.`
+
+export const TOTAL_METHOD = [
+  'Every message you sent, in every conversation in the chat report.',
+  DUPLICATE_DEFINITION,
+  UNKNOWN_TYPE_RULE,
+  ONLY_SENT,
+  'The other reports in your export, such as locations, are not counted here.',
+  'The two dates are the days of your first and last message.',
+]
+
+export function weekMethod(max: number) {
+  return [
+    'Each cell counts the messages you sent in that hour of that weekday, added up over your whole export. So Monday 21:00 adds up every Monday.',
+    VIEWING_ZONE_RULE,
+    `The colour has ${RAMP_STEPS} steps. Each step covers an equal share of the busiest hour, which has ${formatCount(max)} ${max === 1 ? 'message' : 'messages'}. Hours with none have no colour.`,
+    DUPLICATE_RULE,
+  ]
+}
+
+export function timelineMethod(zoom: 'day' | 'week' | 'month') {
+  const { noun } = TIMELINE_UNIT[zoom]
+  return [
+    `Each bar counts the messages you sent in that ${noun}. ${DUPLICATE_RULE}`,
+    VIEWING_ZONE_RULE,
+    zoom === 'week' ? 'Weeks start on a Monday.' : null,
+    `A ${noun} the chat report does not reach is unknown, not zero. A ${noun} it reaches with no messages is zero.`,
+  ].filter((line): line is string => line !== null)
+}
+
+export const LIST_METHOD = [
+  `Size is your message count in that conversation. ${DUPLICATE_RULE}`,
+  'Span is the time from your first message in it to your last.',
+  `Start is the earliest message you sent in it. ${FIRST_MESSAGE_CAVEAT}`,
+  VIEWING_ZONE_RULE,
+  'A conversation is never linked to a person, so two of them may be with the same person.',
+]
+
+export function hourMethod(name: string) {
+  return [`The last column counts the messages you sent in each conversation during ${name}, on any week. Conversations with none are left out.`, VIEWING_ZONE_RULE]
+}
+
+export const FACTS_METHOD = [
+  `First message: ${FIRST_MESSAGE_METHOD} ${FIRST_MESSAGE_CAVEAT}`,
+  `Conversation size: how many messages you sent in it. ${DUPLICATE_RULE}`,
+  'Conversation span: the time from the first message to the last.',
+  'Longest quiet gap: the longest time between two messages you sent one after the other. With one message there is no gap.',
+  `Message categories: ${CATEGORIES.join(', ')}. ${UNKNOWN_TYPE_RULE}`,
+  `Flag on the first message: ${STARTED_EARLIER}`,
+  ONLY_SENT,
+]
+
+export const COVERAGE_METHOD = [
+  'Each row shows the earliest and latest day found in that report, in the viewing time zone.',
+  'A report can be empty, missing from the export or unreadable. These are shown as such, and nothing is guessed for them.',
+  'Days outside a report are unknown, not empty. The line above says where the chat report begins.',
+]
+
+export const INTRO_METHOD = {
+  coverage: ['The first and last day of your chat report, in the viewing time zone. The other reports have their own dates, shown in the explorer.'],
+  messages: [...TOTAL_METHOD.slice(0, 4)],
+  week: [
+    `The share is your messages sent at night divided by all your messages, rounded to a whole percent. ${NIGHT_RULE}`,
+    'The busiest day is the weekday with the most messages, added up over your whole export, in the viewing time zone.',
+  ],
+  first: [FIRST_MESSAGE_METHOD, FIRST_MESSAGE_CAVEAT, 'It is the earliest first message across all your conversations.'],
+  longest: ['The conversation in which you sent the most messages. If two tie, the one with the longer span wins.', DUPLICATE_RULE],
+}
