@@ -63,6 +63,71 @@ describe('maskContacts', () => {
     expect(maskContacts(input)).toBe(expected)
   })
 
+  it.each([
+    ['0151, 234, 5678', '[hidden number]'],
+    ['0151; 234; 5678', '[hidden number]'],
+    ['555 \u2014 1234 567', '[hidden number]'],
+    ['555 \u2013 1234 567', '[hidden number]'],
+    ['0151 two 2345678', '[hidden number]'],
+    ['+491 and 170 1234567', '[hidden number]'],
+    ['\u2460\u2461\u2462\u2463\u2464\u2465\u2466', '[hidden number]'],
+    ['call \u2460\u2461\u2462 \u2463\u2464\u2465\u2466 now', 'call [hidden number] now'],
+  ])('masks a number written with other separators or digit forms: %s', (input, expected) => {
+    expect(maskContacts(input)).toBe(expected)
+  })
+
+  it.each(['between 2019 and 2023', 'I have 3, 4 kids and 5; 6 pets', 'in 2019 and 2023 we', '1 2 3 and 4 5 6 7'])('does not join digits across an ordinary word: %s', (input) => {
+    expect(maskContacts(input)).toBe(input)
+  })
+
+  it.each([
+    ['google[.]com', '[hidden link]'],
+    ['google(.)com', '[hidden link]'],
+    ['google[dot]com', '[hidden link]'],
+    ['example\uFF0Ecom', '[hidden link]'],
+    ['example\u3002com', '[hidden link]'],
+    ['\uFF57\uFF57\uFF57.example.com', '[hidden link]'],
+    ['localhost:8080', '[hidden link]'],
+    ['at localhost:8080/x now', 'at [hidden link] now'],
+    ['http:\\\\evil', '[hidden link]'],
+    ['https:/ /x', '[hidden link]'],
+    ['see example [dot] com ok', 'see [hidden link] ok'],
+    ['example dot com', '[hidden link]'],
+  ])('masks a link written to dodge a filter: %s', (input, expected) => {
+    expect(maskContacts(input)).toBe(expected)
+  })
+
+  it.each([
+    ['foo(at)gmail(dot)com', '[hidden email]'],
+    ['foo [at] gmail [dot] com', '[hidden email]'],
+    ['mail foo (at) gmail (dot) com now', 'mail [hidden email] now'],
+    ['foo at gmail dot com', '[hidden email]'],
+    ['first.last [at] gmail.com', '[hidden email]'],
+    ['\uFF20foo', '[hidden handle]'],
+    ['\uFF20foo \uFF20bar', '[hidden handle] [hidden handle]'],
+  ])('masks an address or handle written to dodge a filter: %s', (input, expected) => {
+    expect(maskContacts(input)).toBe(expected)
+  })
+
+  it.each([
+    ['insta: fooBar', 'insta: [hidden handle]'],
+    ['Insta: fooBar', 'Insta: [hidden handle]'],
+    ['IG: foo_bar', 'IG: [hidden handle]'],
+    ['snap: foo', 'snap: [hidden handle]'],
+    ['whatsapp: foo', 'whatsapp: [hidden handle]'],
+    ['insta:fooBar', '[hidden handle]'],
+    ['tiktok\uFF1A foo', 'tiktok\uFF1A [hidden handle]'],
+  ])('masks a handle after a platform name: %s', (input, expected) => {
+    expect(maskContacts(input)).toBe(expected)
+  })
+
+  it.each(['meet me at the cafe', 'see you at 9 dot', 'a dot is a point', 'the insta story', 'snap out of it', 'at home at last'])(
+    'leaves ordinary use of at, dot and platform names alone: %s',
+    (input) => {
+      expect(maskContacts(input)).toBe(input)
+    },
+  )
+
   it('does not mask a sentence end or the listed abbreviations', () => {
     expect(maskContacts('ok. Next one, i.e. this. Fine.')).toBe('ok. Next one, i.e. this. Fine.')
     expect(maskContacts('e.g. U.S.A or a.m. then (p.m.)')).toBe('e.g. U.S.A or a.m. then (p.m.)')
@@ -151,6 +216,21 @@ describe('revealText', () => {
     expect(performance.now() - start).toBeLessThan(2000)
     expect(only.length).toBe(500_005)
     expect(only.text).not.toContain('www')
+  })
+
+  it('does not read a very large message in full, and still reports its length', () => {
+    const size = 60_000_000
+    const huge = one(`call 0151 234 5678 ${'x'.repeat(size)}`)
+    const emoji = one('\u{1F44D}'.repeat(300_000))
+    const start = performance.now()
+    const [only] = revealText(huge.model, huge.texts, 0)
+    const [pictures] = revealText(emoji.model, emoji.texts, 0)
+    expect(performance.now() - start).toBeLessThan(1000)
+    expect(only.length).toBe(size + 19)
+    expect(only.truncated).toBe(true)
+    expect(only.text).toBe('call')
+    expect(pictures.length).toBe(300_000)
+    expect(pictures.truncated).toBe(true)
   })
 
   it('answers with an empty list for an empty or unknown conversation', () => {

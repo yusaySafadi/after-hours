@@ -38,3 +38,23 @@ False positives we accept, because showing a contact detail is worse than hiding
 
 Masking is best effort. A number written out in words ("zero one five one") or spelled with gaps and letters between the digits is not caught.
 - The note under a long message gives the original length and the preview length separately, because masking can make a preview longer than the part of the message it covers.
+
+## Amendment: what masking also catches now
+
+A review found inputs that slipped through. Each word is now put through Unicode NFKC before it is judged (fullwidth at signs and dots, circled and superscript digits become plain ones), and the rules below were added. The original output text is replaced as before, so nothing of the normalised form is shown.
+
+| A word or run of words that | Becomes |
+| --- | --- |
+| uses a written-out dot or at sign inside one word: `[.]`, `(.)`, `[dot]`, `(dot)`, `[at]`, `(at)`, or the ideographic full stop (U+3002) | judged as if it were a real dot or at sign, so `google[.]com` is a link and `foo(at)gmail(dot)com` an email |
+| has `[at]` or `(at)` between two words, or `[dot]` or `(dot)` between two words, even with spaces (`foo [at] gmail [dot] com`) | one `[hidden email]` (with an at) or `[hidden link]` (dot only) covering all the words |
+| has a bare `at` then a word, `dot` and a common ending (`foo at gmail dot com`), or a bare `dot` before a common ending (`example dot com`) | the same, and only in that shape. The endings are com, net, org, io, co, uk, de, me, app, dev, info, biz, fr, nl, us, ca, au, xyz. An ordinary "at" is never masked |
+| contains `localhost`, or `http:`, `https:`, `ftp:`, `ws:` and their secure forms with any slashes (including backslashes), or is such a scheme alone followed by one more word (`https:/ /x`) | `[hidden link]` |
+| is a platform name and a colon (insta, instagram, ig, snap, snapchat, tiktok, telegram, tg, wa, whatsapp, x, twitter), followed by a word or joined to it | the handle becomes `[hidden handle]` and the platform name stays |
+| sits in a run of digits and separators, where the separators now also include `,` `;` and the dashes (en dash, em dash, minus) | one `[hidden number]` when the run has 7 or more digits |
+| has one short word of 1 to 5 letters between two digit groups of 3 or more digits, in a run that starts with 0, + or an open bracket (`0151 two 2345678`) | the whole run, with that word, as one `[hidden number]` |
+
+The phone-start condition on the short word is on purpose. Joining digits across any word would mask "between 2019 and 2023". A number that starts with another digit and is broken by a word is still shown in part.
+
+More false positives we accept: a list of short numbers with commas or semicolons that adds up to 7 digits ("1, 2, 3, 4, 5, 6, 7"), "that dot com" as ordinary prose, a platform name with a colon before any word ("x: marks the spot"), and a word that contains "http:" or "localhost".
+
+Message length is also bounded now. A message of more than 20,000 UTF-16 units is read only for its first 20,000 units, masked from the first 1,120 characters of those as before, and its length is the number of code points rather than characters a reader sees, which can read slightly high when the text has many combining marks. Messages up to 20,000 units are counted as before.
