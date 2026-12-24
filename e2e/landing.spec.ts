@@ -4,19 +4,38 @@ import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 import { test as plain } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { analyze } from '../src/core/analyze'
 import { demoExport } from '../src/core/demo'
+import { defaultYear, demoSkyline, homeWeek, skylineYears, yearView } from '../src/core/skyline'
 import { dayText } from '../src/dates'
 
 test.use({ timezoneId: 'UTC' })
 
-const weeks = analyze(demoExport(), { timeZone: 'UTC' }).timeline.week
-const full = weeks.filter((week) => week.state === 'full')
-const busiestCount = Math.max(...full.map((week) => week.count))
-const busiest = full.find((week) => week.count === busiestCount)!
+const data = demoSkyline('UTC')
+const years = skylineYears(data)
+const year = defaultYear(data)
+// The slots of the year the page opens on: one per Monday, with empty lots where the export does not reach.
+const weeks = yearView(data, year).buildings
+const busiest = weeks.find((week) => week.start === yearView(data, year).busiest)!
+const count = (week: { messages: number }) => week.messages.toLocaleString('en-GB')
 
 const slider = (page: Page) => page.getByRole('slider')
 const readout = (page: Page) => page.getByTestId('skyline-readout')
+const yearButton = (page: Page, y: number) => page.getByRole('group', { name: 'Year' }).getByRole('button', { name: String(y), exact: true })
+
+// The only partial week with messages sits in the last year of the demo, so its year is chosen and the week walked to by keyboard.
+async function selectPartialWeek(page: Page) {
+  const edge = data.buildings.find((week) => week.state === 'partial' && week.messages > 0)!
+  const slots = yearView(data, Number(edge.start.slice(0, 4))).buildings
+  const partial = slots.find((week) => week.start === edge.start)!
+  const index = slots.indexOf(partial)
+  await page.goto('')
+  await yearButton(page, Number(edge.start.slice(0, 4))).click()
+  await slider(page).focus()
+  await page.keyboard.press('Home')
+  for (let step = 0; step < index; step++) await page.keyboard.press('ArrowRight')
+  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(index + 1))
+  return { partial, index, slots }
+}
 
 // The skyline sits below the actions, so it is scrolled into view before the mouse or a finger goes to it.
 async function visibleBox(page: Page) {
@@ -43,9 +62,94 @@ test('the landing page shows the skyline of the made-up data under the chosen he
   await expect(slider(page)).toHaveAttribute('aria-valuemax', String(weeks.length))
   await expect(page.getByTestId('skyline-building')).toHaveCount(weeks.length)
   await expect(page.getByTestId('skyline-moon')).toHaveCount(1)
-  await expect(readout(page)).toContainText(`The week of ${dayText(busiest.start)} was the busiest complete week, with ${busiest.count.toLocaleString('en-GB')} messages.`)
+  await expect(readout(page)).toContainText(`The week of ${dayText(busiest.start)} was the busiest complete week of ${year}, with ${count(busiest)} messages.`)
   await expect(readout(page)).toContainText(/Across \d+ conversations? that week\. [\d,]+ sent at night \(18:00 to 06:00\)\./)
   await expect(readout(page)).toContainText(/lit windows?, one for (each|every \d+) night messages?( or fewer)?\./)
+})
+
+test('the import details are folded, and the privacy line and disclaimer stay visible', async ({ page }) => {
+  await page.goto('')
+  const details = page.locator('details.zipform')
+  await expect(details).not.toHaveJSProperty('open', true)
+  await expect(page.getByText('Choose the folder you extracted from your Grindr export.')).toBeHidden()
+  await expect(page.getByLabel('Zip password')).toBeHidden()
+  await expect(page.getByText('Processed locally. Nothing uploaded or stored.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'How privacy works' })).toBeVisible()
+  await expect(page.getByText('Not affiliated with Grindr')).toBeVisible()
+
+  await page.getByText('Open a ZIP file').click()
+  await expect(page.getByText('Choose the folder you extracted from your Grindr export.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Choose the zip' })).toBeVisible()
+  await expect(page.getByLabel('Zip password')).toBeVisible()
+})
+
+test('every year of the export has a switcher button, and the busiest year is chosen on load', async ({ page }) => {
+  await page.goto('')
+  const group = page.getByRole('group', { name: 'Year' })
+  await expect(group.getByRole('button')).toHaveText(years.map(String))
+  for (const y of years) await expect(yearButton(page, y)).toHaveAttribute('aria-pressed', String(y === year))
+})
+
+test('switching year shows that year only, with its own moon and its own busiest week', async ({ page }) => {
+  await page.goto('')
+  const other = years.find((y) => y !== year)!
+  const view = yearView(data, other)
+  const top = view.buildings.find((week) => week.start === view.busiest)!
+  await yearButton(page, other).click()
+  await expect(yearButton(page, other)).toHaveAttribute('aria-pressed', 'true')
+  await expect(yearButton(page, year)).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByTestId('skyline-building')).toHaveCount(view.buildings.length)
+  await expect(slider(page)).toHaveAttribute('aria-valuemax', String(view.buildings.length))
+  await expect(page.getByTestId('skyline-moon')).toHaveCount(1)
+  await expect(readout(page)).toContainText(`The week of ${dayText(top.start)} was the busiest complete week of ${other}, with ${count(top)} messages.`)
+})
+
+test('weeks the export does not reach are empty lots that say so, never zero', async ({ page }) => {
+  await page.goto('')
+  const first = years[0]
+  const lots = yearView(data, first).buildings.filter((week) => week.state === 'outside')
+  expect(lots.length).toBeGreaterThan(0)
+  await yearButton(page, first).click()
+  await slider(page).focus()
+  await page.keyboard.press('Home')
+  await expect(readout(page)).toContainText(`Week of ${dayText(lots[0].start)}: not in your export.`)
+  await expect(readout(page)).not.toContainText(/\b0 messages|no messages/)
+  await expect(slider(page)).toHaveAttribute('aria-valuetext', /not in your export/)
+})
+
+test('arrow keys carry on into the next and the previous year, and Escape returns to the busiest week of the year shown', async ({ page }) => {
+  await page.goto('')
+  const middle = years[1]
+  const next = yearView(data, years[2])
+  const slots = yearView(data, middle).buildings
+  await yearButton(page, middle).click()
+  await slider(page).focus()
+  await page.keyboard.press('End')
+  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(slots.length))
+  await page.keyboard.press('ArrowRight')
+  await expect(yearButton(page, years[2])).toHaveAttribute('aria-pressed', 'true')
+  await expect(slider(page)).toHaveAttribute('aria-valuenow', '1')
+  await expect(slider(page)).toHaveAttribute('aria-valuetext', new RegExp(`^Week of ${dayText(next.buildings[0].start)}, `))
+
+  await page.keyboard.press('ArrowLeft')
+  await expect(yearButton(page, middle)).toHaveAttribute('aria-pressed', 'true')
+  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(slots.length))
+
+  await page.keyboard.press('Home')
+  await page.keyboard.press('Escape')
+  const home = slots.findIndex((week) => week.start === homeWeek(yearView(data, middle)))
+  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(home + 1))
+  await expect(readout(page)).toContainText(`was the busiest complete week of ${middle}`)
+})
+
+test('the table follows the selected year', async ({ page }) => {
+  await page.goto('')
+  const other = years.find((y) => y !== year)!
+  await page.getByRole('button', { name: 'Show as a table' }).click()
+  await yearButton(page, other).click()
+  const table = page.getByTestId('skyline-table')
+  await expect(table.locator('tbody tr')).toHaveCount(yearView(data, other).buildings.length)
+  await expect(table.locator('tbody tr').first().getByRole('rowheader')).toHaveText(dayText(yearView(data, other).buildings[0].start))
 })
 
 test('the skyline is counted in a worker, not on the page thread', async ({ page }) => {
@@ -79,6 +183,7 @@ test('after Explore this week by keyboard, focus is on the timeline heading', as
 
 test('buildings, lit windows and the chosen week each stand out by at least 3 to 1', async ({ page }) => {
   await page.goto('')
+  await yearButton(page, years[years.length - 1]).click()
   await expect(slider(page)).toBeVisible()
   const ratios = await page.evaluate(() => {
     const parse = (value: string) => (value.match(/[\d.]+/g) ?? []).slice(0, 3).map((n) => (value.startsWith('color(') ? Number(n) * 255 : Number(n)))
@@ -104,8 +209,48 @@ test('buildings, lit windows and the chosen week each stand out by at least 3 to
   expect(ratios.building).toBeGreaterThanOrEqual(3)
   expect(ratios.partial).toBeGreaterThanOrEqual(3)
   expect(ratios.partialFill).toBe('none')
-  expect(ratios.windows).toBeGreaterThanOrEqual(3)
+  expect(ratios.windows).toBeGreaterThanOrEqual(4)
   expect(ratios.marker).toBeGreaterThanOrEqual(3)
+})
+
+test('lit windows are the full-strength moon colour, the brightest token', async ({ page }) => {
+  await page.goto('')
+  await expect(slider(page)).toBeVisible()
+  const { windows, moon, opacity } = await page.evaluate(() => {
+    const windows = getComputedStyle(document.querySelector('.skyline .windows')!)
+    return { windows: windows.fill, opacity: windows.fillOpacity, moon: getComputedStyle(document.documentElement).getPropertyValue('--moon').trim() }
+  })
+  expect(opacity).toBe('1')
+  const channels = (value: string) => (value.startsWith('#') ? [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16)) : (value.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number))
+  expect(channels(windows)).toEqual(channels(moon))
+})
+
+test('a selected partial week keeps an outline that stands out from both the marker and the chart by at least 3 to 1', async ({ page }) => {
+  await selectPartialWeek(page)
+  const result = await page.evaluate(() => {
+    const parse = (value: string) => (value.match(/[\d.]+/g) ?? []).slice(0, 3).map((n) => (value.startsWith('color(') ? Number(n) * 255 : Number(n)))
+    const light = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const ratio = (a: number[], b: number[]) => {
+      const [high, low] = [light(a), light(b)].sort((x, y) => y - x)
+      return (high + 0.05) / (low + 0.05)
+    }
+    const style = (selector: string) => getComputedStyle(document.querySelector(selector)!)
+    const panel = parse(style('.skyline-chart').backgroundColor)
+    const marker = style('.skyline .cursor')
+    const opacity = Number(marker.fillOpacity)
+    const markerColour = parse(marker.fill).map((channel, i) => channel * opacity + panel[i] * (1 - opacity))
+    const chosen = style('.skyline .building.partial.selected rect')
+    const outline = parse(chosen.stroke)
+    return { fill: chosen.fill, width: parseFloat(chosen.strokeWidth), onMarker: ratio(outline, markerColour), onChart: ratio(outline, panel), markerOnChart: ratio(markerColour, panel) }
+  })
+  expect(result.fill).toBe('none')
+  expect(result.width).toBeGreaterThanOrEqual(1)
+  expect(result.onMarker).toBeGreaterThanOrEqual(3)
+  expect(result.onChart).toBeGreaterThanOrEqual(3)
+  expect(result.markerOnChart).toBeGreaterThanOrEqual(3)
 })
 
 test('the skyline asks for nothing beyond the page itself', async ({ page }) => {
@@ -126,7 +271,7 @@ test('arrow keys move one week at a time and Escape returns to the busiest', asy
 
   await page.keyboard.press('ArrowLeft')
   await expect(slider(page)).toHaveAttribute('aria-valuenow', String(index))
-  await expect(readout(page)).toContainText(`Week of ${dayText(weeks[index - 1].start)}: ${weeks[index - 1].count.toLocaleString('en-GB')} message`)
+  await expect(readout(page)).toContainText(`Week of ${dayText(weeks[index - 1].start)}: ${count(weeks[index - 1])} message`)
   await expect(slider(page)).toHaveAttribute('aria-valuetext', new RegExp(`^Week of ${dayText(weeks[index - 1].start)}, `))
 
   await page.keyboard.press('ArrowRight')
@@ -134,8 +279,6 @@ test('arrow keys move one week at a time and Escape returns to the busiest', asy
   await expect(slider(page)).toHaveAttribute('aria-valuenow', String(index + 2))
 
   await page.keyboard.press('Home')
-  await expect(slider(page)).toHaveAttribute('aria-valuenow', '1')
-  await page.keyboard.press('ArrowLeft')
   await expect(slider(page)).toHaveAttribute('aria-valuenow', '1')
   await page.keyboard.press('End')
   await expect(slider(page)).toHaveAttribute('aria-valuenow', String(weeks.length))
@@ -146,15 +289,11 @@ test('arrow keys move one week at a time and Escape returns to the busiest', asy
 })
 
 test('a partial week at the edge is drawn but never named the busiest', async ({ page }) => {
-  await page.goto('')
-  const index = weeks.findIndex((week) => week.state === 'partial' && week.count > 0)
-  expect(index).toBeGreaterThan(0)
-  await slider(page).focus()
-  await page.keyboard.press('Home')
-  for (let step = 0; step < index; step++) await page.keyboard.press('ArrowRight')
-  await expect(readout(page)).toContainText(`Week of ${dayText(weeks[index].start)}: ${weeks[index].count.toLocaleString('en-GB')} message`)
+  const { partial, index, slots } = await selectPartialWeek(page)
+  await expect(readout(page)).toContainText(`Week of ${dayText(partial.start)}: ${count(partial)} message`)
   await expect(readout(page)).toContainText('Partial week')
   await expect(readout(page)).not.toContainText('busiest')
+  expect(slots[index]).toBe(partial)
 })
 
 test('hovering previews a week and leaving returns to the pinned one; a click pins', async ({ page }) => {
@@ -199,7 +338,7 @@ test('Explore this week opens the demo timeline at that week', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Weeks', exact: true })).toHaveAttribute('aria-pressed', 'true')
   const chosen = page.locator('.timeline-bars li[aria-current="true"]')
   await expect(chosen).toHaveCount(1)
-  await expect(chosen).toContainText(`Week of ${dayText(week.start)}: ${week.count.toLocaleString('en-GB')} message`)
+  await expect(chosen).toContainText(`Week of ${dayText(week.start)}: ${count(week)} message`)
   await expect(chosen).toBeInViewport()
 })
 
@@ -243,7 +382,7 @@ test('the table lists every week and the chart comes back', async ({ page }) => 
   await expect(table.getByRole('columnheader')).toHaveText(['Week starting', 'Messages sent', 'Sent at night', 'Conversations', 'In the export'])
   await expect(table.locator('tbody tr')).toHaveCount(weeks.length)
   const row = table.locator('tbody tr', { has: page.getByRole('rowheader', { name: dayText(busiest.start) }) })
-  await expect(row.getByRole('cell').nth(0)).toHaveText(busiest.count.toLocaleString('en-GB'))
+  await expect(row.getByRole('cell').nth(0)).toHaveText(count(busiest))
   await expect(slider(page)).toBeHidden()
 
   await page.getByRole('button', { name: 'Show as a chart' }).click()
@@ -335,6 +474,18 @@ test.describe('layout', () => {
       expect(read.width).toBeLessThan(1030)
       expect(await noSideways(page)).toBe(true)
     })
+
+    test('keeps the whole skyline and its readout heading inside the first screen', async ({ page }) => {
+      await page.goto('')
+      await expect(slider(page)).toBeVisible()
+      const tops = await page.getByTestId('skyline-building').evaluateAll((nodes) => nodes.map((node) => node.querySelector('rect')!.getBoundingClientRect()))
+      const roof = Math.min(...tops.map((box) => box.top))
+      const baseline = Math.max(...tops.map((box) => box.bottom))
+      expect(roof).toBeGreaterThanOrEqual(0)
+      expect(baseline).toBeLessThanOrEqual(900)
+      const heading = (await readout(page).locator('.insight').boundingBox())!
+      expect(heading.y + heading.height).toBeLessThanOrEqual(900)
+    })
   })
 
   test.describe('phone', () => {
@@ -359,6 +510,14 @@ test.describe('layout', () => {
       const viewport = 390
       expect((await open.boundingBox())!.width).toBeGreaterThan(viewport - 64)
       expect((await demo.boundingBox())!.width).toBeGreaterThan(viewport - 64)
+    })
+
+    test('has the top of the skyline inside the first screen', async ({ page }) => {
+      await page.goto('')
+      await expect(slider(page)).toBeVisible()
+      const tops = await page.getByTestId('skyline-building').evaluateAll((nodes) => nodes.map((node) => node.querySelector('rect')!.getBoundingClientRect().top))
+      expect(Math.min(...tops)).toBeLessThan(844)
+      expect((await slider(page).boundingBox())!.y).toBeLessThan(844)
     })
 
     test('scrubs weeks with a finger drag', async ({ page }) => {

@@ -19,6 +19,10 @@ function dateOf(dayNum: number) {
   return new Date(dayNum * DAY_MS).toISOString().slice(0, 10)
 }
 
+export function addDays(date: string, days: number) {
+  return dateOf(dayNumber(date) + days)
+}
+
 // Weeks run Monday to Sunday. 1970-01-01 was a Thursday, so day number 4 is the first Monday.
 export function mondayOf(date: string) {
   const n = dayNumber(date)

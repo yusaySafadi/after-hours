@@ -3,7 +3,7 @@ import { analyze } from './analyze'
 import { demoExport } from './demo'
 import { localise } from './local'
 import type { ChatModel } from './normalise'
-import { demoSkyline, skyline, slotsFor } from './skyline'
+import { defaultYear, demoSkyline, skyline, skylineYears, slotsFor, stepWeek, weeksOfYear, yearView } from './skyline'
 import { timeline } from './timeline'
 
 const at = (iso: string) => Date.parse(iso)
@@ -108,5 +108,108 @@ describe('skyline', () => {
     const peak = buildings.find((b) => b.start === busiest)!
     expect(peak.state).toBe('full')
     for (const b of buildings) if (b.state === 'full') expect(b.messages).toBeLessThanOrEqual(peak.messages)
+  })
+})
+
+// Hand-worked, UTC, across New Year. A week belongs to the year of its Monday.
+//   2024-12-09 partial: 1 message  (Wed 11 Dec 10:00, the first in the export)
+//   2024-12-16 full:    3 messages (Tue 17 Dec)
+//   2024-12-23 full:    5 messages (Tue 24 Dec)
+//   2024-12-30 full:    2 messages (Tue 31 Dec 23:30 and Thu 2 Jan 10:00), so a week of 2024 that reaches into 2025
+//   2025-01-06 full:    7 messages (Tue 7 Jan)
+//   2025-01-13 partial: 1 message  (Wed 15 Jan 10:00, the last in the export)
+// 1 January 2024 was a Monday, so 2024 has Mondays 1 Jan to 30 Dec, which is 53. 1 January 2025 was a Wednesday, so 2025
+// starts on Monday 6 January and runs to Monday 29 December, which is 52.
+const newYear: ChatModel = {
+  conversations: [
+    {
+      messages: [text('2024-12-11T10:00:00Z'), ...run('2024-12-17T10:00:00Z', 3), ...run('2024-12-24T10:00:00Z', 5), text('2024-12-31T23:30:00Z'), text('2025-01-02T10:00:00Z'), ...run('2025-01-07T10:00:00Z', 7), text('2025-01-15T10:00:00Z')],
+    },
+  ],
+}
+
+describe('skyline by year', () => {
+  it('gives each year the Mondays that fall inside it', () => {
+    const y2024 = weeksOfYear(2024)
+    expect(y2024).toHaveLength(53)
+    expect([y2024[0], y2024[1], y2024.at(-1)]).toEqual(['2024-01-01', '2024-01-08', '2024-12-30'])
+    const y2025 = weeksOfYear(2025)
+    expect(y2025).toHaveLength(52)
+    expect([y2025[0], y2025.at(-1)]).toEqual(['2025-01-06', '2025-12-29'])
+    expect(weeksOfYear(2026)).toHaveLength(52)
+    expect(weeksOfYear(2023)[0]).toBe('2023-01-02')
+  })
+
+  it('lists the years the export reaches and defaults to the year of the busiest complete week', () => {
+    const data = build(newYear, 'UTC')
+    expect(skylineYears(data)).toEqual([2024, 2025])
+    expect(data.busiest).toBe('2025-01-06')
+    expect(defaultYear(data)).toBe(2025)
+  })
+
+  it('puts the week that reaches into January in the year of its Monday', () => {
+    const data = build(newYear, 'UTC')
+    const last2024 = yearView(data, 2024).buildings.at(-1)!
+    expect([last2024.start, last2024.state, last2024.messages]).toEqual(['2024-12-30', 'full', 2])
+    expect(yearView(data, 2025).buildings[0].start).toBe('2025-01-06')
+  })
+
+  it('draws weeks outside the export as empty lots, never as zero, and keeps the slot count for the whole year', () => {
+    const view = yearView(build(newYear, 'UTC'), 2024)
+    expect(view.buildings).toHaveLength(53)
+    expect(view.buildings.slice(0, 2).map((b) => [b.start, b.state, b.messages, b.height, b.windows])).toEqual([
+      ['2024-01-01', 'outside', 0, 0, 0],
+      ['2024-01-08', 'outside', 0, 0, 0],
+    ])
+    expect(view.buildings.filter((b) => b.state !== 'outside').map((b) => b.start)).toEqual(['2024-12-09', '2024-12-16', '2024-12-23', '2024-12-30'])
+  })
+
+  it('hangs the moon over the busiest complete week of each year', () => {
+    const data = build(newYear, 'UTC')
+    expect(yearView(data, 2024).busiest).toBe('2024-12-23')
+    expect(yearView(data, 2025).busiest).toBe('2025-01-06')
+  })
+
+  it('never gives a partial week the moon, even when it is the tallest of its year', () => {
+    const model: ChatModel = {
+      conversations: [{ messages: [...run('2024-12-11T10:00:00Z', 9), ...run('2024-12-17T10:00:00Z', 3), ...run('2024-12-24T10:00:00Z', 5), ...run('2024-12-31T10:00:00Z', 2), ...run('2025-01-07T10:00:00Z', 4), text('2025-01-15T10:00:00Z')] }],
+    }
+    const data = build(model, 'UTC')
+    expect(yearView(data, 2024).buildings.find((b) => b.start === '2024-12-09')).toMatchObject({ state: 'partial', messages: 9 })
+    expect(yearView(data, 2024).busiest).toBe('2024-12-23')
+  })
+
+  it('gives a year with no complete week no moon and no busiest, and the earlier week wins a tie', () => {
+    const data = build(newYear, 'UTC')
+    expect(yearView(data, 2030).busiest).toBeNull()
+    const tied: ChatModel = { conversations: [{ messages: [text('2025-03-05T10:00:00Z'), ...run('2025-03-11T10:00:00Z', 4), ...run('2025-03-18T10:00:00Z', 4), text('2025-03-26T10:00:00Z')] }] }
+    expect(yearView(build(tied, 'UTC'), 2025).busiest).toBe('2025-03-10')
+  })
+
+  it('keeps one window scale for every year', () => {
+    const data = build(newYear, 'UTC')
+    expect(yearView(data, 2024).perWindow).toBe(data.perWindow)
+    expect(yearView(data, 2025).perWindow).toBe(data.perWindow)
+  })
+
+  it('counts a Berlin week with the daylight saving change by local date', () => {
+    // Berlin clocks went forward on Sunday 29 March 2026, so 22:30 UTC that day is 00:30 on Monday 30 March.
+    const model: ChatModel = { conversations: [{ messages: [text('2026-03-29T00:30:00Z'), text('2026-03-29T10:00:00Z'), text('2026-03-29T17:30:00Z'), text('2026-03-29T22:30:00Z')] }] }
+    const view = yearView(build(model, 'Europe/Berlin'), 2026)
+    expect(view.buildings).toHaveLength(52)
+    expect([view.buildings[0].start, view.buildings.at(-1)!.start]).toEqual(['2026-01-05', '2026-12-28'])
+    expect(view.buildings.filter((b) => b.state !== 'outside').map((b) => [b.start, b.messages, b.night])).toEqual([
+      ['2026-03-23', 3, 2],
+      ['2026-03-30', 1, 1],
+    ])
+  })
+
+  it('steps one week and crosses into the next or previous year at the edges', () => {
+    const data = build(newYear, 'UTC')
+    expect(stepWeek(data, '2024-12-23', 1)).toBe('2024-12-30')
+    expect(stepWeek(data, '2024-12-30', 1)).toBe('2025-01-06')
+    expect(stepWeek(data, '2025-01-06', -1)).toBe('2024-12-30')
+    expect(stepWeek(data, '2024-01-01', -1)).toBe('2024-01-01')
+    expect(stepWeek(data, '2025-12-29', 1)).toBe('2025-12-29')
   })
 })

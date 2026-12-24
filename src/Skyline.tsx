@@ -1,5 +1,19 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { BUILDING_GAP, BUILDING_WIDTH, SKYLINE_HEIGHT, WINDOW_ROW, type Building, type Skyline as SkylineData } from './core/skyline'
+import {
+  BUILDING_GAP,
+  BUILDING_WIDTH,
+  defaultYear,
+  homeWeek,
+  SKYLINE_HEIGHT,
+  skylineYears,
+  stepWeek,
+  WINDOW_HEIGHT,
+  WINDOW_ROW,
+  weekYear,
+  yearView,
+  type Building,
+  type Skyline as SkylineData,
+} from './core/skyline'
 import {
   formatCount,
   SKYLINE_CAPTION,
@@ -8,12 +22,13 @@ import {
   SKYLINE_EXPLORE,
   SKYLINE_LABEL,
   SKYLINE_TITLE,
+  SKYLINE_YEAR_LABEL,
   skylineDetail,
   skylineHeadline,
+  skylineStateText,
   skylineValueText,
   TIMELINE_TO_CHART,
   TIMELINE_TO_TABLE,
-  timelineStateText,
 } from './core/copy'
 import { skylineMethod } from './core/methods'
 import { dayText } from './dates'
@@ -21,7 +36,7 @@ import { Method } from './Method'
 
 const PITCH = BUILDING_WIDTH + BUILDING_GAP
 const GROUND = 2
-// The marker on the chosen week reaches past the building so it stays visible when buildings are thin.
+// The marker on the chosen week reaches past the building so it stays visible when buildings are thin, and above the tallest roof so a selected outline never leaves it.
 const CURSOR_REACH = 2
 // Windows light in a stagger that ends, with the last one's own fade, inside 650 ms.
 const FADE_MS = 300
@@ -31,52 +46,66 @@ const MOON = 'M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z'
 
 function windowsPath(building: Building, x: number) {
   let path = ''
-  for (let k = 0; k < building.windows; k++) path += `M${x + 1} ${SKYLINE_HEIGHT - (k + 1) * WINDOW_ROW + 1}h${BUILDING_WIDTH - 2}v2h-${BUILDING_WIDTH - 2}z`
+  for (let k = 0; k < building.windows; k++) path += `M${x + 1} ${SKYLINE_HEIGHT - (k + 1) * WINDOW_ROW + 1}h${BUILDING_WIDTH - 2}v${WINDOW_HEIGHT}h-${BUILDING_WIDTH - 2}z`
   return path
 }
 
 type Props = { skyline: SkylineData; onExplore: (start: string) => void }
 
-export function Skyline({ skyline, onExplore }: Props) {
-  const { buildings, perWindow, busiest } = skyline
+export function Skyline(props: Props) {
+  return props.skyline.buildings.length === 0 ? null : <YearSkyline {...props} />
+}
+
+function YearSkyline({ skyline, onExplore }: Props) {
+  const years = useMemo(() => skylineYears(skyline), [skyline])
+  const [pinned, setPinned] = useState(() => homeWeek(yearView(skyline, defaultYear(skyline))))
+  const year = weekYear(pinned)
+  const view = useMemo(() => yearView(skyline, year), [skyline, year])
+  const { buildings, busiest } = view
+  const perWindow = skyline.perWindow
   const count = buildings.length
-  const home = useMemo(() => {
-    const moon = buildings.findIndex((b) => b.start === busiest)
-    if (moon >= 0) return moon
-    return Math.max(0, buildings.reduce((best, b, i) => (b.messages > buildings[best].messages ? i : best), 0))
-  }, [buildings, busiest])
-  const [pinned, setPinned] = useState(home)
+  const home = homeWeek(view)
   const [preview, setPreview] = useState<number | null>(null)
   const [asTable, setAsTable] = useState(false)
-  // Hiding the chart cancels its animations, so once it has been left the windows stay lit instead of lighting again.
+  // Hiding the chart cancels its animations, and a new year draws new windows, so once either has happened the windows stay lit instead of lighting again.
   const [settled, setSettled] = useState(false)
   const chart = useRef<HTMLDivElement>(null)
-  if (count === 0) return null
 
-  const shown = buildings[preview ?? pinned]
-  const current = buildings[pinned]
+  const pinnedIndex = buildings.findIndex((b) => b.start === pinned)
+  const shownIndex = preview ?? pinnedIndex
+  const shown = buildings[shownIndex]
+  const current = buildings[pinnedIndex]
+  const moonIndex = buildings.findIndex((b) => b.start === busiest)
   const clamp = (index: number) => Math.max(0, Math.min(count - 1, index))
   const weekAt = (clientX: number) => {
     const box = chart.current!.getBoundingClientRect()
     return clamp(Math.floor(((clientX - box.left) / box.width) * count))
   }
+  const choose = (start: string) => {
+    if (weekYear(start) !== year) setSettled(true)
+    setPreview(null)
+    setPinned(start)
+  }
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId)
-    setPreview(null)
-    setPinned(weekAt(event.clientX))
+    choose(buildings[weekAt(event.clientX)].start)
   }
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (event.buttons === 0) setPreview(weekAt(event.clientX))
-    else setPinned(weekAt(event.clientX))
+    else choose(buildings[weekAt(event.clientX)].start)
   }
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const moves: Record<string, number> = { ArrowLeft: pinned - 1, ArrowRight: pinned + 1, Home: 0, End: count - 1, Escape: home }
-    const next = Object.hasOwn(moves, event.key) ? moves[event.key] : undefined
-    if (next === undefined) return
+    const moves: Record<string, () => string> = {
+      ArrowLeft: () => stepWeek(skyline, pinned, -1),
+      ArrowRight: () => stepWeek(skyline, pinned, 1),
+      Home: () => buildings[0].start,
+      End: () => buildings[count - 1].start,
+      Escape: () => home,
+    }
+    if (!Object.hasOwn(moves, event.key)) return
     event.preventDefault()
-    setPreview(null)
-    setPinned(clamp(next))
+    choose(moves[event.key]())
   }
 
   return (
@@ -86,6 +115,13 @@ export function Skyline({ skyline, onExplore }: Props) {
       </h2>
       <div className="skyline-head">
         <span className="skyline-label">{SKYLINE_DEMO_LABEL}</span>
+        <div className="zoom" role="group" aria-label={SKYLINE_YEAR_LABEL}>
+          {years.map((y) => (
+            <button key={y} type="button" className="choice seg" aria-pressed={y === year} onClick={() => choose(homeWeek(yearView(skyline, y)))}>
+              {y}
+            </button>
+          ))}
+        </div>
         <button
           type="button"
           className="choice link"
@@ -108,26 +144,26 @@ export function Skyline({ skyline, onExplore }: Props) {
           aria-orientation="horizontal"
           aria-valuemin={1}
           aria-valuemax={count}
-          aria-valuenow={pinned + 1}
+          aria-valuenow={pinnedIndex + 1}
           aria-valuetext={skylineValueText(dayText(current.start), current)}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerLeave={() => setPreview(null)}
           onKeyDown={onKeyDown}
         >
-          {busiest !== null && (
-            <svg className="moon" data-testid="skyline-moon" viewBox="0 0 24 24" aria-hidden="true" style={{ left: `${((home + 0.5) / count) * 100}%` }}>
+          {moonIndex >= 0 && (
+            <svg className="moon" data-testid="skyline-moon" viewBox="0 0 24 24" aria-hidden="true" style={{ left: `${((moonIndex + 0.5) / count) * 100}%` }}>
               <path d={MOON} />
             </svg>
           )}
-          <svg viewBox={`0 0 ${count * PITCH} ${SKYLINE_HEIGHT + GROUND}`} preserveAspectRatio="none" aria-hidden="true">
-            <rect className="cursor" x={(preview ?? pinned) * PITCH - CURSOR_REACH} y={0} width={BUILDING_WIDTH + 2 * CURSOR_REACH} height={SKYLINE_HEIGHT + GROUND} />
+          <svg viewBox={`0 ${-CURSOR_REACH} ${count * PITCH} ${SKYLINE_HEIGHT + GROUND + CURSOR_REACH}`} preserveAspectRatio="none" aria-hidden="true">
+            <rect className="cursor" x={shownIndex * PITCH - CURSOR_REACH} y={-CURSOR_REACH} width={BUILDING_WIDTH + 2 * CURSOR_REACH} height={SKYLINE_HEIGHT + GROUND + CURSOR_REACH} />
             {buildings.map((building, i) => {
               const x = i * PITCH
               const height = Math.max(building.height, 1)
               const delay = count < 2 ? 0 : Math.round((i / (count - 1)) * (LIGHT_UP_MS - FADE_MS))
               return (
-                <g key={building.start} data-testid="skyline-building" className={`building ${building.state}`}>
+                <g key={building.start} data-testid="skyline-building" className={`building ${building.state}${i === shownIndex ? ' selected' : ''}`}>
                   <rect x={x} y={SKYLINE_HEIGHT - height} width={BUILDING_WIDTH} height={height} />
                   {building.windows > 0 && <path className={settled ? 'windows settled' : 'windows'} data-windows d={windowsPath(building, x)} style={{ animationDelay: `${delay}ms` }} />}
                 </g>
@@ -139,7 +175,7 @@ export function Skyline({ skyline, onExplore }: Props) {
 
         <div className="skyline-read" data-testid="skyline-readout">
           <p className="insight">
-            {skylineHeadline(dayText(shown.start), shown, shown.start === busiest)}
+            {skylineHeadline(dayText(shown.start), shown, shown.start === busiest, year)}
             <span className="insight-support">{skylineDetail(shown, perWindow)}</span>
           </p>
           <button type="button" className="choice" onClick={() => onExplore(current.start)}>
@@ -168,7 +204,7 @@ export function Skyline({ skyline, onExplore }: Props) {
                   <td>{b.state === 'outside' ? 'Unknown' : formatCount(b.messages)}</td>
                   <td>{b.state === 'outside' ? 'Unknown' : formatCount(b.night)}</td>
                   <td>{b.state === 'outside' ? 'Unknown' : formatCount(b.conversations)}</td>
-                  <td>{timelineStateText('week', b.state)}</td>
+                  <td>{skylineStateText(b.state)}</td>
                 </tr>
               ))}
             </tbody>

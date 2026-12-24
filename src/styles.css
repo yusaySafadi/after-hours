@@ -8,6 +8,7 @@
   --pink: #f3a8d8;
   --pink-ink: #1a1433;
   --bar: #7a6cb8;
+  --tower: #6a5eaa;
 
   --s1: 0.25rem;
   --s2: 0.5rem;
@@ -1019,37 +1020,78 @@ select,
   font-size: var(--t-xs);
 }
 
+.main:has(.landing) {
+  padding-top: var(--s3);
+}
+
 .landing {
   display: grid;
-  gap: var(--s5);
+  gap: var(--s3);
   grid-template-areas:
-    'copy'
+    'title'
+    'lede'
+    'note'
     'actions'
     'preview';
 }
 
+/* The copy block only groups the text, so its parts can sit in the landing grid beside the actions on a wide screen. */
 .landing-copy {
-  grid-area: copy;
+  display: contents;
+}
+
+.landing h1 {
+  grid-area: title;
 }
 
 .landing-actions {
   grid-area: actions;
+  margin-top: var(--s2);
 }
 
 .landing-preview {
   grid-area: preview;
   min-width: 0;
+  margin-top: var(--s2);
 }
 
 .landing .lede {
+  grid-area: lede;
+  margin-top: 0;
   max-width: var(--measure);
 }
 
 .landing-copy .note {
-  margin-top: var(--s3);
+  grid-area: note;
+  margin-top: 0;
+}
+
+.landing .reading:empty {
+  margin: 0;
+  min-height: 0;
+}
+
+@media (min-width: 60rem) {
+  .landing {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--s5);
+    grid-template-areas:
+      'title title'
+      'lede actions'
+      'note actions'
+      'preview preview';
+  }
+
+  .landing-actions {
+    margin-top: 0;
+  }
 }
 
 .landing-actions > .choices {
+  margin-top: 0;
+}
+
+.landing .zipform {
   margin-top: 0;
 }
 
@@ -1063,9 +1105,16 @@ select,
 
 .skyline-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--s3);
+  gap: var(--s1) var(--s3);
+}
+
+.skyline .zoom {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
 }
 
 .skyline-label {
@@ -1100,7 +1149,7 @@ select,
 }
 
 .skyline .building rect {
-  fill: var(--bar);
+  fill: var(--tower);
 }
 
 .skyline .building.partial rect {
@@ -1110,9 +1159,16 @@ select,
   vector-effect: non-scaling-stroke;
 }
 
+.skyline .building.selected rect {
+  stroke: var(--moon);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Dim enough that the cream outline of the chosen week reaches 3 to 1 on it, bright enough to reach 3 to 1 on the chart. */
 .skyline .cursor {
   fill: var(--pink);
-  fill-opacity: 0.8;
+  fill-opacity: 0.5;
 }
 
 .skyline .windows {
@@ -1144,6 +1200,11 @@ select,
 
   .skyline-chart > svg:not(.moon) {
     height: 12rem;
+  }
+
+  .skyline-head .zoom {
+    order: 3;
+    flex-basis: 100%;
   }
 }
 

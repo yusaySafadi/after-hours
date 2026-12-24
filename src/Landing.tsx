@@ -75,12 +75,15 @@ export function Landing({ timeZone, onExplore, heading, passwordField, zipName, 
       <p className="step reading" role="status" data-testid="reading-step">
         {reading ?? ''}
       </p>
-      <p className="note" id="open-note">
-        Choose the folder you extracted from your Grindr export. Your browser may say it will upload the files. It only lets this page read them, and nothing is sent anywhere.
+      <p className="note privacy">
+        Processed locally. Nothing uploaded or stored. <a href="#check">How privacy works</a>
       </p>
 
       <details className="zipform" open={zipName ? true : undefined}>
-      <summary>Open a ZIP file</summary>
+      <summary>Open a ZIP file or get folder help</summary>
+      <p className="note" id="open-note">
+        Choose the folder you extracted from your Grindr export. Your browser may say it will upload the files. It only lets this page read them, and nothing is sent anywhere.
+      </p>
       <form aria-label="Open the zip" onSubmit={submit}>
         <p className="note">
           Choose the zip you downloaded from Grindr and type its password. Only the reports are read. Photos and videos inside the zip are never opened, and the password stays in this page.
@@ -122,10 +125,6 @@ export function Landing({ timeZone, onExplore, heading, passwordField, zipName, 
         </div>
       </form>
       </details>
-
-      <p className="note">
-        Processed locally. Nothing uploaded or stored. <a href="#check">How privacy works</a>
-      </p>
       </div>
 
       <div className="landing-preview">
