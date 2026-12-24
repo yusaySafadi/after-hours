@@ -116,11 +116,11 @@ export function skylineHeadline(name: string, week: SkylineWeek, busiest: boolea
 
 export function skylineDetail(week: SkylineWeek, perWindow: number) {
   if (week.state === 'outside' || week.messages === 0) return ''
-  const conversations = `${formatCount(week.conversations)} ${week.conversations === 1 ? 'conversation' : 'conversations'}`
-  const night = week.night === 0 ? `None sent at night (${NIGHT_SPAN})` : `${formatCount(week.night)} sent at night (${NIGHT_SPAN})`
+  const conversations = `Across ${formatCount(week.conversations)} ${week.conversations === 1 ? 'conversation' : 'conversations'} that week.`
+  const night = `${week.night === 0 ? 'None' : formatCount(week.night)} sent at night (${NIGHT_SPAN}).`
   const windows = week.windows === 0 ? '' : ` ${formatCount(week.windows)} lit ${week.windows === 1 ? 'window' : 'windows'}, ${skylineWindowText(perWindow)}.`
   const partial = week.state === 'partial' ? ' Partial week: the chat report covers only part of it.' : ''
-  return `${night}, across ${conversations}.${windows}${partial}`
+  return `${conversations} ${night}${windows}${partial}`
 }
 
 export function skylineValueText(name: string, week: SkylineWeek) {

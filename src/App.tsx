@@ -102,7 +102,7 @@ export function App() {
     worker.current = null
   }
 
-  function start(request: WorkerRequest, demo: boolean) {
+  function start(request: WorkerRequest, demo: boolean, withIntro = true) {
     stopWorker()
     stopZipBusy()
     requested.current = null
@@ -158,7 +158,7 @@ export function App() {
         if (asked?.row !== answered?.row || asked?.hour !== answered?.hour) return
         setPassword('')
         setNotice(null)
-        const first = !introSeen() && introFacts(response.result)
+        const first = withIntro && !introSeen() && introFacts(response.result)
         setView({ name: first ? 'intro' : 'result', result: response.result, demo })
       } else if (response.wrongPassword) {
         setPassword('')
@@ -268,7 +268,7 @@ export function App() {
   const isDemo = (view.name === 'result' || view.name === 'intro') && view.demo
 
   function exploreWeek(weekStart: string) {
-    start({ kind: 'demo', timeZone }, true)
+    start({ kind: 'demo', timeZone }, true, false)
     setFocusWeek(weekStart)
   }
 

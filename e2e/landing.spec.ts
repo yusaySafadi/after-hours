@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
+import { test as plain } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { analyze } from '../src/core/analyze'
 import { demoExport } from '../src/core/demo'
@@ -37,7 +38,7 @@ test('the landing page shows the skyline of the made-up data under the chosen he
   await expect(page.getByTestId('skyline-building')).toHaveCount(weeks.length)
   await expect(page.getByTestId('skyline-moon')).toHaveCount(1)
   await expect(readout(page)).toContainText(`The week of ${dayText(busiest.start)} was the busiest complete week, with ${busiest.count.toLocaleString('en-GB')} messages.`)
-  await expect(readout(page)).toContainText(/sent at night \(18:00 to 06:00\), across \d+ conversations?\./)
+  await expect(readout(page)).toContainText(/Across \d+ conversations? that week\. [\d,]+ sent at night \(18:00 to 06:00\)\./)
   await expect(readout(page)).toContainText(/lit windows?, one for (each|every \d+) night messages?( or fewer)?\./)
 })
 
@@ -136,6 +137,17 @@ test('Explore this week opens the demo timeline at that week', async ({ page }) 
   await expect(chosen).toBeInViewport()
 })
 
+plain('Explore this week goes straight to the timeline on a first visit, while Explore the demo still shows the intro', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Explore this week' }).click()
+  await expect(page.locator('.timeline-bars li[aria-current="true"]')).toHaveCount(1)
+  await expect(page.getByTestId('intro-step')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Clear and close' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
+  await expect(page.getByTestId('intro-step')).toHaveText('1 of 5')
+})
+
 test('opening a real export discards the demo week', async ({ page }) => {
   const root = mkdtempSync(join(tmpdir(), 'after-hours-'))
   const folder = join(root, 'export')
@@ -191,6 +203,19 @@ test.describe('motion', () => {
       expect(endTime).toBeLessThanOrEqual(650)
       expect(iterations).toBe(1)
     }
+  })
+
+  test('switching to the table and back does not light the windows again', async ({ page }) => {
+    await page.goto('')
+    await expect(slider(page)).toBeVisible()
+    await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)))
+    await page.getByRole('button', { name: 'Show as a table' }).click()
+    await page.getByRole('button', { name: 'Show as a chart' }).click()
+    await expect(slider(page)).toBeVisible()
+    const running = await page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation && a.animationName === 'light' && a.playState === 'running').length)
+    expect(running).toBe(0)
+    const opacity = await page.locator('[data-windows]').first().evaluate((el) => getComputedStyle(el).opacity)
+    expect(opacity).toBe('1')
   })
 
   test.describe('reduced', () => {

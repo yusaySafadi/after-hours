@@ -1269,7 +1269,7 @@ select,
     animation: fade 180ms ease-out;
   }
 
-  .skyline .windows {
+  .skyline .windows:not(.settled) {
     animation: light 300ms ease-out both;
   }
 

@@ -48,6 +48,8 @@ export function Skyline({ skyline, onExplore }: Props) {
   const [pinned, setPinned] = useState(home)
   const [preview, setPreview] = useState<number | null>(null)
   const [asTable, setAsTable] = useState(false)
+  // Hiding the chart cancels its animations, so once it has been left the windows stay lit instead of lighting again.
+  const [settled, setSettled] = useState(false)
   const chart = useRef<HTMLDivElement>(null)
   if (count === 0) return null
 
@@ -84,7 +86,14 @@ export function Skyline({ skyline, onExplore }: Props) {
       </h2>
       <div className="skyline-head">
         <span className="skyline-label">{SKYLINE_DEMO_LABEL}</span>
-        <button type="button" className="choice link" onClick={() => setAsTable(!asTable)}>
+        <button
+          type="button"
+          className="choice link"
+          onClick={() => {
+            setSettled(true)
+            setAsTable(!asTable)
+          }}
+        >
           {asTable ? TIMELINE_TO_CHART : TIMELINE_TO_TABLE}
         </button>
       </div>
@@ -120,7 +129,7 @@ export function Skyline({ skyline, onExplore }: Props) {
               return (
                 <g key={building.start} data-testid="skyline-building" className={`building ${building.state}`}>
                   <rect x={x} y={SKYLINE_HEIGHT - height} width={BUILDING_WIDTH} height={height} />
-                  {building.windows > 0 && <path className="windows" data-windows d={windowsPath(building, x)} style={{ animationDelay: `${delay}ms` }} />}
+                  {building.windows > 0 && <path className={settled ? 'windows settled' : 'windows'} data-windows d={windowsPath(building, x)} style={{ animationDelay: `${delay}ms` }} />}
                 </g>
               )
             })}
