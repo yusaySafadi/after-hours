@@ -25,7 +25,7 @@ After Hours solves both. You open your export in the browser, you explore it as 
 - **Allowlist at the import boundary.** The importer copies only the fields a feature needs. Everything else, such as IP addresses, device IDs and profile text, is dropped before analysis ([ADR 0003](docs/adr/0003-allowlist-what-enters-the-model.md)).
 - **Message text stays in the worker.** Words are kept apart from the data model and reach the page only when you reveal one conversation. They are masked first ([ADR 0012](docs/adr/0012-message-text-stays-in-the-worker.md)).
 - **Nothing is saved between visits.** Closing the tab removes the export. Saving would leave a second copy on a possibly shared device ([ADR 0004](docs/adr/0004-no-saving-between-visits.md)).
-- **AGPL-3.0.** Anyone who hosts a changed copy must publish its source, so nobody can quietly run a version that collects exports ([ADR 0006](docs/adr/0006-agpl-licence.md)).
+- **AGPL-3.0.** Anyone who hosts a changed copy must offer its source to the people using it, so a modified version can be inspected. The licence does not stop a host from collecting exports; only reading the source can tell you ([ADR 0006](docs/adr/0006-agpl-licence.md)).
 
 ### Hosting and security policy
 
@@ -49,7 +49,7 @@ The app says this on screen, under "What this export can't tell you". The limits
 - **It holds only messages you sent.** Messages from other people are not in it. So there is no reply rate, no response time, no "who started it" and no ghosting ([ADR 0002](docs/adr/0002-no-metrics-about-the-other-person.md)).
 - **Conversations are anonymous.** A conversation has no name and no link to the other person. It cannot say who anyone was, or whether two conversations were with the same person.
 - **Each report covers its own span of time.** Dates outside a report's coverage are unknown, not quiet. The app hatches those periods instead of showing zero.
-- **A conversation may start before the export does.** A "first message" is the earliest one in the export. It may have been a reply, and the app flags it when it falls on the first day the export reaches.
+- **A conversation may start before the export does.** A "first message" is the earliest one in the chat report. It may have been a reply, and the app flags it when it falls on the first day the chat report reaches, in the viewing time zone. Other reports, such as locations, can reach back further.
 - **Masking is best effort.** Revealed text hides numbers, emails, links and handles with a pattern match. A phone number written out in words is not caught ([ADR 0012](docs/adr/0012-message-text-stays-in-the-worker.md)).
 
 ## How this was built
@@ -58,7 +58,7 @@ This is a solo hobby project, built with Claude Code (an AI coding agent) and re
 
 - **One ticket, one pull request.** Each ticket is built by an agent in its own git worktree and lands as a single PR.
 - **Review on every PR.** Copilot reviews each PR and so does the owner, and larger changes also get an agent code review. Each valid finding is fixed with a failing test first. CI runs type checks, unit tests and Playwright against the built site.
-- **PR previews.** Every PR is deployed to a preview URL on GitHub Pages, so changes can be tried before they merge.
+- **PR previews.** A PR from a branch in this repository is deployed to a preview URL on GitHub Pages, so changes can be tried before they merge. PRs from forks do not get one.
 - **Decisions are recorded.** Choices that were hard to reverse got an ADR in [`docs/adr/`](docs/adr/). The vocabulary lives in [`GLOSSARY.md`](GLOSSARY.md).
 - **Logic is testable without a browser.** Analysis is a pure function that runs in the worker. Unit tests use hand-computed expected values.
 - **Choices were measured.** The bundle budget (ADR 0011) and the library audit with CSP tests (ADR 0010) are examples. Large exports were timed on a real three-year export, keeping only timing medians: drawing long lists a chunk per frame took a time-zone change from 9.2 s to 0.25 s, and no main-thread task now runs over 50 ms.
