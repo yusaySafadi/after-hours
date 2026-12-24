@@ -16,7 +16,7 @@ We audited React Aria Components, Base UI, Radix and native HTML against our com
 
 ### What we measured
 
-Sizes are minified, gzipped and tree-shaken, with React external (esbuild, so treat them as within about 10 percent of a Vite build).
+Sizes are minified, gzipped and tree-shaken, with React external (esbuild 0.28.2, so treat them as within about 10 percent of a Vite build). Versions tested: `react-aria-components` 1.23.0 (with `react-aria` 3.54.0), `@base-ui/react` 1.10.0, and the Radix packages `@radix-ui/react-tooltip` 1.5.1, `@radix-ui/react-collapsible` 1.2.6, `@radix-ui/react-toggle-group` 1.2.6, `@radix-ui/react-dialog` 1.3.6 and `@radix-ui/react-select` 2.5.1, all on React 19.3.1. The CSP results below hold for these versions only.
 
 | Primitive | React Aria Components 1.23.0 | Base UI 1.10.0 | Radix |
 |---|---|---|---|
@@ -44,7 +44,7 @@ Use the platform before any library: `<details>` for disclosures, `<select>` for
 
 All four must hold, checked in this order:
 
-1. It passes the existing Playwright no-violation tests under the strict build CSP. Reading the source is not enough.
+1. A Playwright test under the strict build CSP mounts the primitive and exercises it in every state that can add styles (opened, closed, scrolled, on a touch device), and records zero policy violations. The existing no-violation tests only import an export and show the results, so passing them is not enough, and neither is reading the source.
 2. It fits the budget with at least 3 kB to spare.
 3. It fixes a keyboard or touch behaviour we have a failing test for and cannot fix in about 50 lines.
 4. It injects no `<style>`, or ships a switch that turns injection off.
