@@ -245,6 +245,11 @@ h1 {
   color: var(--dusk);
 }
 
+.reading {
+  margin: 0.75rem 0 0;
+  min-height: 1.5em;
+}
+
 .quiet {
   margin-top: 2rem;
 }

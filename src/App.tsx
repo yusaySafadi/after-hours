@@ -10,7 +10,7 @@ import { introFacts } from './core/intro'
 import { Result } from './Result'
 import { browserZone } from './TimeZonePicker'
 
-type View = { name: 'landing' } | { name: 'loading'; demo: boolean; step: string | null } | { name: 'intro' | 'result'; result: Analysis; demo: boolean } | { name: 'error'; message: string }
+type View = { name: 'landing' } | { name: 'intro' | 'result'; result: Analysis; demo: boolean } | { name: 'error'; message: string }
 
 export function App() {
   const [view, setView] = useState<View>({ name: 'landing' })
@@ -34,6 +34,7 @@ export function App() {
   const [notice, setNotice] = useState<string | null>(null)
   const [zipStep, setZipStep] = useState<string | null>(null)
   const [zipBusy, setZipBusy] = useState(false)
+  const [reading, setReading] = useState<string | null>(null)
   const [noticeKey, setNoticeKey] = useState(0)
   const stepTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -42,6 +43,7 @@ export function App() {
     stepTimer.current = null
     setZipBusy(false)
     setZipStep(null)
+    setReading(null)
   }
 
   useEffect(() => () => worker.current?.terminate(), [])
@@ -84,7 +86,7 @@ export function App() {
       }, 400)
     } else {
       setNotice(null)
-      setView({ name: 'loading', demo, step: null })
+      setReading(demo ? 'Reading the made-up export.' : 'Reading your export.')
     }
     const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
     worker.current = w
@@ -98,7 +100,7 @@ export function App() {
           onLanding = false
           stopZipBusy()
           setNotice(null)
-          setView({ name: 'loading', demo, step: response.step })
+          setReading(response.step)
         }
         return
       }
@@ -123,7 +125,6 @@ export function App() {
         setPassword('')
         setNotice(response.message)
         setNoticeKey((key) => key + 1)
-        if (!onLanding) setView({ name: 'landing' })
         stopWorker()
       } else {
         setNotice(null)
@@ -213,7 +214,7 @@ export function App() {
     setView({ name: 'landing' })
   }
 
-  const isDemo = (view.name === 'result' || view.name === 'intro' || view.name === 'loading') && view.demo
+  const isDemo = (view.name === 'result' || view.name === 'intro') && view.demo
 
   return (
     <div className="page">
@@ -254,6 +255,7 @@ export function App() {
             notice={notice}
             busy={zipBusy}
             busyStep={zipStep}
+            reading={reading}
             noticeKey={noticeKey}
             onOpen={() => picker.current?.click()}
             onDemo={() => start({ kind: 'demo', timeZone }, true)}
@@ -261,17 +263,6 @@ export function App() {
             onPassword={setPassword}
             onOpenZip={openZip}
           />
-        )}
-
-        {!onCheck && view.name === 'loading' && (
-          <section aria-labelledby="title">
-            <h1 id="title" ref={heading} tabIndex={-1}>
-              Counting your nights
-            </h1>
-            <p role="status" className="lede">
-              {view.step ?? (view.demo ? 'Reading the made-up export.' : 'Reading your export.')}
-            </p>
-          </section>
         )}
 
         {!onCheck && view.name === 'intro' && (
