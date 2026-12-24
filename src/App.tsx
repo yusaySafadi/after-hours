@@ -96,6 +96,7 @@ export function App() {
         setPassword('')
         setNotice(response.message)
         setNoticeKey((key) => key + 1)
+        if (!onLanding) setView({ name: 'landing' })
         stopWorker()
       } else {
         setNotice(null)

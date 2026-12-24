@@ -86,6 +86,21 @@ test('a wrong password asks again on the same screen and keeps the chosen zip', 
   await expect(page.getByRole('heading', { name: 'Your export', exact: true })).toBeAttached()
 })
 
+test('a wrong password found after the chat report returns to the password field', async ({ page }) => {
+  await page.goto('')
+  await chooseZip(page, await zipOnDisk('mixed.zip', await makeZip({ unencrypted: ['chat_report'] })))
+  await page.getByLabel('Zip password').fill('not-the-made-up-password')
+  await page.getByRole('button', { name: 'Open the zip' }).click()
+
+  await expect(page.getByRole('alert')).toHaveText('That password did not open the zip. Check it and try again.')
+  await expect(page.getByLabel('Zip password')).toBeFocused()
+  await expect(page.getByTestId('zip-name')).toHaveText('Chosen: mixed.zip')
+
+  await page.getByLabel('Zip password').fill(MADE_UP_PASSWORD)
+  await page.getByRole('button', { name: 'Open the zip' }).click()
+  await expect(page.getByRole('heading', { name: 'Your export', exact: true })).toBeAttached()
+})
+
 test('choosing another zip while one is opening cancels the first', async ({ page }) => {
   const demo = demoExport()
   const small = { chat_report: { conversations: demo.chat_report.conversations.slice(0, 1) } }
