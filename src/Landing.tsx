@@ -9,6 +9,7 @@ type Props = {
   noticeKey: number
   busy: boolean
   busyStep: string | null
+  reading: string | null
   onOpen: () => void
   onDemo: () => void
   onPickZip: () => void
@@ -16,7 +17,7 @@ type Props = {
   onOpenZip: () => void
 }
 
-export function Landing({ heading, passwordField, zipName, password, notice, noticeKey, busy, busyStep, onOpen, onDemo, onPickZip, onPassword, onOpenZip }: Props) {
+export function Landing({ heading, passwordField, zipName, password, notice, noticeKey, busy, busyStep, reading, onOpen, onDemo, onPickZip, onPassword, onOpenZip }: Props) {
   function submit(event: FormEvent) {
     event.preventDefault()
     if (zipName && !busy) onOpenZip()
@@ -39,6 +40,9 @@ export function Landing({ heading, passwordField, zipName, password, notice, not
           Try with made-up data
         </button>
       </div>
+      <p className="step reading" role="status" data-testid="reading-step">
+        {reading ?? ''}
+      </p>
       <p className="note" id="open-note">
         Choose the folder you extracted from your Grindr export. Your browser may say it will upload the files. It only lets this page read them, and nothing is sent anywhere.
       </p>

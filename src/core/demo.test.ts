@@ -8,6 +8,12 @@ describe('demoExport', () => {
     expect(demoExport(1)).not.toEqual(demoExport(2))
   })
 
+  it('grows by whole demos with the scale and keeps the first demo as it was', () => {
+    const big = demoExport(1, 10)
+    expect(big.chat_report.conversations).toHaveLength(1500)
+    expect(big.chat_report.conversations.slice(0, 150)).toEqual(demoExport(1).chat_report.conversations)
+  })
+
   it('passes through analyze with messages inside the made-up coverage window', () => {
     const result = analyze(demoExport())
     expect(result.totalMessages).toBeGreaterThan(100)

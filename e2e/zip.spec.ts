@@ -181,3 +181,23 @@ test('imports a zip with no foreign request and no policy violation', async ({ p
   expect(foreign).toEqual([])
   expect(problems).toEqual([])
 })
+
+test('the zip button stays busy until the result is shown, so choosing another zip cancels the open one', async ({ page }) => {
+  await page.goto('')
+  await chooseZip(page, await zipOnDisk())
+  await page.getByLabel('Zip password').fill(MADE_UP_PASSWORD)
+  await page.evaluate(() => {
+    const w = window as unknown as { log: string[] }
+    w.log = []
+    const button = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Open the zip')!
+    new MutationObserver(() => {
+      if (!button.isConnected) w.log.push('gone')
+      else if (button.getAttribute('aria-busy') !== 'true') w.log.push('idle')
+    }).observe(document.body, { attributes: true, childList: true, subtree: true })
+  })
+  await page.getByRole('button', { name: 'Open the zip' }).click()
+  await expect(page.getByTestId('total')).toBeVisible()
+  const log = await page.evaluate(() => (window as unknown as { log: string[] }).log)
+  expect(log).toContain('gone')
+  expect(log.slice(0, log.indexOf('gone'))).not.toContain('idle')
+})
