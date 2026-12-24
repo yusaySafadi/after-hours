@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { DEFAULT_SORT, sortRows, spanText, type ConversationRow, type SortDirection, type SortKey } from './core/conversations'
 import { dayText } from './dates'
-import { CONVERSATIONS_TITLE, DETAIL_PLACEHOLDER, NO_CONVERSATIONS, SIZE_CAPTION, SPAN_CAPTION, START_CAPTION } from './core/copy'
+import { CONVERSATIONS_TITLE, formatCount, DETAIL_PLACEHOLDER, NO_CONVERSATIONS, SIZE_CAPTION, SPAN_CAPTION, START_CAPTION } from './core/copy'
 
 function startText({ startDate, startTime }: ConversationRow) {
   return `${dayText(startDate)}, ${startTime}`
@@ -31,7 +31,7 @@ export function ConversationList({ rows }: { rows: ConversationRow[] }) {
         <p className="note">{NO_CONVERSATIONS}</p>
       ) : (
         <div className="conversations-split">
-          <div className="scroll" tabIndex={0} role="region" aria-label="Scrollable conversation list">
+          <div className="scroll bounded" tabIndex={0} role="region" aria-label="Scrollable conversation list">
             <table className="conversation-table">
               <thead>
                 <tr>
@@ -54,7 +54,7 @@ export function ConversationList({ rows }: { rows: ConversationRow[] }) {
                   <tr key={row.key}>
                     <td>{startText(row)}</td>
                     <td>
-                      <span className="bar-value">{row.size}</span>
+                      <span className="bar-value">{formatCount(row.size)}</span>
                       <span className="bar" aria-hidden="true">
                         <span style={{ width: `${(row.size / maxSize) * 100}%` }} />
                       </span>

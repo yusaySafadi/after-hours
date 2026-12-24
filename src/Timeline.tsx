@@ -1,9 +1,7 @@
 import { useState } from 'react'
-import { TIMELINE_NOTE, TIMELINE_STATE_TEXT, TIMELINE_TITLE, TIMELINE_TO_CHART, TIMELINE_TO_TABLE, timelineCountText } from './core/copy'
+import { formatCount, TIMELINE_NOTE, TIMELINE_STATE_TEXT, TIMELINE_TITLE, TIMELINE_TO_CHART, TIMELINE_TO_TABLE, timelineCountText } from './core/copy'
 import type { TimelineMonth } from './core/timeline'
-
-const longMonth = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-const shortMonth = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' })
+import { longMonth, shortMonth } from './dates'
 
 function at(month: string) {
   const [year, number] = month.split('-').map(Number)
@@ -43,7 +41,7 @@ function MonthBars({ months }: { months: TimelineMonth[] }) {
               <li key={m.month} className={`month ${m.state}`} data-testid="month">
                 <span className="sr-only">{describe(m)}</span>
                 <span className="count" aria-hidden="true">
-                  {m.state === 'outside' ? '' : m.count.toLocaleString('en-GB')}
+                  {m.state === 'outside' ? '' : formatCount(m.count)}
                 </span>
                 <span className="well" aria-hidden="true">
                   {m.state === 'outside' ? <span className="hatch" /> : <span className="bar" style={{ height: `${(m.count / busiest) * 100}%` }} />}
@@ -82,7 +80,7 @@ function MonthBars({ months }: { months: TimelineMonth[] }) {
 
 function MonthTable({ months }: { months: TimelineMonth[] }) {
   return (
-    <div className="scroll" tabIndex={0} role="region" aria-label="Scrollable month view">
+    <div className="scroll bounded" tabIndex={0} role="region" aria-label="Scrollable month view">
       <table className="week-table" data-testid="timeline-table">
         <caption className="sr-only">Messages sent in each month</caption>
         <thead>
@@ -96,7 +94,7 @@ function MonthTable({ months }: { months: TimelineMonth[] }) {
           {months.map((m) => (
             <tr key={m.month}>
               <th scope="row">{longMonth.format(at(m.month))}</th>
-              <td>{m.state === 'outside' ? 'Unknown' : m.count.toLocaleString('en-GB')}</td>
+              <td>{m.state === 'outside' ? 'Unknown' : formatCount(m.count)}</td>
               <td>{TIMELINE_STATE_TEXT[m.state]}</td>
             </tr>
           ))}

@@ -62,7 +62,7 @@ export const TIMELINE_STATE_TEXT = {
 } as const
 
 export function timelineCountText(count: number) {
-  return `${count.toLocaleString('en-GB')} ${count === 1 ? 'message' : 'messages'}`
+  return `${formatCount(count)} ${count === 1 ? 'message' : 'messages'}`
 }
 
 export const CONVERSATIONS_TITLE = 'Your conversations'

@@ -1,6 +1,7 @@
 import type { Ref } from 'react'
 import { problemText, type Analysis } from './core/analyze'
 import { ConversationList } from './ConversationList'
+import { formatCount } from './core/copy'
 import { Coverage } from './Coverage'
 import { dayText } from './dates'
 import { Heatmap } from './Heatmap'
@@ -22,14 +23,14 @@ export function Result({ heading, result, demo, timeZone, onZone, onClear }: Pro
       <h1 id="title" ref={heading} tabIndex={-1} className="sr-only">
         {demo ? 'Your made-up export' : 'Your export'}
       </h1>
-      <p className="number" data-testid="total">{result.totalMessages.toLocaleString('en-GB')}</p>
+      <p className="number" data-testid="total">{formatCount(result.totalMessages)}</p>
       <p className="lede">messages sent{rangeText(result)}</p>
       <p className="note">
-        Counted from the chat report, in {result.conversationCount.toLocaleString('en-GB')} conversations. A duplicate record counts once.
+        Counted from the chat report, in {formatCount(result.conversationCount)} conversations. A duplicate record counts once.
       </p>
       {result.unknownTypeCount > 0 && (
         <p className="note">
-          {result.unknownTypeCount.toLocaleString('en-GB')} of them have no message type in the export. They are counted as unknown type.
+          {formatCount(result.unknownTypeCount)} of them have no message type in the export. They are counted as unknown type.
         </p>
       )}
       {result.problems.length > 0 && (

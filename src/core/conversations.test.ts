@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { conversationRows, sortRows, spanText } from './conversations'
+import { conversationRows as rowsOf, sortRows, spanText } from './conversations'
+import { localise } from './local'
+import type { ChatModel } from './normalise'
 
 const at = (iso: string) => Date.parse(iso)
+const conversationRows = (chat: ChatModel, zone: string) => rowsOf(localise(chat, zone).conversations)
 const m = (iso: string) => ({ at: at(iso), type: 'Text' as const })
 
 // Worked out by hand. Messages are deliberately out of order inside a conversation.
