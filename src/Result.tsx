@@ -2,7 +2,9 @@ import { useRef, type Ref } from 'react'
 import { problemText, type Analysis, type WeekCell } from './core/analyze'
 import { ConversationList } from './ConversationList'
 import type { Reveal } from './ConversationDetail'
-import { formatCount } from './core/copy'
+import { DUPLICATE_RULE, formatCount } from './core/copy'
+import { TOTAL_METHOD } from './core/methods'
+import { Method } from './Method'
 import type { ConversationDetail } from './core/detail'
 import { Coverage } from './Coverage'
 import { dayText } from './dates'
@@ -48,8 +50,9 @@ export function Result({ heading, result, demo, timeZone, onZone, cell, onCell, 
       <p className="number" data-testid="total">{formatCount(result.totalMessages)}</p>
       <p className="lede">messages sent{rangeText(result)}</p>
       <p className="note">
-        Counted from the chat report, in {formatCount(result.conversationCount)} conversations. A duplicate record counts once.
+        Counted from the chat report, in {formatCount(result.conversationCount)} conversations. {DUPLICATE_RULE}
       </p>
+      <Method lines={TOTAL_METHOD} />
       {result.unknownTypeCount > 0 && (
         <p className="note">
           {formatCount(result.unknownTypeCount)} of them have no message type in the export. They are counted as unknown type.

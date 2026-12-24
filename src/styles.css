@@ -852,3 +852,23 @@ h1 {
   border: 2px dashed var(--pink);
   border-bottom: 0;
 }
+
+.method {
+  margin-top: 0.75rem;
+  max-width: 44ch;
+  font-size: 0.9375rem;
+}
+
+.method p {
+  margin-top: 0.75rem;
+  color: var(--dusk);
+}
+
+.method summary {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--moon);
+  text-decoration: underline;
+}

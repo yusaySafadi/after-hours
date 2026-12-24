@@ -23,6 +23,8 @@ import {
   TEXT_LOADING,
   textCutText,
 } from './core/copy'
+import { FACTS_METHOD } from './core/methods'
+import { Method } from './Method'
 import { TEXT_LIMIT, type RevealedText } from './core/reveal'
 import { dayText } from './dates'
 
@@ -99,6 +101,7 @@ export function ConversationDetail({ detail, heading, reveal, onClose }: Props) 
           </ul>
         </dd>
       </dl>
+      <Method lines={FACTS_METHOD} />
       <h4>{DETAIL_TIMELINE_TITLE}</h4>
       <label className="reveal">
         <input type="checkbox" checked={reveal.shown} aria-describedby="reveal-note" onChange={(event) => reveal.onChange(event.target.checked)} /> {SHOW_TEXT}

@@ -387,6 +387,8 @@ test.describe('opening a conversation', () => {
     await page.keyboard.press('Tab')
     await expect(detail.getByRole('button', { name: 'Close conversation' })).toBeFocused()
     await page.keyboard.press('Tab')
+    await expect(detail.locator('summary')).toBeFocused()
+    await page.keyboard.press('Tab')
     await expect(detail.getByRole('checkbox', { name: 'Show text' })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(detail.getByRole('region', { name: 'Scrollable message timeline' })).toBeFocused()

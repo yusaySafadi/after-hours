@@ -46,8 +46,13 @@ function dayBefore(date: string) {
 
 // Night runs 18:00 to 06:00 and belongs to the evening it starts, so 01:00 on a Saturday is Friday's night.
 // Returns that evening's date, or null for 06:00 to 17:59.
+export const NIGHT_STARTS = 18
+export const NIGHT_ENDS = 6
+
+export const isNightHour = (hour: number) => hour >= NIGHT_STARTS || hour < NIGHT_ENDS
+
 export function nightOf(time: LocalTime): string | null {
-  if (time.hour >= 18) return time.date
-  if (time.hour < 6) return dayBefore(time.date)
+  if (time.hour >= NIGHT_STARTS) return time.date
+  if (time.hour < NIGHT_ENDS) return dayBefore(time.date)
   return null
 }

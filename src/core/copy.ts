@@ -1,4 +1,5 @@
 // First draft of the coverage wording, to be rewritten by the owner. Everything the person reads about coverage lives here.
+import { NIGHT_ENDS, NIGHT_STARTS } from './time'
 
 export const COVERAGE_TITLE = 'What your export covers'
 
@@ -16,7 +17,12 @@ export function historyStartsText(date: string) {
   return `Chat history starts on ${date}. Anything before that day is not in this export, so it is unknown, not empty.`
 }
 
-export const PANEL_TITLE = "What this export can't tell you"
+const hourOfDay = (hour: number) => `${String(hour).padStart(2, '0')}:00`
+
+export const NIGHT_SPAN = `${hourOfDay(NIGHT_STARTS)} to ${hourOfDay(NIGHT_ENDS)}`
+export const DUPLICATE_RULE = 'A duplicate record counts once.'
+
+export const PANEL_TITLE ="What this export can't tell you"
 
 export const PANEL_ITEMS = [
   'It only holds the messages you sent. Messages other people sent to you are not in it.',

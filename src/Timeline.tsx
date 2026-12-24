@@ -10,6 +10,8 @@ import {
   timelineNote,
   timelineStateText,
 } from './core/copy'
+import { timelineMethod } from './core/methods'
+import { Method } from './Method'
 import type { Timeline as TimelineData, TimelinePeriod, Zoom } from './core/timeline'
 import { dayText, longMonth, shortMonth } from './dates'
 
@@ -51,6 +53,7 @@ export function Timeline({ timeline }: { timeline: TimelineData }) {
         {asTable ? TIMELINE_TO_CHART : TIMELINE_TO_TABLE}
       </button>
       {asTable ? <PeriodTable zoom={zoom} periods={periods} /> : <PeriodBars zoom={zoom} periods={periods} />}
+      <Method lines={timelineMethod(zoom)} />
     </section>
   )
 }

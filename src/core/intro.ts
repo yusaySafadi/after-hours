@@ -1,5 +1,6 @@
 import type { Analysis } from './analyze'
 import { WEEKDAYS } from './heatmap'
+import { isNightHour } from './time'
 
 export type IntroFacts = {
   firstDate: string
@@ -11,8 +12,6 @@ export type IntroFacts = {
   first: { date: string; time: string }
   longest: { size: number; spanMs: number }
 }
-
-const isNight = (hour: number) => hour >= 18 || hour < 6
 
 // Null when there is nothing to show, so an empty export goes straight to the Explorer.
 export function introFacts(result: Analysis): IntroFacts | null {
@@ -26,7 +25,7 @@ export function introFacts(result: Analysis): IntroFacts | null {
   week.cells.forEach((hours, row) => {
     const day = hours.reduce((sum, count) => sum + count, 0)
     total += day
-    night += hours.reduce((sum, count, hour) => sum + (isNight(hour) ? count : 0), 0)
+    night += hours.reduce((sum, count, hour) => sum + (isNightHour(hour) ? count : 0), 0)
     if (day > busiestCount) {
       busiest = row
       busiestCount = day

@@ -1,5 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { legendSteps, rampStep, WEEKDAYS, type Week, type WeekCell } from './core/analyze'
+import { weekMethod } from './core/methods'
+import { Method } from './Method'
 import { formatCount, legendRange, weekCellLabel, weekNote, WEEK_INTRO, WEEK_NONE, WEEK_PICK, WEEK_TITLE, WEEK_TO_HEATMAP, WEEK_TO_TABLE } from './core/copy'
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
@@ -22,6 +24,7 @@ export function Heatmap({ week, timeZone, active, onPick }: Props) {
         {asTable ? WEEK_TO_HEATMAP : WEEK_TO_TABLE}
       </button>
       {asTable ? <WeekTable week={week} /> : <WeekGrid week={week} active={active} onPick={onPick} />}
+      <Method lines={weekMethod(week.max)} />
     </section>
   )
 }
