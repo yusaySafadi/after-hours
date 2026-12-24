@@ -6,9 +6,9 @@ import { analyze } from '../src/core/analyze'
 import { demoExport } from '../src/core/demo'
 import { makeZip, MADE_UP_PASSWORD } from '../src/core/zipFixture'
 
-async function zipOnDisk(name = 'made-up-export.zip') {
+async function zipOnDisk(name = 'made-up-export.zip', bytes?: Uint8Array) {
   const path = join(mkdtempSync(join(tmpdir(), 'after-hours-zip-')), name)
-  writeFileSync(path, await makeZip())
+  writeFileSync(path, bytes ?? (await makeZip()))
   return path
 }
 
@@ -84,6 +84,38 @@ test('a wrong password asks again on the same screen and keeps the chosen zip', 
   await page.getByLabel('Zip password').fill(MADE_UP_PASSWORD)
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { name: 'Your export', exact: true })).toBeAttached()
+})
+
+test('choosing another zip while one is opening cancels the first', async ({ page }) => {
+  const demo = demoExport()
+  const small = { chat_report: { conversations: demo.chat_report.conversations.slice(0, 1) } }
+  const smallTotal = analyze(small).totalMessages
+  const fullTotal = analyze(demo).totalMessages
+  expect(smallTotal).not.toBe(fullTotal)
+
+  let delayed = false
+  await page.route('**/worker-*.js', async (route) => {
+    if (!delayed) {
+      delayed = true
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+    }
+    await route.continue()
+  })
+  await page.goto('')
+  await chooseZip(page, await zipOnDisk('a.zip', await makeZip({ reports: { chat_report: JSON.stringify(small.chat_report) } })))
+  await page.getByLabel('Zip password').fill(MADE_UP_PASSWORD)
+  await page.getByRole('button', { name: 'Open the zip' }).click()
+  await expect(page.getByRole('button', { name: 'Open the zip' })).toHaveAttribute('aria-busy', 'true')
+
+  await chooseZip(page, await zipOnDisk('b.zip'))
+  await expect(page.getByTestId('zip-name')).toHaveText('Chosen: b.zip')
+  await expect(page.getByRole('button', { name: 'Open the zip' })).not.toHaveAttribute('aria-busy', 'true')
+  await page.waitForTimeout(2500)
+  await expect(page.getByRole('heading', { name: 'Your export', exact: true })).toHaveCount(0)
+
+  await page.getByLabel('Zip password').fill(MADE_UP_PASSWORD)
+  await page.getByRole('button', { name: 'Open the zip' }).click()
+  await expect(page.getByTestId('total')).toHaveText(fullTotal.toLocaleString('en-GB'))
 })
 
 test('names what it expected when the file is not a Grindr export', async ({ page }) => {

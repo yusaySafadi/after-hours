@@ -37,6 +37,13 @@ describe('zipFiles', () => {
     expect((error as Error).message).not.toContain(wrong)
   })
 
+  it('asks again when only a later report is locked and the password is wrong', async () => {
+    const zip = blob(await makeZip({ unencrypted: ['chat_report'] }))
+    const files = await zipFiles(zip, 'not-the-made-up-password')
+    await expect(loadFiles(files)).rejects.toBeInstanceOf(WrongPassword)
+    await expect(loadFiles(await zipFiles(zip, MADE_UP_PASSWORD))).resolves.toBeDefined()
+  })
+
   it('asks for the password when none is typed', async () => {
     await expect(zipFiles(blob(await makeZip()), '')).rejects.toThrow(ZIP_TEXT.needPassword)
   })

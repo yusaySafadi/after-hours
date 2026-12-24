@@ -120,6 +120,10 @@ export function App() {
   function zipChosen(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (file) {
+      if (zipBusy) {
+        stopWorker()
+        stopZipBusy()
+      }
       setZip(file)
       setNotice(null)
     }

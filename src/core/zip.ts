@@ -1,10 +1,10 @@
 import { BlobReader, TextWriter, ZipReader, configure, type FileEntry, type Reader } from '@zip.js/zip.js/lib/zip-core-native.js'
 import { ExportProblem } from './normalise'
-import { STEP, type ExportFile } from './analyze'
+import { STEP, WrongPassword, type ExportFile } from './analyze'
 
 configure({ useWebWorkers: false })
 
-export class WrongPassword extends ExportProblem {}
+export { WrongPassword }
 
 export const ZIP_TEXT = {
   notZip: 'That file is not a zip After Hours can open. It expects the zip from Grindr that holds a chat_report.json.',

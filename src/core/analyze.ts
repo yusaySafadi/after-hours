@@ -43,7 +43,9 @@ export type Analysis = {
   problems: Problem[]
 }
 
-export type ExportFile = { name: string; text(): Promise<string> }
+export class WrongPassword extends ExportProblem {}
+
+export type ExportFile ={ name: string; text(): Promise<string> }
 export type Loaded = { model: ChatModel; others: Coverage[]; problems: Problem[] }
 export type Options = { timeZone?: string }
 export type Reports = { chat_report?: unknown } & Partial<Record<OtherReportName, unknown>>
@@ -139,7 +141,8 @@ export async function loadFiles(files: ExportFile[], onStep: (step: string) => v
     if (!file) continue
     try {
       reports[report] = JSON.parse(await file.text())
-    } catch {
+    } catch (error) {
+      if (error instanceof WrongPassword) throw error
       reports[report] = null
     }
   }

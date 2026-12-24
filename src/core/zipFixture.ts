@@ -7,7 +7,7 @@ export const MADE_UP_PASSWORD = 'made-up-password-for-tests'
 export const MEDIA_BYTES = 200_000
 
 // Test-only: builds an AES-256 zip shaped like the server export, with media-like entries of random bytes.
-export async function makeZip(options: { password?: string; reports?: Record<string, string>; media?: string[] } = {}): Promise<Uint8Array> {
+export async function makeZip(options: { password?: string; reports?: Record<string, string>; media?: string[]; unencrypted?: string[] } = {}): Promise<Uint8Array> {
   const demo = demoExport()
   const reports = options.reports ?? {
     chat_report: JSON.stringify(demo.chat_report),
@@ -16,11 +16,14 @@ export async function makeZip(options: { password?: string; reports?: Record<str
     right_now_report: JSON.stringify(demo.right_now_report),
   }
   const password = options.password ?? MADE_UP_PASSWORD
-  const writer = new ZipWriter(new BlobWriter('application/zip'), { password, encryptionStrength: 3 })
+  const locked = { password, encryptionStrength: 3 as const }
+  const writer = new ZipWriter(new BlobWriter('application/zip'))
   for (const path of options.media ?? ['export/media/one.jpg', 'export/media/two.mp4', 'export/media/three.jpg']) {
-    await writer.add(path, new Uint8ArrayReader(randomBytes(MEDIA_BYTES)))
+    await writer.add(path, new Uint8ArrayReader(randomBytes(MEDIA_BYTES)), locked)
   }
-  for (const [name, text] of Object.entries(reports)) await writer.add(`export/${name}/${name}.json`, new TextReader(text))
+  for (const [name, text] of Object.entries(reports)) {
+    await writer.add(`export/${name}/${name}.json`, new TextReader(text), options.unencrypted?.includes(name) ? {} : locked)
+  }
   return new Uint8Array(await (await writer.close()).arrayBuffer())
 }
 
