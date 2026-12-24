@@ -17,10 +17,10 @@ export async function makeZip(options: { password?: string; reports?: Record<str
   }
   const password = options.password ?? MADE_UP_PASSWORD
   const writer = new ZipWriter(new BlobWriter('application/zip'), { password, encryptionStrength: 3 })
-  for (const [name, text] of Object.entries(reports)) await writer.add(`export/${name}/${name}.json`, new TextReader(text))
   for (const path of options.media ?? ['export/media/one.jpg', 'export/media/two.mp4', 'export/media/three.jpg']) {
     await writer.add(path, new Uint8ArrayReader(randomBytes(MEDIA_BYTES)))
   }
+  for (const [name, text] of Object.entries(reports)) await writer.add(`export/${name}/${name}.json`, new TextReader(text))
   return new Uint8Array(await (await writer.close()).arrayBuffer())
 }
 

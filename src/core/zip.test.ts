@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { analyze, loadFiles, STEP, view } from './analyze'
 import { demoExport } from './demo'
 import { WrongPassword, ZIP_TEXT, zipFiles } from './zip'
-import { makeZip, MADE_UP_PASSWORD } from './zipFixture'
+import { makeZip, MADE_UP_PASSWORD, MEDIA_BYTES } from './zipFixture'
 
 const blob = (bytes: Uint8Array) => new Blob([bytes as BlobPart], { type: 'application/zip' })
 
@@ -58,6 +58,8 @@ describe('zipFiles', () => {
       .map((entry, i) => ({ entry, end: sorted[i + 1]?.offset ?? entry.offset + entry.compressedSize }))
       .filter(({ entry }) => /\/media\//.test(entry.filename))
     expect(media).toHaveLength(3)
+    expect(sorted.at(-1)!.filename).toMatch(/_report\.json$/)
+    expect(MEDIA_BYTES).toBeGreaterThan(65_557)
 
     const reader = new RecordingReader(blob(bytes))
     const files = await zipFiles(reader, MADE_UP_PASSWORD)
