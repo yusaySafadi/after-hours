@@ -89,9 +89,9 @@ This is a solo hobby project, built with Claude Code (an AI coding agent) and re
 
 ## Roadmap
 
-Working towards the first release, 0.1.
+0.1 is out: the first public release, tagged v0.1.0 on 25 December 2026.
 
-**Done**
+**Done in 0.1**
 - Try the site with made-up data
 - Check for yourself that nothing leaves the browser
 - Open your own extracted export folder
@@ -119,11 +119,16 @@ Working towards the first release, 0.1.
 - A security pass: the worker follows the page policy, contact details stay masked, size limits on zips and folders (#33)
 - Locked-down GitHub Actions workflows (#25) and a preview for each pull request (#11)
 
+- The release pass: a skip link, a title for each screen, keyboard and touch fixes, and a keyboard check of every view (#41)
+- The limits text: the chosen time zone and deleted messages (#43)
+
 **Now**
-- The release pass: a skip link, a title for each screen, keyboard and touch fixes, and a keyboard check of every view
+- A screen reader run by hand and a check on a real phone, fixes going into 0.1.1
 
 **Next**
-- A screen reader run by hand, then Release 0.1
+- Move around the Explorer like an app
+- See how you share albums, photos and your location
+- See the places you used the app, as words
 
 ## Develop
 
