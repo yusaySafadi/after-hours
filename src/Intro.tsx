@@ -93,7 +93,7 @@ export function Intro({ hidden, heading, facts, timeZone, onDone }: Props) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (hiddenRef.current || event.altKey || event.ctrlKey || event.metaKey) return
+      if (hiddenRef.current || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
       if (event.key === 'ArrowRight') move(1)
       else if (event.key === 'ArrowLeft') move(-1)
     }
@@ -108,16 +108,24 @@ export function Intro({ hidden, heading, facts, timeZone, onDone }: Props) {
     swiped.current = false
   }
 
+  function cancel() {
+    start.current = null
+  }
+
+  // Dragging across text selects it, so neither the drag nor the click that ends it may turn the slide.
+  const selecting = () => (getSelection()?.toString().length ?? 0) > 0
+
   function up(event: PointerEvent) {
     if (start.current === null || dismissing.current) return
     const distance = event.clientX - start.current
     start.current = null
-    if (Math.abs(distance) < SWIPE) return
+    if (Math.abs(distance) < SWIPE || selecting()) return
     swiped.current = true
     move(distance < 0 ? 1 : -1)
   }
 
   function tap() {
+    if (selecting()) return
     if (swiped.current || dismissing.current) {
       swiped.current = false
       dismissing.current = false
@@ -125,7 +133,7 @@ export function Intro({ hidden, heading, facts, timeZone, onDone }: Props) {
   }
 
   return (
-    <section aria-labelledby="title" className="intro" hidden={hidden} onPointerDown={down} onPointerUp={up}>
+    <section aria-labelledby="title" className="intro" hidden={hidden} onPointerDown={down} onPointerUp={up} onPointerCancel={cancel}>
       <p className="note" data-testid="intro-step">
         {index + 1} of {all.length}
       </p>

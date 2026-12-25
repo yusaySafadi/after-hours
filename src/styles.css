@@ -855,9 +855,31 @@ select,
 }
 
 .reveal input {
+  appearance: none;
+  display: grid;
+  flex: none;
+  place-content: center;
   width: var(--s4);
   height: var(--s4);
-  accent-color: var(--pink);
+  margin: 0;
+  border: 2px solid var(--dusk);
+  border-radius: var(--r-sm);
+  background: transparent;
+}
+
+.reveal input:checked {
+  border-color: var(--pink);
+  background: var(--pink);
+}
+
+.reveal input:checked::after {
+  content: '';
+  width: 0.375rem;
+  height: 0.75rem;
+  margin-bottom: 0.125rem;
+  border: solid var(--pink-ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 
 .reveal-note {
