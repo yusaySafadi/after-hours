@@ -34,6 +34,8 @@ export function App() {
   const onCovering = covers(page)
   const pageRef = useRef(page)
   const savedScroll = useRef(0)
+  const coveringScroll = useRef<Record<string, number>>({})
+  const arrivedByLink = useRef(false)
   const savedView = useRef(view)
   const pageHeading = useRef<HTMLHeadingElement>(null)
   const clickedLink = useRef(false)
@@ -84,6 +86,8 @@ export function App() {
     const sync = () => {
       const next = pageOf(location.hash)
       // The Explorer stays mounted behind the Methods page, so this is the only thing Back has to put back.
+      if (covers(pageRef.current)) coveringScroll.current[pageRef.current as string] = scrollY
+      arrivedByLink.current = clickedLink.current
       if (covers(next)) {
         if (!covers(pageRef.current)) savedScroll.current = scrollY
         if (clickedLink.current && next !== pageRef.current) history.replaceState({ ...history.state, fromApp: true }, '')
@@ -143,8 +147,9 @@ export function App() {
       if (!covers(page)) heading.current?.focus()
     } else if (covers(page)) {
       if (!covers(from)) savedView.current = view
-      pageHeading.current?.focus()
-      scrollTo(0, 0)
+      pageHeading.current?.focus({ preventScroll: true })
+      // Going Back from one covering page to the other puts the person where they were reading.
+      scrollTo(0, covers(from) && !arrivedByLink.current ? (coveringScroll.current[page as string] ?? 0) : 0)
     } else if (covers(from)) {
       heading.current?.focus({ preventScroll: true })
       scrollTo(0, view === savedView.current ? savedScroll.current : 0)

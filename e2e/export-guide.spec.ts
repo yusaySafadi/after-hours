@@ -70,6 +70,25 @@ test.describe('on a phone', () => {
   })
 })
 
+test.describe('on a short screen', () => {
+  test.use({ viewport: { width: 375, height: 300 } })
+
+  test('Back from the guide returns to the reading position on Methods', async ({ page }) => {
+    await page.goto('#methods')
+    const link = page.getByRole('link', { name: LINK })
+    await link.scrollIntoViewIfNeeded()
+    await page.evaluate(() => scrollBy(0, 120))
+    const before = await page.evaluate(() => scrollY)
+    expect(before).toBeGreaterThan(0)
+    await link.click()
+    await expect(page.getByRole('heading', { level: 1, name: LINK })).toBeFocused()
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+    await page.goBack()
+    await expect(page.getByRole('heading', { level: 1, name: 'How every number in After Hours is counted' })).toBeVisible()
+    expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(3)
+  })
+})
+
 test('opening the guide fetches nothing from another origin', async ({ page, baseURL }) => {
   const origin = new URL(baseURL!).origin
   const foreign: string[] = []
