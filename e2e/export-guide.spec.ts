@@ -135,6 +135,25 @@ test.describe('on a short screen', () => {
   })
 })
 
+test.describe('with a conversation open on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('visiting Methods and the check page keeps the conversation', async ({ page }) => {
+    await page.goto('')
+    await page.getByRole('button', { name: 'Explore the demo' }).click()
+    await page.getByRole('region', { name: 'Scrollable conversation list' }).locator('[data-open]').first().click()
+    const heading = page.getByTestId('conversation-detail').getByRole('heading', { level: 3 })
+    await expect(heading).toBeVisible()
+    await page.locator('footer').getByRole('link', { name: 'How every number is counted' }).click()
+    await page.locator('footer').getByRole('link', { name: 'Check it yourself' }).click()
+    await page.goBack()
+    await expect(page.getByRole('heading', { level: 1, name: 'How every number in After Hours is counted' })).toBeVisible()
+    await expect(page.getByTestId('conversation-detail')).toHaveClass(/has-detail/)
+    await page.goBack()
+    await expect(heading).toBeVisible()
+  })
+})
+
 test('opening the guide fetches nothing from another origin', async ({ page, baseURL }) => {
   const origin = new URL(baseURL!).origin
   const foreign: string[] = []

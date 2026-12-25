@@ -136,9 +136,10 @@ export function App() {
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
       if (event.target instanceof Element && event.target.closest(`a[href="${METHODS_HASH}"], a[href="${GUIDE_HASH}"]`)) clickedLink.current = true
     }
+    // back must run first: its guard needs to see the page being left.
+    addEventListener('popstate', back)
     addEventListener('hashchange', onHistory)
     addEventListener('popstate', onHistory)
-    addEventListener('popstate', back)
     document.addEventListener('click', click, true)
     return () => {
       removeEventListener('hashchange', onHistory)
