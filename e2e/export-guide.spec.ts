@@ -1,0 +1,85 @@
+import { expect, test } from './fixtures'
+
+test.use({ timezoneId: 'UTC' })
+
+const LINK = 'How to get your Grindr export'
+const LANDING = 'Every night on Grindr leaves a skyline'
+
+test('the landing page reaches the guide, focuses its heading, and Back returns', async ({ page }) => {
+  await page.goto('')
+  await expect(page.getByRole('heading', { name: LANDING })).toBeVisible()
+  await page.getByRole('link', { name: LINK }).first().click()
+  await expect(page).toHaveURL(/#export-guide$/)
+  await expect(page.getByRole('heading', { level: 1, name: LINK })).toBeFocused()
+  await expect(page.locator('.guide').getByText('Not affiliated with Grindr')).toBeVisible()
+  await expect(page.locator('.guide').getByText('Checked on 25 December 2026')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: LANDING })).toBeVisible()
+})
+
+test('the guide is first-class next to Open your export', async ({ page }) => {
+  await page.goto('')
+  const open = (await page.getByRole('button', { name: 'Open your export' }).boundingBox())!
+  const link = (await page.locator('.landing-actions').getByRole('link', { name: LINK }).boundingBox())!
+  expect(Math.abs(link.y - open.y)).toBeLessThan(200)
+})
+
+test('the Methods page reaches the guide, and Back returns to Methods', async ({ page }) => {
+  await page.goto('#methods')
+  await expect(page.getByRole('heading', { level: 1, name: 'How every number in After Hours is counted' })).toBeVisible()
+  await page.getByRole('link', { name: LINK }).click()
+  await expect(page.getByRole('heading', { level: 1, name: LINK })).toBeFocused()
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1, name: 'How every number in After Hours is counted' })).toBeVisible()
+})
+
+test('every step links to a Grindr page, and the last steps use the real button names', async ({ page }) => {
+  await page.goto('#export-guide')
+  const steps = page.getByTestId('guide-step')
+  expect(await steps.count()).toBeGreaterThanOrEqual(5)
+  for (const step of await steps.all()) {
+    const href = await step.getByRole('link').first().getAttribute('href')
+    expect(href).toMatch(/^https:\/\/help\.grindr\.com\//)
+  }
+  const text = (await page.getByTestId('guide-open-here').innerText()).replace(/\s+/g, ' ')
+  for (const name of ['Open your export', 'Open a ZIP file or get folder help', 'Choose the zip', 'Open the zip']) expect(text).toContain(name)
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 375, height: 700 } })
+
+  test('the guide fits without sideways scroll', async ({ page }) => {
+    await page.goto('#export-guide')
+    await expect(page.getByRole('heading', { level: 1, name: LINK })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  })
+
+  test('Back returns to the same place on the landing page', async ({ page }) => {
+    await page.goto('')
+    const link = page.locator('.landing-actions').getByRole('link', { name: LINK })
+    await link.scrollIntoViewIfNeeded()
+    await page.evaluate(() => scrollBy(0, 40))
+    const before = await page.evaluate(() => scrollY)
+    expect(before).toBeGreaterThan(0)
+    await link.click()
+    await expect(page.getByRole('heading', { level: 1, name: LINK })).toBeFocused()
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+    await page.goBack()
+    await expect(page.getByRole('heading', { name: LANDING })).toBeVisible()
+    expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(3)
+  })
+})
+
+test('opening the guide fetches nothing from another origin', async ({ page, baseURL }) => {
+  const origin = new URL(baseURL!).origin
+  const foreign: string[] = []
+  page.on('request', (request) => {
+    const url = request.url()
+    if (!url.startsWith('data:') && !url.startsWith('blob:') && new URL(url).origin !== origin) foreign.push(url)
+  })
+  await page.goto('')
+  await page.getByRole('link', { name: LINK }).first().click()
+  await expect(page.getByRole('heading', { level: 1, name: LINK })).toBeFocused()
+  await page.waitForLoadState('networkidle')
+  expect(foreign).toEqual([])
+})

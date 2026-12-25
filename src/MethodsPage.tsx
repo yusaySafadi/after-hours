@@ -1,4 +1,5 @@
 import { forwardRef, type MouseEvent } from 'react'
+import { GUIDE_HASH, GUIDE_LINK } from './core/copy'
 import { wordsUsed } from './core/glossary'
 import { BACK_TO_APP, METHODS_PAGE_LEDE, METHODS_PAGE_TITLE, methodsSections, WORDS_TITLE } from './core/methods'
 
@@ -15,6 +16,9 @@ export const MethodsPage = forwardRef<HTMLHeadingElement, { onBack: (event: Mous
         {METHODS_PAGE_TITLE}
       </h1>
       <p className="lede">{METHODS_PAGE_LEDE}</p>
+      <p>
+        <a href={GUIDE_HASH}>{GUIDE_LINK}</a>
+      </p>
 
       {methodsSections().map(({ id, title, lines }) => (
         <section key={id} aria-labelledby={`methods-${id}`} data-testid="methods-section">
