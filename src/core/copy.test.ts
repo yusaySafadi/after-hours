@@ -1,5 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { skylineDetail, skylineHeadline, skylineStateText, skylineValueText } from './copy'
+import { categoriesText, listSummaryText, skylineDetail, skylineHeadline, skylineStateText, skylineValueText, weekCellRange } from './copy'
+
+describe('listSummaryText', () => {
+  it('gives the conversations and the messages sent in them', () => {
+    expect(listSummaryText(150, 917)).toBe('150 conversations · 917 messages sent')
+    expect(listSummaryText(1, 1)).toBe('1 conversation · 1 message sent')
+    expect(listSummaryText(2, 1234)).toBe('2 conversations · 1,234 messages sent')
+  })
+})
+
+describe('categoriesText', () => {
+  it('puts each category and its count on one line', () => {
+    expect(categoriesText([{ category: 'Text', count: 7 }, { category: 'Albums', count: 2 }])).toBe('Text (7) · Albums (2)')
+    expect(categoriesText([{ category: 'Photos and video', count: 1234 }])).toBe('Photos and video (1,234)')
+  })
+})
+
+describe('weekCellRange', () => {
+  it('names the hour as a range, and wraps the last hour to midnight', () => {
+    expect(weekCellRange('Tuesday', 23)).toBe('Tuesday 23:00 to 00:00')
+    expect(weekCellRange('Friday', 9)).toBe('Friday 09:00 to 10:00')
+    expect(weekCellRange('Sunday', 0)).toBe('Sunday 00:00 to 01:00')
+  })
+})
 
 describe('skylineHeadline', () => {
   const week = { state: 'full' as const, messages: 1234, night: 3, conversations: 2, windows: 3 }

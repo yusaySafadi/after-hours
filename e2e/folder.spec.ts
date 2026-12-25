@@ -94,8 +94,14 @@ test('filters the list to a hand-made hour with the right counts, and recounts i
   const sizes = () => list.locator('tbody tr td:nth-child(2) .bar-value').allInnerTexts()
   const inHour = () => list.locator('tbody tr td:nth-child(4) .bar-value').allInnerTexts()
 
+  // Sizes 3, 2 and 1, so 3 conversations and 6 messages in all.
+  await expect(page.getByTestId('list-summary')).toHaveText('3 conversations · 6 messages sent')
+
   await page.getByRole('gridcell', { name: 'Monday 09:00, 3 messages' }).click()
-  await expect(page.getByTestId('hour-filter')).toContainText('Monday 09:00')
+  await expect(page.getByTestId('hour-filter')).toContainText('Monday 09:00 to 10:00')
+  // The two conversations hold 2 and 1 messages in that hour.
+  await expect(page.getByTestId('insight-list')).toHaveText('You sent 3 messages across 2 conversations during this hour.')
+  await expect(page.getByTestId('list-summary')).toHaveCount(0)
   await expect(list.locator('tbody tr')).toHaveCount(2)
   expect(await sizes()).toEqual(['2', '3'])
   expect(await inHour()).toEqual(['1', '2'])
@@ -106,9 +112,10 @@ test('filters the list to a hand-made hour with the right counts, and recounts i
   await expect(list.locator('p.note')).toHaveText('No conversation has messages in Monday 09:00.')
   await expect(list.locator('tbody tr')).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Show all conversations' }).click()
+  await page.getByRole('button', { name: 'Clear filter' }).click()
   await expect(page.getByTestId('hour-filter')).toHaveCount(0)
   await expect(list.locator('tbody tr')).toHaveCount(3)
+  await expect(page.getByTestId('list-summary')).toHaveText('3 conversations · 6 messages sent')
 
   await page.getByRole('gridcell', { name: 'Sunday 03:00, 2 messages' }).click()
   await expect(list.locator('tbody tr')).toHaveCount(2)
@@ -341,7 +348,7 @@ test.describe('opening a conversation', () => {
     await chooseFolder(page, writeExport({ chat_report: JSON.stringify(chat) }))
     await page.getByLabel('Time zone for dates and times').selectOption('UTC')
     const list = page.getByRole('region', { name: 'Your conversations' })
-    await list.getByRole('button', { name: '30 March 2024, 23:30' }).click()
+    await list.getByRole('button', { name: '30 Mar 2024 · 23:30' }).click()
     return list.getByTestId('conversation-detail')
   }
 
@@ -350,43 +357,52 @@ test.describe('opening a conversation', () => {
     const detail = await openIt(page)
     await expect(detail.getByRole('heading', { name: '30 March 2024, 23:30' })).toBeFocused()
     const fact = (name: string) => detail.locator('dt', { hasText: name }).locator('+ dd')
-    await expect(fact('First message')).toContainText('30 March 2024, 23:30')
-    await expect(fact('First message')).toContainText('The earliest message you sent in this conversation within the chat report.')
-    await expect(fact('First message')).not.toContainText('May have started earlier')
-    await expect(fact('Conversation size')).toHaveText('7 messages')
-    await expect(fact('Conversation span')).toHaveText('1 day 9 h')
-    await expect(fact('Longest quiet gap')).toHaveText('23 h 5 min')
-    await expect(fact('Message categories').getByRole('listitem')).toHaveText(['Text: 2', 'Albums: 1', 'Photos and video: 1', 'Location: 1', 'Other: 2'])
-    const items = detail.locator('.message-timeline li')
+    await expect(detail.getByRole('heading', { name: 'Facts' })).toHaveCount(0)
+    await expect(detail.locator('dt', { hasText: 'First message' })).toHaveCount(0)
+    await expect(detail.locator('.warning')).toHaveCount(0)
+    await expect(detail.locator('p.note').filter({ hasText: 'It may have been a reply' })).toHaveCount(0)
+    await expect(detail.locator('details.method')).toContainText('It may have been a reply')
+    await expect(fact('Messages')).toHaveText('7 messages')
+    await expect(fact('Span')).toHaveText('1 day 9 h')
+    await expect(fact('Longest gap')).toHaveText('23 h 5 min')
+    await expect(detail.getByTestId('categories')).toHaveText('Text (2) · Albums (1) · Photos and video (1) · Location (1) · Other (2)')
+    const items = detail.locator('.message-timeline li.msg')
     await expect(items).toHaveCount(7)
-    await expect(items.first()).toHaveText('Text30 March 2024, 23:30')
-    await expect(items.last()).toHaveText('Location1 April 2024, 09:00')
+    await expect(items.first()).toHaveText('Text23:30')
+    await expect(items.last()).toHaveText('Location09:00')
     await expect(items.nth(4)).toContainText('Other')
+    await expect(detail.locator('.message-timeline li.day')).toHaveText(['30 March 2024', '31 March 2024', '1 April 2024'])
+    await expect(detail.getByRole('region', { name: 'Scrollable message timeline' }).getByRole('listitem')).toHaveCount(7)
     await expect(page.getByText('made-up-secret-words')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: '30 March 2024, 23:30' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: '30 Mar 2024 · 23:30' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   test('says there is no quiet gap in a one-message conversation', async ({ page }) => {
     const detail = await openIt(page)
-    await page.getByRole('button', { name: '10 January 2024, 12:00' }).click()
+    await page.getByRole('button', { name: '10 Jan 2024 · 12:00' }).click()
     await expect(detail.getByRole('heading', { name: '10 January 2024, 12:00' })).toBeFocused()
-    await expect(detail.locator('dt', { hasText: 'Longest quiet gap' }).locator('+ dd')).toHaveText('None, there is only one message')
-    await expect(detail.locator('dt', { hasText: 'Conversation size' }).locator('+ dd')).toHaveText('1 message')
-    await expect(detail.locator('dt', { hasText: 'First message' }).locator('+ dd')).toContainText('May have started earlier')
+    await expect(detail.locator('dt', { hasText: 'Longest gap' }).locator('+ dd')).toHaveText('None, there is only one message')
+    await expect(detail.locator('dt', { hasText: 'Messages' }).locator('+ dd')).toHaveText('1 message')
+    await expect(detail.locator('li.day')).toHaveCount(0)
+    await expect(detail.locator('.warning')).toContainText('May have started earlier')
+    const order = await detail.evaluate((el) => ['h3', '.warning', '[data-testid="insight-detail"]', 'dl.facts', '[data-testid="categories"]'].map((selector) => el.querySelector(selector)!.getBoundingClientRect().top))
+    expect(order).toEqual([...order].sort((a, b) => a - b))
   })
 
   test('works from the keyboard and returns focus to the row when closed', async ({ page }) => {
     await page.goto('')
     await chooseFolder(page, writeExport({ chat_report: JSON.stringify(chat) }))
     await page.getByLabel('Time zone for dates and times').selectOption('UTC')
-    const row = page.getByRole('button', { name: /30 March 2024/ })
+    const row = page.getByRole('button', { name: /30 Mar 2024/ })
     await row.focus()
     await page.keyboard.press('Enter')
     const detail = page.getByTestId('conversation-detail')
     await expect(detail.getByRole('heading', { level: 3 })).toBeFocused()
     await page.keyboard.press('Tab')
+    await expect(detail.getByRole('button', { name: 'How the first message is worked out' })).toBeFocused()
+    await page.keyboard.press('Tab')
     await expect(detail.getByRole('button', { name: 'Close conversation' })).toBeFocused()
-    for (const name of ['the first message', 'the conversation size', 'the conversation span', 'the longest quiet gap']) {
+    for (const name of ['the conversation size', 'the conversation span', 'the longest quiet gap']) {
       await page.keyboard.press('Tab')
       await expect(detail.getByRole('button', { name: `How ${name} is worked out` })).toBeFocused()
     }
@@ -405,18 +421,11 @@ test.describe('opening a conversation', () => {
   test('shows the messages in the new time zone without reading the export again', async ({ page }) => {
     const detail = await openIt(page)
     await page.getByLabel('Time zone for dates and times').selectOption('Europe/Berlin')
-    const items = detail.locator('.message-timeline li .when')
-    await expect(items).toHaveText([
-      '31 March 2024, 00:30',
-      '31 March 2024, 01:00',
-      '31 March 2024, 03:30',
-      '31 March 2024, 11:45',
-      '31 March 2024, 11:50',
-      '31 March 2024, 11:55',
-      '1 April 2024, 11:00',
-    ])
+    const items = detail.locator('.message-timeline li.msg .when')
+    await expect(items).toHaveText(['00:30', '01:00', '03:30', '11:45', '11:50', '11:55', '11:00'])
+    await expect(detail.locator('.message-timeline li.day')).toHaveText(['31 March 2024', '1 April 2024'])
     await expect(detail.getByRole('heading', { level: 3 })).toHaveText('31 March 2024, 00:30')
-    await expect(detail.locator('dt', { hasText: 'Longest quiet gap' }).locator('+ dd')).toHaveText('23 h 5 min')
+    await expect(detail.locator('dt', { hasText: 'Longest gap' }).locator('+ dd')).toHaveText('23 h 5 min')
   })
 
   test('is shown below the list on a narrow screen and keeps the page from scrolling sideways', async ({ page }) => {
@@ -442,7 +451,7 @@ test.describe('showing a conversation text', () => {
     await chooseFolder(page, writeExport({ chat_report: JSON.stringify(chat) }))
     await page.getByLabel('Time zone for dates and times').selectOption('UTC')
     const list = page.getByRole('region', { name: 'Your conversations' })
-    await list.getByRole('button', { name: '30 March 2024, 23:30' }).click()
+    await list.getByRole('button', { name: '30 Mar 2024 · 23:30' }).click()
     return page.getByTestId('conversation-detail')
   }
 
@@ -482,20 +491,20 @@ test.describe('showing a conversation text', () => {
     await expect(detail.locator('.words')).toHaveCount(2)
 
     await detail.getByRole('button', { name: 'Close conversation' }).click()
-    await page.getByRole('button', { name: '30 March 2024, 23:30' }).click()
+    await page.getByRole('button', { name: '30 Mar 2024 · 23:30' }).click()
     await expect(detail.getByRole('checkbox', { name: 'Show text' })).not.toBeChecked()
     await expect(page.getByText('made-up words')).toHaveCount(0)
 
     await detail.getByRole('checkbox', { name: 'Show text' }).check()
     await expect(detail.locator('.words')).toHaveCount(2)
-    await page.getByRole('button', { name: '1 May 2024, 10:00' }).click()
+    await page.getByRole('button', { name: '1 May 2024 · 10:00' }).click()
     await expect(detail.getByRole('checkbox', { name: 'Show text' })).not.toBeChecked()
     await expect(page.getByText(/made-up words/)).toHaveCount(0)
   })
 
   test('cuts a long message and says how long it was', async ({ page }) => {
     const detail = await openFirst(page)
-    await page.getByRole('button', { name: '1 May 2024, 10:00' }).click()
+    await page.getByRole('button', { name: '1 May 2024 · 10:00' }).click()
     await detail.getByRole('checkbox', { name: 'Show text' }).check()
     const long = detail.locator('.message-timeline li .words').nth(1)
     await expect(long).toContainText('This message is 400 characters long. The preview stops after 280 characters')
@@ -513,7 +522,7 @@ test.describe('showing a conversation text', () => {
 
     await chooseFolder(page, writeExport({ chat_report: JSON.stringify(chat) }))
     await page.getByLabel('Time zone for dates and times').selectOption('UTC')
-    await page.getByRole('region', { name: 'Your conversations' }).getByRole('button', { name: '30 March 2024, 23:30' }).click()
+    await page.getByRole('region', { name: 'Your conversations' }).getByRole('button', { name: '30 Mar 2024 · 23:30' }).click()
     const again = page.getByTestId('conversation-detail')
     await expect(again.getByRole('checkbox', { name: 'Show text' })).not.toBeChecked()
     await expect(again.locator('.words')).toHaveCount(0)
@@ -523,7 +532,7 @@ test.describe('showing a conversation text', () => {
 
   test('says so when a conversation has no text, instead of waiting forever', async ({ page }) => {
     await openFirst(page)
-    await page.getByRole('button', { name: '1 June 2024, 10:00' }).click()
+    await page.getByRole('button', { name: '1 Jun 2024 · 10:00' }).click()
     const detail = page.getByTestId('conversation-detail')
     await detail.getByRole('checkbox', { name: 'Show text' }).check()
     await expect(detail.getByRole('status')).toHaveText('No text to show in this conversation.')
