@@ -101,8 +101,16 @@ export function App() {
         if (clickedLink.current && next !== pageRef.current) history.replaceState({ ...history.state, fromApp: true }, '')
       }
       clickedLink.current = false
+      const samePage = next === pageRef.current
       pageRef.current = next
       setPage(next)
+      // Jumping several entries at once can land on the same page, which does not render again.
+      if (samePage && covers(next)) scrollTo(0, restoreScroll.current)
+    }
+    // A jump between two entries of the same page fires popstate only.
+    const onHistory = () => {
+      if (pageOf(location.hash) === pageRef.current && (history.state?.coverId ?? null) === entryId.current) return
+      sync()
     }
     const back = () => {
       const key = history.state?.conversation
@@ -128,11 +136,13 @@ export function App() {
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
       if (event.target instanceof Element && event.target.closest(`a[href="${METHODS_HASH}"], a[href="${GUIDE_HASH}"]`)) clickedLink.current = true
     }
-    addEventListener('hashchange', sync)
+    addEventListener('hashchange', onHistory)
+    addEventListener('popstate', onHistory)
     addEventListener('popstate', back)
     document.addEventListener('click', click, true)
     return () => {
-      removeEventListener('hashchange', sync)
+      removeEventListener('hashchange', onHistory)
+      removeEventListener('popstate', onHistory)
       removeEventListener('popstate', back)
       document.removeEventListener('click', click, true)
     }
@@ -160,8 +170,8 @@ export function App() {
     } else if (covers(page)) {
       if (!covers(from)) savedView.current = view
       pageHeading.current?.focus({ preventScroll: true })
-      // Going Back from one covering page to the other puts the person where they were reading.
-      scrollTo(0, covers(from) ? restoreScroll.current : 0)
+      // Back or Forward to an entry puts the person where they were reading, and a new entry starts at the top.
+      scrollTo(0, restoreScroll.current)
     } else if (covers(from)) {
       heading.current?.focus({ preventScroll: true })
       scrollTo(0, view === savedView.current ? savedScroll.current : 0)

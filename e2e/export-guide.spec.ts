@@ -106,6 +106,33 @@ test.describe('on a short screen', () => {
     await expect(page.getByRole('heading', { level: 1, name: LINK })).toBeVisible()
     expect(Math.abs((await page.evaluate(() => scrollY)) - first)).toBeLessThan(3)
   })
+
+  test('jumping straight from one guide visit to the other restores that visit', async ({ page }) => {
+    await page.goto('')
+    await page.getByRole('link', { name: LINK }).first().click()
+    const footer = page.locator('footer').getByRole('link', { name: 'How every number is counted' })
+    await footer.scrollIntoViewIfNeeded()
+    const first = await page.evaluate(() => scrollY)
+    await footer.click()
+    await page.getByRole('link', { name: LINK }).click()
+    await expect(page.getByRole('heading', { level: 1, name: LINK })).toBeFocused()
+    await page.evaluate(() => scrollTo(0, 100))
+    await page.evaluate(() => history.go(-2))
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(first - 3)
+    expect(Math.abs((await page.evaluate(() => scrollY)) - first)).toBeLessThan(3)
+  })
+
+  test('Forward to the guide restores where it was left', async ({ page }) => {
+    await page.goto('')
+    await page.getByRole('link', { name: LINK }).first().click()
+    await expect(page.getByRole('heading', { level: 1, name: LINK })).toBeFocused()
+    await page.evaluate(() => scrollTo(0, 150))
+    await page.goBack()
+    await expect(page.getByRole('heading', { name: LANDING })).toBeVisible()
+    await page.goForward()
+    await expect(page.getByRole('heading', { level: 1, name: LINK })).toBeVisible()
+    expect(Math.abs((await page.evaluate(() => scrollY)) - 150)).toBeLessThan(3)
+  })
 })
 
 test('opening the guide fetches nothing from another origin', async ({ page, baseURL }) => {
