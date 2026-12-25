@@ -46,15 +46,19 @@ export function Result({ hidden: away, heading, result, demo, focusWeek, timeZon
   // Hiding the list shortens the page and the browser clamps scrollY, so the position is kept from scroll events while the list shows. A conversation can also open from browser history, not only from a click.
   const hidden = useRef(false)
   hidden.current = onDetail
+  // Another page owns the window scroll while this view is hidden, and it restores this view's position itself on the way back.
+  const awayRef = useRef(away)
+  awayRef.current = away
   useEffect(() => {
     const keep = () => {
-      if (!hidden.current) listScroll.current = window.scrollY
+      if (!hidden.current && !awayRef.current) listScroll.current = window.scrollY
     }
     addEventListener('scroll', keep, { passive: true })
     return () => removeEventListener('scroll', keep)
   }, [])
 
   useLayoutEffect(() => {
+    if (awayRef.current) return
     if (onDetail) window.scrollTo(0, 0)
     else if (listScroll.current !== null) window.scrollTo(0, listScroll.current)
   }, [onDetail])
