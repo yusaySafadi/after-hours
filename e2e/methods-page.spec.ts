@@ -139,6 +139,19 @@ test('a Ctrl-click on the Methods link opens another tab and does not mark the e
   await expect(page.getByRole('heading', { name: 'Every night on Grindr leaves a skyline' })).toBeVisible()
 })
 
+test('a Shift-click or Ctrl-click on Back to After Hours keeps the browser default and leaves the page on Methods', async ({ page, context }) => {
+  await page.goto('')
+  await footerLink(page).click()
+  await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+  for (const modifiers of [['Shift'], ['ControlOrMeta']] as const) {
+    const opened = context.waitForEvent('page')
+    await page.getByRole('link', { name: 'Back to After Hours' }).click({ modifiers: [...modifiers] })
+    await (await opened).close()
+    await expect(page).toHaveURL(/#methods$/)
+    await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+  }
+})
+
 test('a page that finishes loading behind Methods does not move focus or scroll on it', async ({ page }) => {
   await page.goto('')
   await footerLink(page).click()

@@ -33,7 +33,7 @@ export function App() {
 
   // When a link in the app made this history entry, going back steps the history instead of adding an entry, so the browser's own Back button does not lead to Methods again. An entry reached any other way has no mark, and the link goes to the start.
   function leaveMethods(event: React.MouseEvent) {
-    if (!history.state?.fromApp) return
+    if (!history.state?.fromApp || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     history.back()
   }
