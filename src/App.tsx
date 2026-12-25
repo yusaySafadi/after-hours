@@ -35,7 +35,8 @@ export function App() {
   const pageRef = useRef(page)
   const savedScroll = useRef(0)
   const coveringScroll = useRef<Record<string, number>>({})
-  const arrivedByLink = useRef(false)
+  const entryId = useRef<string | null>(null)
+  const restoreScroll = useRef(0)
   const savedView = useRef(view)
   const pageHeading = useRef<HTMLHeadingElement>(null)
   const clickedLink = useRef(false)
@@ -86,8 +87,15 @@ export function App() {
     const sync = () => {
       const next = pageOf(location.hash)
       // The Explorer stays mounted behind the Methods page, so this is the only thing Back has to put back.
-      if (covers(pageRef.current)) coveringScroll.current[pageRef.current as string] = scrollY
-      arrivedByLink.current = clickedLink.current
+      // Each history entry keeps its own position, because the same page can be open in several entries.
+      if (entryId.current) coveringScroll.current[entryId.current] = scrollY
+      let id: string | null = covers(next) ? (history.state?.coverId ?? null) : null
+      if (covers(next) && !id) {
+        id = crypto.randomUUID()
+        history.replaceState({ ...history.state, coverId: id }, '')
+      }
+      entryId.current = id
+      restoreScroll.current = id ? (coveringScroll.current[id] ?? 0) : 0
       if (covers(next)) {
         if (!covers(pageRef.current)) savedScroll.current = scrollY
         if (clickedLink.current && next !== pageRef.current) history.replaceState({ ...history.state, fromApp: true }, '')
@@ -109,6 +117,10 @@ export function App() {
     }
     // A reload keeps the history state of the entry it was on, which no longer matches anything on screen.
     history.replaceState(null, '')
+    if (covers(pageRef.current)) {
+      entryId.current = crypto.randomUUID()
+      history.replaceState({ coverId: entryId.current }, '')
+    }
     // The conversation entry is pushed after the page has scrolled to the top, so the browser would restore that top position on Back.
     history.scrollRestoration = 'manual'
     const click = (event: MouseEvent) => {
@@ -149,7 +161,7 @@ export function App() {
       if (!covers(from)) savedView.current = view
       pageHeading.current?.focus({ preventScroll: true })
       // Going Back from one covering page to the other puts the person where they were reading.
-      scrollTo(0, covers(from) && !arrivedByLink.current ? (coveringScroll.current[page as string] ?? 0) : 0)
+      scrollTo(0, covers(from) ? restoreScroll.current : 0)
     } else if (covers(from)) {
       heading.current?.focus({ preventScroll: true })
       scrollTo(0, view === savedView.current ? savedScroll.current : 0)

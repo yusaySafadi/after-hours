@@ -87,6 +87,25 @@ test.describe('on a short screen', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'How every number in After Hours is counted' })).toBeVisible()
     expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(3)
   })
+
+  test('two visits to the guide each keep their own reading position', async ({ page }) => {
+    await page.goto('')
+    await page.getByRole('link', { name: LINK }).first().click()
+    const footer = page.locator('footer').getByRole('link', { name: 'How every number is counted' })
+    await footer.scrollIntoViewIfNeeded()
+    const first = await page.evaluate(() => scrollY)
+    expect(first).toBeGreaterThan(200)
+    await footer.click()
+    await expect(page.getByRole('heading', { level: 1, name: 'How every number in After Hours is counted' })).toBeFocused()
+    await page.getByRole('link', { name: LINK }).click()
+    await expect(page.getByRole('heading', { level: 1, name: LINK })).toBeFocused()
+    await page.evaluate(() => scrollTo(0, 100))
+    await page.goBack()
+    await expect(page.getByRole('heading', { level: 1, name: 'How every number in After Hours is counted' })).toBeVisible()
+    await page.goBack()
+    await expect(page.getByRole('heading', { level: 1, name: LINK })).toBeVisible()
+    expect(Math.abs((await page.evaluate(() => scrollY)) - first)).toBeLessThan(3)
+  })
 })
 
 test('opening the guide fetches nothing from another origin', async ({ page, baseURL }) => {
