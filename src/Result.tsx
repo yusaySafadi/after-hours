@@ -4,6 +4,8 @@ import { problemText, type Analysis, type WeekCell } from './core/analyze'
 import { ConversationList } from './ConversationList'
 import type { Reveal } from './ConversationDetail'
 import { DUPLICATE_RULE, formatCount } from './core/copy'
+import { totalFormula } from './core/formulas'
+import { Formula } from './Formula'
 import { TOTAL_METHOD } from './core/methods'
 import { Method } from './Method'
 import type { ConversationDetail } from './core/detail'
@@ -14,6 +16,7 @@ import { TimeZonePicker } from './TimeZonePicker'
 import { Timeline } from './Timeline'
 
 type Props = {
+  hidden: boolean
   heading: Ref<HTMLHeadingElement>
   result: Analysis
   demo: boolean
@@ -30,7 +33,7 @@ type Props = {
   onClear: () => void
 }
 
-export function Result({ heading, result, demo, focusWeek, timeZone, onZone, cell, onCell, opened, detail, reveal, onOpen, onClose, onClear }: Props) {
+export function Result({ hidden: away, heading, result, demo, focusWeek, timeZone, onZone, cell, onCell, opened, detail, reveal, onOpen, onClose, onClear }: Props) {
   const listTitle = useRef<HTMLHeadingElement>(null)
   const phone = usePhone()
   const onDetail = phone && opened !== null
@@ -69,12 +72,15 @@ export function Result({ heading, result, demo, focusWeek, timeZone, onZone, cel
   }
 
   return (
-    <section aria-labelledby="title" className={onDetail ? 'on-detail' : undefined}>
+    <section aria-labelledby="title" className={onDetail ? 'on-detail' : undefined} hidden={away}>
       <h1 id="title" ref={heading} tabIndex={-1} className="sr-only">
         {demo ? 'Your made-up export' : 'Your export'}
       </h1>
       <p className="number" data-testid="total">{formatCount(result.totalMessages)}</p>
-      <p className="lede">messages sent{rangeText(result)}</p>
+      <p className="lede">
+        messages sent{rangeText(result)}
+        <Formula label="the total">{totalFormula(result.totalMessages, result.conversationCount)}</Formula>
+      </p>
       <p className="note">
         Counted from the chat report, in {formatCount(result.conversationCount)} conversations. {DUPLICATE_RULE}
       </p>

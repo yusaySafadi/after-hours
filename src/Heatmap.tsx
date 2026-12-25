@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { blockCounts, blockName, BLOCKS, type Blocks, legendSteps, rampStep, WEEKDAYS, type Week, type WeekCell } from './core/analyze'
+import { busiestHourFormula } from './core/formulas'
 import { busiestCells, weekInsight } from './core/insights'
 import { INSIGHT_METHOD, weekMethod } from './core/methods'
 import { usePhone } from './usePhone'
@@ -16,6 +17,7 @@ export function Heatmap({ week, timeZone, active, onPick }: Props) {
   const [asTable, setAsTable] = useState(false)
   const insight = useMemo(() => weekInsight(week), [week])
   const peaks = useMemo(() => new Set(insight ? busiestCells(week).map(cellId) : []), [week, insight])
+  const busiestText = useMemo(() => busiestHourFormula(week), [week])
   const phone = usePhone()
   const blocks = useMemo(() => blockCounts(week), [week])
 
@@ -28,7 +30,7 @@ export function Heatmap({ week, timeZone, active, onPick }: Props) {
         </button>
       </div>
       <p className="note">{phone && !asTable ? WEEK_INTRO_BLOCKS : WEEK_INTRO}</p>
-      <Insight insight={insight} testId="insight-week" />
+      <Insight insight={insight} testId="insight-week" formula={busiestText ? { label: 'the busiest hour', text: busiestText } : null} />
       {asTable ? <WeekTable week={week} peaks={peaks} /> : phone ? <WeekBlocks blocks={blocks} /> : <WeekGrid week={week} active={active} peaks={peaks} onPick={onPick} />}
       <Method lines={insight ? [...weekMethod(week.max, phone && !asTable ? blocks.max : undefined), ...INSIGHT_METHOD[insight.methodId]] : weekMethod(week.max, phone && !asTable ? blocks.max : undefined)}>
         <p data-testid="week-note">{weekNote(timeZone)}</p>

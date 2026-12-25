@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { METHOD_TITLE } from './core/methods'
+import { METHOD_TITLE, METHODS_HASH, METHODS_LINK } from './core/methods'
 
 export function Method({ lines, title = METHOD_TITLE, children }: { lines: string[]; title?: string; children?: ReactNode }) {
   return (
@@ -11,6 +11,9 @@ export function Method({ lines, title = METHOD_TITLE, children }: { lines: strin
           {line}
         </p>
       ))}
+      <p>
+        <a href={METHODS_HASH}>{METHODS_LINK}</a>
+      </p>
     </details>
   )
 }

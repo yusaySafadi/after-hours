@@ -1,0 +1,145 @@
+import { expect, test } from './fixtures'
+import { test as plain } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+test.use({ timezoneId: 'UTC' })
+
+const LINK = 'How every number is defined'
+const TITLE = 'How every number is counted'
+
+const footerLink = (page: Page) => page.locator('footer').getByRole('link', { name: LINK })
+
+const demo = async (page: Page) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
+  await expect(page.getByTestId('total')).toBeVisible()
+}
+
+test('the landing page reaches it from the footer and from the skyline note', async ({ page }) => {
+  await page.goto('')
+  await expect(page.getByRole('heading', { name: 'Every night on Grindr leaves a skyline' })).toBeVisible()
+  await footerLink(page).click()
+  await expect(page.getByRole('heading', { name: TITLE })).toBeFocused()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Every night on Grindr leaves a skyline' })).toBeVisible()
+
+  const note = page.locator('.landing-preview .method')
+  await note.scrollIntoViewIfNeeded()
+  await note.locator('summary').click()
+  await note.getByRole('link', { name: LINK }).click()
+  await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+})
+
+test('the Explorer reaches it from the footer and from each How this is counted', async ({ page }) => {
+  await demo(page)
+  for (const selector of ['.week', '.timeline', '.conversations', '.coverage']) {
+    const note = page.locator(selector).first().locator('details.method').first()
+    await note.scrollIntoViewIfNeeded()
+    await note.locator('summary').click()
+    await note.getByRole('link', { name: LINK }).click()
+    await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+    await page.goBack()
+    await expect(page.getByTestId('total')).toBeVisible()
+  }
+  const total = page.locator('section[aria-labelledby="title"] > details.method').first()
+  await total.locator('summary').click()
+  await total.getByRole('link', { name: LINK }).click()
+  await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+  await page.goBack()
+  await footerLink(page).click()
+  await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+})
+
+test('a conversation reaches it from its facts', async ({ page }) => {
+  await demo(page)
+  await page.locator('.conversation-table .open').first().click()
+  const note = page.getByTestId('conversation-detail').locator('details.method')
+  await note.locator('summary').click()
+  await note.getByRole('link', { name: LINK }).click()
+  await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+})
+
+test('the check page reaches it from the footer', async ({ page }) => {
+  await page.goto('#check')
+  await footerLink(page).click()
+  await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+})
+
+test('it explains the night rule and every metric, using the words of the notes', async ({ page }) => {
+  await page.goto('#methods')
+  const night = page.locator('section[aria-labelledby="methods-night"]')
+  await expect(night).toContainText('Night is 18:00 to 06:00 in the viewing time zone. It belongs to the evening it starts, so 01:00 on a Sunday is part of Saturday night.')
+  await expect(night).toContainText('Friday night')
+  await expect(night).toContainText('divided by all your messages')
+  const titles = await page.getByTestId('methods-section').getByRole('heading', { level: 2 }).allInnerTexts()
+  expect(titles).toEqual(['Night', 'Total messages', 'Your week', 'Your months, weeks and days', 'The skyline', 'Your conversations', 'Facts about one conversation', 'The sentences above the charts', 'What your export covers', 'The question mark buttons'])
+  for (const text of ['Conversation size', 'Conversation span', 'Longest quiet gap', 'First message', 'Message categories', 'A duplicate record counts once.', 'The moon hangs over the busiest complete week']) {
+    await expect(page.locator('.methods')).toContainText(text)
+  }
+})
+
+test('it defines the glossary terms the app uses', async ({ page }) => {
+  await page.goto('#methods')
+  const terms = await page.getByTestId('methods-term').locator('dt').allInnerTexts()
+  expect(terms).toEqual(['Export', 'Report', 'Coverage', 'Demo export', 'Conversation', 'Other person', 'Message', 'Message type', 'Message category', 'Character', 'Viewing time zone', 'Masking', 'Explorer', 'Skyline', 'Window', 'Moon', 'Intro'])
+  await expect(page.getByTestId('methods-term').filter({ hasText: 'Moon' }).locator('dd')).toHaveText('The crescent over the busiest complete week in the skyline. A partial week never gets it.')
+})
+
+test('it opens straight from a link, and Back to After Hours leads to the start', async ({ page }) => {
+  await page.goto('#methods')
+  await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+  await page.getByRole('link', { name: 'Back to After Hours' }).click()
+  await expect(page.getByRole('heading', { name: 'Every night on Grindr leaves a skyline' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: TITLE })).toHaveCount(0)
+})
+
+test('browser Back returns to the same place in the Explorer, with its choices kept', async ({ page }) => {
+  await demo(page)
+  await page.getByRole('button', { name: 'Weeks' }).click()
+  await expect(page.getByRole('button', { name: 'Weeks' })).toHaveAttribute('aria-pressed', 'true')
+  const note = page.locator('.coverage').first().locator('details.method')
+  await note.scrollIntoViewIfNeeded()
+  await note.locator('summary').click()
+  const link = note.getByRole('link', { name: LINK })
+  await link.scrollIntoViewIfNeeded()
+  const before = await page.evaluate(() => scrollY)
+  expect(before).toBeGreaterThan(500)
+  await link.click()
+  await expect(page).toHaveURL(/#methods$/)
+  await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+
+  await page.goBack()
+  await expect(page.getByTestId('total')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Weeks' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(note).toHaveAttribute('open', '')
+  expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(3)
+})
+
+plain('browser Back returns to the intro slide the person was on', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.getByTestId('intro-step')).toHaveText('3 of 5')
+  await page.locator('.slide summary').click()
+  await page.locator('.slide').getByRole('link', { name: LINK }).click()
+  await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await page.goBack()
+  await expect(page.getByTestId('intro-step')).toHaveText('3 of 5')
+  await expect(page.locator('.slide details')).toHaveAttribute('open', '')
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('a tap on the footer link opens the page without sideways scrolling, and Back returns', async ({ page }) => {
+    await demo(page)
+    await footerLink(page).tap()
+    await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    await page.goBack()
+    await expect(page.getByTestId('total')).toBeVisible()
+  })
+})

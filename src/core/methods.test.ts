@@ -5,7 +5,8 @@ import { CATEGORIES } from './detail'
 import { BLOCK_HOURS, BLOCKS, PHONE_MAX_WIDTH, RAMP_STEPS, legendSteps } from './heatmap'
 import { introFacts } from './intro'
 import { MIN_COMPLETE_PERIODS } from './insights'
-import { FACTS_METHOD, hourMethod, INSIGHT_METHOD, INTRO_METHOD, LIST_METHOD, NIGHT_RULE, skylineMethod, timelineMethod, TOTAL_METHOD, VIEWING_ZONE_RULE, weekMethod } from './methods'
+import { glossaryTerms, TERMS_DEFINED_ABOVE, TERMS_NOT_IN_USE, TERMS_SHOWN, wordsUsed } from './glossary'
+import { COVERAGE_METHOD, FACTS_METHOD, FORMULA_HELP, hourMethod, INSIGHT_METHOD, INTRO_METHOD, LIST_METHOD, METHODS_HASH, methodsSections, NIGHT_RULE, skylineMethod, timelineMethod, TOTAL_METHOD, VIEWING_ZONE_RULE, WEEK_BLOCKS_RULE, weekMethod } from './methods'
 import { isNightHour, nightOf, NIGHT_ENDS, NIGHT_STARTS } from './time'
 
 const msg = (time: string) => ({ time, type: 'Text', body: { text: 'a' } })
@@ -104,6 +105,74 @@ describe('the skyline note', () => {
   it('says the window scale and the readout agree', () => {
     expect(skylineWindowText(3)).toBe('one for every 3 night messages or fewer')
     expect(skylineWindowText(1)).toBe('one for each night message')
+  })
+})
+
+describe('the Methods page', () => {
+  const sections = methodsSections()
+  const page = sections.map((section) => section.lines.join(' ')).join(' ')
+
+  it('explains the night rule on its own, with the same sentence the notes use', () => {
+    const night = sections.find((section) => section.id === 'night')!
+    expect(night.lines).toContain(NIGHT_RULE)
+    expect(night.lines.join(' ')).toContain('01:00 on a Sunday is part of Saturday night')
+    expect(night.lines.join(' ')).toContain('divided by all your messages')
+  })
+
+  it('reuses the lines of every note instead of writing them again', () => {
+    for (const line of [...TOTAL_METHOD, ...LIST_METHOD, ...FACTS_METHOD, ...COVERAGE_METHOD, ...timelineMethod('week'), ...Object.values(INSIGHT_METHOD).flat()]) expect(page).toContain(line)
+    for (const line of [...weekMethod(), WEEK_BLOCKS_RULE, ...skylineMethod()]) expect(page).toContain(line)
+  })
+
+  it('has no line that is only true for one export', () => {
+    expect(weekMethod().join(' ')).not.toMatch(/\d+ messages?\./)
+    expect(skylineMethod().join(' ')).not.toContain('one window stands for')
+    expect(skylineMethod().join(' ')).toContain('smallest at which every building fits its windows')
+  })
+
+  it('gives every section a unique id, a title and at least one line', () => {
+    expect(new Set(sections.map((section) => section.id)).size).toBe(sections.length)
+    for (const section of sections) {
+      expect(section.title).not.toBe('')
+      expect(section.lines.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('never repeats a line within a section', () => {
+    for (const section of sections) expect(new Set(section.lines).size).toBe(section.lines.length)
+  })
+
+  it('links the notes to the page and says what the question mark does', () => {
+    expect(METHODS_HASH).toBe('#methods')
+    expect(page).toContain(FORMULA_HELP)
+  })
+})
+
+describe('the glossary on the Methods page', () => {
+  it('reads every term of GLOSSARY.md, with its definition', () => {
+    const terms = glossaryTerms()
+    expect(terms.map((entry) => entry.term).slice(0, 3)).toEqual(['Export', 'Report', 'Coverage'])
+    expect(terms.find((entry) => entry.term === 'Window')?.definition).toBe('One lit square on a building in the skyline. All buildings share one scale, so a window stands for the same number of night messages everywhere.')
+    expect(terms.every((entry) => entry.definition !== '' && !entry.definition.includes('_Avoid_'))).toBe(true)
+  })
+
+  it('has to decide, for every glossary term, whether the page shows it, defines it above or leaves it out', () => {
+    const all = glossaryTerms().map((entry) => entry.term)
+    const decided = [...TERMS_SHOWN, ...TERMS_DEFINED_ABOVE, ...TERMS_NOT_IN_USE]
+    expect(new Set(decided).size).toBe(decided.length)
+    expect([...decided].sort()).toEqual([...all].sort())
+  })
+
+  it('shows the terms that are in use, and the ones defined above are defined above', () => {
+    const shown = wordsUsed().map((entry) => entry.term)
+    expect(shown).toEqual(TERMS_SHOWN)
+    for (const term of ['Night', 'Duplicate record', 'First message', 'Conversation size', 'Conversation span']) expect(TERMS_DEFINED_ABOVE).toContain(term)
+    const page = methodsSections().map((section) => section.lines.join(' ')).join(' ')
+    expect(page).toContain('Night is')
+    expect(page).toContain('Conversation size')
+    expect(page).toContain('Conversation span')
+    expect(page).toContain('First message')
+    expect(page).toContain('A duplicate record counts once.')
   })
 })
 

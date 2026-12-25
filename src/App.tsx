@@ -7,16 +7,27 @@ import type { WorkerRequest, WorkerResponse } from './worker'
 import { CheckPage, Commit } from './CheckPage'
 import { Intro, introSeen } from './Intro'
 import { Landing } from './Landing'
+import { METHODS_HASH, METHODS_LINK } from './core/methods'
+import { MethodsPage } from './MethodsPage'
 import { introFacts } from './core/intro'
 import { Result } from './Result'
 import { startWorker } from './startWorker'
 import { browserZone } from './TimeZonePicker'
 
+type Page = 'check' | 'methods' | null
+
+const pageOf = (hash: string): Page => (hash === '#check' ? 'check' : hash === METHODS_HASH ? 'methods' : null)
+
 type View = { name: 'landing' } | { name: 'intro' | 'result'; result: Analysis; demo: boolean } | { name: 'error'; message: string }
 
 export function App() {
   const [view, setView] = useState<View>({ name: 'landing' })
-  const [onCheck, setOnCheck] = useState(() => location.hash === '#check')
+  const [page, setPage] = useState(() => pageOf(location.hash))
+  const onCheck = page === 'check'
+  const onMethods = page === 'methods'
+  const pageRef = useRef(page)
+  const savedScroll = useRef(0)
+  const pageHeading = useRef<HTMLHeadingElement>(null)
   const [timeZone, setTimeZone] = useState(browserZone)
   const [cell, setCell] = useState<WeekCell | null>(null)
   const [focusWeek, setFocusWeek] = useState<string | null>(null)
@@ -54,7 +65,13 @@ export function App() {
 
   useEffect(() => () => worker.current?.terminate(), [])
   useEffect(() => {
-    const sync = () => setOnCheck(location.hash === '#check')
+    const sync = () => {
+      const next = pageOf(location.hash)
+      // The Explorer stays mounted behind the Methods page, so this is the only thing Back has to put back.
+      if (next === 'methods' && pageRef.current !== 'methods') savedScroll.current = scrollY
+      pageRef.current = next
+      setPage(next)
+    }
     const back = () => {
       const key = history.state?.conversation
       if (typeof key === 'number' && history.state.importId === importId.current) {
@@ -79,19 +96,28 @@ export function App() {
   // On a phone a conversation is its own screen, so the browser's back button has to leave it. This also covers a screen that turns narrow while a conversation is open.
   const phone = usePhone()
   useEffect(() => {
-    if (opened === null || location.hash === '#check') return
+    if (opened === null || pageOf(location.hash) !== null) return
     const state = { conversation: opened, importId: importId.current }
     if (pushed.current) history.replaceState(state, '')
     else if (phone) {
       pushed.current = true
       history.pushState(state, '')
     }
-  }, [phone, opened, onCheck])
+  }, [phone, opened, page])
   const firstRender = useRef(true)
+  const previousPage = useRef(page)
   useLayoutEffect(() => {
+    const from = previousPage.current
+    previousPage.current = page
     if (firstRender.current) firstRender.current = false
-    else heading.current?.focus()
-  }, [view.name, onCheck])
+    else if (page === 'methods') {
+      pageHeading.current?.focus()
+      scrollTo(0, 0)
+    } else if (from === 'methods') {
+      heading.current?.focus({ preventScroll: true })
+      scrollTo(0, savedScroll.current)
+    } else heading.current?.focus()
+  }, [view.name, page])
 
   useEffect(() => {
     if (view.name === 'landing' && notice) passwordField.current?.focus()
@@ -303,8 +329,11 @@ export function App() {
       <main className="main">
         {onCheck && <CheckPage ref={heading} />}
 
+        {onMethods && <MethodsPage ref={pageHeading} />}
+
         {!onCheck && view.name === 'landing' && (
           <Landing
+            hidden={onMethods}
             timeZone={timeZone}
             onExplore={exploreWeek}
             heading={heading}
@@ -325,15 +354,15 @@ export function App() {
         )}
 
         {!onCheck && view.name === 'intro' && (
-          <Intro heading={heading} facts={introFacts(view.result)!} timeZone={timeZone} onDone={() => setView({ name: 'result', result: view.result, demo: view.demo })} />
+          <Intro hidden={onMethods} heading={heading} facts={introFacts(view.result)!} timeZone={timeZone} onDone={() => setView({ name: 'result', result: view.result, demo: view.demo })} />
         )}
 
         {!onCheck && view.name === 'result' && (
-          <Result heading={heading} result={view.result} demo={view.demo} focusWeek={focusWeek} timeZone={timeZone} onZone={chooseZone} cell={cell} onCell={chooseCell} opened={opened} detail={detail} reveal={{ shown: showText, texts, onChange: chooseShowText }} onOpen={openConversation} onClose={leaveConversation} onClear={clearAndClose} />
+          <Result hidden={onMethods} heading={heading} result={view.result} demo={view.demo} focusWeek={focusWeek} timeZone={timeZone} onZone={chooseZone} cell={cell} onCell={chooseCell} opened={opened} detail={detail} reveal={{ shown: showText, texts, onChange: chooseShowText }} onOpen={openConversation} onClose={leaveConversation} onClear={clearAndClose} />
         )}
 
         {!onCheck && view.name === 'error' && (
-          <section aria-labelledby="title">
+          <section aria-labelledby="title" hidden={onMethods}>
             <h1 id="title" ref={heading} tabIndex={-1}>
               That did not work
             </h1>
@@ -358,6 +387,8 @@ export function App() {
         )}
         .{' '}
         <a href="#check">Check it yourself</a>
+        {'. '}
+        <a href={METHODS_HASH}>{METHODS_LINK}</a>
       </footer>
     </div>
   )

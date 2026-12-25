@@ -77,8 +77,17 @@ describe('conversationDetail', () => {
     expect(detail.longestGapMs).toBe(83100000)
   })
 
+  it('says which two messages the longest quiet gap lies between', () => {
+    const detail = conversationDetail(model, 0, 'UTC')!
+    expect(detail.longestGapAt).toEqual([5, 6])
+    expect([detail.messages[5].time, detail.messages[6].time]).toEqual(['09:55', '09:00'])
+    const tie = conversationDetail({ conversations: [{ messages: [m('2024-01-01T10:00:00Z', 'Text'), m('2024-01-01T11:00:00Z', 'Text'), m('2024-01-01T12:00:00Z', 'Text')] }] }, 0, 'UTC')!
+    expect([tie.longestGapMs, tie.longestGapAt]).toEqual([3600000, [0, 1]])
+  })
+
   it('has no quiet gap for a single message', () => {
     const detail = conversationDetail(model, 1, 'UTC')!
+    expect(detail.longestGapAt).toBeNull()
     expect([detail.size, detail.spanMs, detail.longestGapMs]).toEqual([1, 0, null])
     expect(detail.categories).toEqual([{ category: 'Text', count: 1 }])
   })

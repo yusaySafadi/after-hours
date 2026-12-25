@@ -20,6 +20,8 @@ export type ConversationDetail = {
   spanMs: number
   // Null when the conversation has a single message, so there is no gap to measure.
   longestGapMs: number | null
+  // Positions in `messages` of the two messages the gap lies between, the earlier one winning a tie.
+  longestGapAt: [number, number] | null
   categories: { category: Category; count: number }[]
   // True when the first message is on the local calendar day the chat report's coverage starts, so earlier messages may exist outside the export.
   mayHaveStartedEarlier: boolean
@@ -36,10 +38,14 @@ export function conversationDetail(model: ChatModel, key: number, timeZone: stri
   const sorted = [...source.messages].sort((a, b) => a.at - b.at)
   const counts = new Map<Category, number>()
   let longestGapMs: number | null = null
+  let longestGapAt: [number, number] | null = null
   const messages = sorted.map(({ at, type }, i) => {
     const category = type === null ? 'Other' : CATEGORY_OF[type]
     counts.set(category, (counts.get(category) ?? 0) + 1)
-    if (i > 0) longestGapMs = Math.max(longestGapMs ?? 0, at - sorted[i - 1].at)
+    if (i > 0 && (longestGapMs === null || at - sorted[i - 1].at > longestGapMs)) {
+      longestGapMs = at - sorted[i - 1].at
+      longestGapAt = [i - 1, i]
+    }
     const { date, hour, minute } = localTime(at, timeZone)
     return { at, date, time: `${two(hour)}:${two(minute)}`, category }
   })
@@ -53,6 +59,7 @@ export function conversationDetail(model: ChatModel, key: number, timeZone: stri
     mayHaveStartedEarlier: messages[0].date === localTime(coverageStart, timeZone).date,
     spanMs: sorted[sorted.length - 1].at - sorted[0].at,
     longestGapMs,
+    longestGapAt,
     categories: CATEGORIES.filter((category) => counts.has(category)).map((category) => ({ category, count: counts.get(category)! })),
     messages,
   }

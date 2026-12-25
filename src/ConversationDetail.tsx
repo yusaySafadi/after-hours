@@ -24,6 +24,8 @@ import {
   TEXT_LOADING,
   textCutText,
 } from './core/copy'
+import { firstMessageFormula, gapFormula, sizeFormula, spanFormula } from './core/formulas'
+import { Formula } from './Formula'
 import { detailInsight } from './core/insights'
 import { FACTS_METHOD, INSIGHT_METHOD } from './core/methods'
 import { Insight } from './Insight'
@@ -125,17 +127,27 @@ export function ConversationDetail({ detail, heading, reveal, onClose, phone }: 
         <dt>{FIRST_MESSAGE_FACT}</dt>
         <dd>
           {dayText(first.date)}, {first.time}
+          <Formula label="the first message">{firstMessageFormula(detail)}</Formula>
           {detail.mayHaveStartedEarlier && <p className="note">{STARTED_EARLIER}</p>}
           <p className="note">
             {FIRST_MESSAGE_METHOD} {FIRST_MESSAGE_CAVEAT}
           </p>
         </dd>
         <dt>{SIZE_FACT}</dt>
-        <dd>{messageCountText(detail.size)}</dd>
+        <dd>
+          {messageCountText(detail.size)}
+          <Formula label="the conversation size">{sizeFormula(detail)}</Formula>
+        </dd>
         <dt>{SPAN_FACT}</dt>
-        <dd>{spanText(detail.spanMs)}</dd>
+        <dd>
+          {spanText(detail.spanMs)}
+          <Formula label="the conversation span">{spanFormula(detail)}</Formula>
+        </dd>
         <dt>{GAP_FACT}</dt>
-        <dd>{detail.longestGapMs === null ? NO_GAP : spanText(detail.longestGapMs)}</dd>
+        <dd>
+          {detail.longestGapMs === null ? NO_GAP : spanText(detail.longestGapMs)}
+          <Formula label="the longest quiet gap">{gapFormula(detail)}</Formula>
+        </dd>
         <dt>{CATEGORIES_FACT}</dt>
         <dd>
           <ul>

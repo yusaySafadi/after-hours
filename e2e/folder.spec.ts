@@ -386,6 +386,10 @@ test.describe('opening a conversation', () => {
     await expect(detail.getByRole('heading', { level: 3 })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(detail.getByRole('button', { name: 'Close conversation' })).toBeFocused()
+    for (const name of ['the first message', 'the conversation size', 'the conversation span', 'the longest quiet gap']) {
+      await page.keyboard.press('Tab')
+      await expect(detail.getByRole('button', { name: `How ${name} is worked out` })).toBeFocused()
+    }
     await page.keyboard.press('Tab')
     await expect(detail.locator('summary')).toBeFocused()
     await page.keyboard.press('Tab')
