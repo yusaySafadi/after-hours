@@ -8,16 +8,16 @@ import { chromium } from '@playwright/test'
 
 const site = process.argv[2] ?? 'https://yusaysafadi.github.io/after-hours/'
 const out = path.resolve(process.argv[3] ?? '/tmp/ah-demo')
-const ffmpeg = process.env.FFMPEG ?? '/opt/homebrew/bin/ffmpeg'
+const ffmpeg = process.env.FFMPEG ?? 'ffmpeg'
 const gif = path.resolve('docs/demo.gif')
 
-fs.rmSync(out, { recursive: true, force: true })
 fs.mkdirSync(out, { recursive: true })
+const work = fs.mkdtempSync(path.join(out, 'rec-'))
 
 const browser = await chromium.launch()
 const context = await browser.newContext({
   viewport: { width: 1280, height: 800 },
-  recordVideo: { dir: out, size: { width: 1280, height: 800 } },
+  recordVideo: { dir: work, size: { width: 1280, height: 800 } },
   timezoneId: 'UTC',
 })
 const page = await context.newPage()
@@ -66,9 +66,10 @@ const webm = await video.path()
 const mp4 = path.join(out, 'after-hours-demo.mp4')
 execFileSync(ffmpeg, ['-y', '-i', webm, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-movflags', '+faststart', mp4], { stdio: 'inherit' })
 
-const palette = path.join(out, 'palette.png')
+const palette = path.join(work, 'palette.png')
 const filters = 'fps=10,scale=960:-1:flags=lanczos'
 execFileSync(ffmpeg, ['-y', '-i', webm, '-vf', `${filters},palettegen=max_colors=128:stats_mode=diff`, '-frames:v', '1', '-update', '1', palette], { stdio: 'inherit' })
 fs.mkdirSync(path.dirname(gif), { recursive: true })
 execFileSync(ffmpeg, ['-y', '-i', webm, '-i', palette, '-lavfi', `${filters}[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`, gif], { stdio: 'inherit' })
+fs.rmSync(work, { recursive: true, force: true })
 console.log(`GIF ${(fs.statSync(gif).size / 1e6).toFixed(2)} MB at ${gif}, MP4 at ${mp4}`)
