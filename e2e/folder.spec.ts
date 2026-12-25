@@ -464,6 +464,18 @@ test.describe('showing a conversation text', () => {
     await expect(page.getByText('made-up words')).toHaveCount(0)
   })
 
+  test('on a phone the shown text survives a visit to the Methods page and Back', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
+    const detail = await openFirst(page)
+    await detail.getByRole('checkbox', { name: 'Show text' }).check()
+    await expect(detail.locator('.words')).toHaveCount(2)
+    await page.locator('footer').getByRole('link', { name: 'How every number is counted' }).click()
+    await expect(page.getByRole('heading', { name: 'How every number in After Hours is counted' })).toBeVisible()
+    await page.goBack()
+    await expect(detail.locator('.words')).toHaveText(['first made-up words, call [hidden number]', 'mail [hidden email] or [hidden handle]'])
+    await expect(detail.getByRole('checkbox', { name: 'Show text' })).toBeChecked()
+  })
+
   test('switches off when leaving the conversation, by closing it or opening another', async ({ page }) => {
     const detail = await openFirst(page)
     await detail.getByRole('checkbox', { name: 'Show text' }).check()
