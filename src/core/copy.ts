@@ -189,8 +189,8 @@ export const GUIDE_STEPS = [
   { text: 'Scroll down and tap Download My Data under Security and Privacy.', source: GUIDE_DATA_PAGE },
   { text: 'Enter your Grindr password. If you made your account with a login such as Facebook or Google, Grindr skips this step.', source: GUIDE_DATA_PAGE },
   { text: 'Choose an email address for part of your data, verify it, then submit the request.', source: GUIDE_DATA_PAGE },
-  { text: 'Grindr sends your data in two parts. The first downloads to your device as a ZIP file as soon as you submit. The second is pulled from Grindr\u2019s servers and emailed to you.', source: GUIDE_DATA_PAGE },
-  { text: 'Wait for the email. Grindr says this part typically takes a few days and should not take longer than 15 to 30 days.', source: GUIDE_DATA_PAGE },
+  { text: 'Grindr sends your data in two parts. The first downloads to your device as a ZIP file as soon as you submit. The second, with your chats, is pulled from Grindr\u2019s servers. Grindr emails you a link that expires and a separate access code to open the file.', source: GUIDE_DATA_PAGE },
+  { text: 'Wait for the email. Grindr says this part typically takes a few days and should not take longer than 15 to 30 days. If nothing arrives after a week, check your spam folder, then submit the request again or contact Grindr support.', source: GUIDE_DATA_PAGE },
 ]
 
 export const GUIDE_WEB_TITLE = 'On Grindr Web instead'
