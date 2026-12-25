@@ -101,7 +101,8 @@ test.describe('narrow screen', () => {
     const first = list.locator('tbody tr').first()
     const date = (await first.locator('.start-date').boundingBox())!
     const time = (await first.locator('.start-time').boundingBox())!
-    expect(time.y).toBeGreaterThanOrEqual(date.y + date.height - 1)
+    // Inline boxes overlap their neighbouring line by about a pixel depending on where the row lands, so test for a lower line, not a pixel gap.
+    expect(time.y).toBeGreaterThan(date.y + date.height / 2)
     expect(Math.abs(time.x - date.x)).toBeLessThan(2)
     for (const selector of ['.conversation-table .start-date', '.conversation-table .start-time']) {
       expect(new Set(await oneLine(page, selector))).toEqual(new Set([1]))

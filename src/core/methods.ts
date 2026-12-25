@@ -8,13 +8,14 @@ import {
   NIGHT_SPAN,
   STARTED_EARLIER,
   TIMELINE_UNIT,
+  VIEWING_ZONE_RULE,
 } from './copy'
 import { CATEGORIES } from './detail'
 import { MEDIAN_HALF_LIMIT_PERCENT, MIN_COMPLETE_PERIODS, MIN_CONVERSATIONS, MIN_HEATMAP_MESSAGES, MIN_PEAK_MESSAGES, type MethodId } from './insights'
 
 export const METHOD_TITLE = 'How this is counted'
 
-export const VIEWING_ZONE_RULE = 'Days, weekdays and hours follow the viewing time zone you chose, so changing it can move a message to another day.'
+export { VIEWING_ZONE_RULE }
 
 const ONLY_SENT = 'Only messages you sent are in an export, so messages other people sent to you are never counted.'
 
