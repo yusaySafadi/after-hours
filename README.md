@@ -2,7 +2,7 @@
 
 ![A 26-second walk through the demo: the Skyline landing page, a week opened in the Explorer, the heatmap and a conversation. Made-up data.](docs/demo.gif)
 
-After Hours opens your own Grindr data export in your browser and lets you explore it as a skyline, a weekly heatmap, a timeline and a list of conversations. Nothing is uploaded and nothing is saved.
+After Hours opens your own Grindr data export in your browser and lets you explore it as a weekly heatmap, a timeline and a list of conversations. The landing page also shows a skyline of the made-up demo data (not yet of your own export). Nothing is uploaded and nothing is saved.
 
 **Live site: https://yusaysafadi.github.io/after-hours/**
 
@@ -26,11 +26,11 @@ The brief: read the most sensitive file a person owns without sending it anywher
 
 ### How it works
 
-- **Analysis runs in a worker.** Parsing and counting happen in a Web Worker that is inlined into the bundle and started from a blob, so it follows the page's strict policy ([ADR 0007](docs/adr/0007-github-pages-with-meta-csp.md)). The page gets counts back, not your data.
-- **Message text stays in the worker.** The page sees the words of one conversation only when you reveal it, and they are masked first ([ADR 0012](docs/adr/0012-message-text-stays-in-the-worker.md)).
+- **Analysis runs in a worker.** Parsing and counting happen in a Web Worker that is inlined into the bundle and started from a blob, so it follows the page's strict policy ([ADR 0007](docs/adr/0007-github-pages-with-meta-csp.md)). The page receives counts and message times, types and sizes, never message text, except the masked text of one conversation you choose to reveal.
+- **Message text stays in the worker.** The page sees the words of one conversation only when you reveal it, and they are masked first (a best-effort pattern match) ([ADR 0012](docs/adr/0012-message-text-stays-in-the-worker.md)).
 - **Pure functions, tested without a browser.** The analysis lives in `src/core/` as plain functions. Unit tests use expected values worked out by hand, including time zone and daylight saving cases.
 - **Long lists are drawn in chunks.** `src/progressive.ts` adds a few rows each animation frame, so a very large export does not freeze the page.
-- **A strict build policy.** The Content-Security-Policy has no `'unsafe-inline'`. The code makes no network calls and uses no storage, and an end-to-end test fails on any request to another origin.
+- **A strict build policy.** The Content-Security-Policy has no `'unsafe-inline'`. The app does not call other sites and does not use browser storage, and an end-to-end test fails on any request to another origin.
 
 The decisions behind these are recorded in [`docs/adr/`](docs/adr/).
 
@@ -109,7 +109,7 @@ Working towards the first release, 0.1.
 - See each conversation's first message
 - Open very large exports without stalls
 - See how every number is counted
-- See the demo as a skyline on the landing page (#36)
+- See the made-up demo as a skyline on the landing page (#36, demo data only for now)
 - Read one plain sentence above each view (#34)
 - Use the Explorer on a phone (#35)
 - A calmer, clearer design
