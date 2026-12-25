@@ -16,7 +16,10 @@ const TYPES: [string, number][] = [
   ['Image', 0.04],
   ['Location', 0.01],
 ]
-const DAY = 86_400_000
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
+// Six in ten made-up conversations start between 20:00 and 04:00, so the landing skyline has night windows to light. The same random draw is used, so dates and lengths do not change.
+const timeOfDay = (u: number) => (u < 0.6 ? Math.floor((20 * HOUR + (u / 0.6) * 8 * HOUR) % DAY) : Math.floor(((u - 0.6) / 0.4) * DAY))
 const FROM = Date.UTC(2023, 2, 4)
 const TO = Date.UTC(2026, 11, 20)
 
@@ -34,7 +37,7 @@ export function demoExport(seed = DEMO_SEED, scale = 1) {
 
   const conversations = []
   for (let i = 0; i < 150 * scale; i++) {
-    let at = FROM + Math.floor(rand() * ((TO - FROM) / DAY)) * DAY + Math.floor(rand() * DAY)
+    let at = FROM + Math.floor(rand() * ((TO - FROM) / DAY)) * DAY + timeOfDay(rand())
     const length = rand() < 0.3 ? 1 : Math.ceil(-Math.log(1 - rand()) * 8)
     const messages = []
     for (let m = 0; m < length && at < TO; m++) {

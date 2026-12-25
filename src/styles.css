@@ -8,6 +8,7 @@
   --pink: #f3a8d8;
   --pink-ink: #1a1433;
   --bar: #7a6cb8;
+  --tower: #6a5eaa;
 
   --s1: 0.25rem;
   --s2: 0.5rem;
@@ -28,6 +29,7 @@
   --r-pill: 999px;
 
   --container: 60rem;
+  --skyline-height: 15rem;
   --measure: 44ch;
   --grid-min: 30rem;
   --table-max-height: 60vh;
@@ -975,6 +977,11 @@ select,
   background: var(--pink);
 }
 
+.timeline-bars .chosen .well {
+  outline: 2px solid var(--pink);
+  outline-offset: 2px;
+}
+
 .timeline-bars .partial .bar {
   background: transparent;
   border: 2px dashed var(--bar);
@@ -1011,6 +1018,202 @@ select,
   min-height: 1.3em;
   color: var(--pink);
   font-size: var(--t-xs);
+}
+
+.main:has(.landing) {
+  padding-top: var(--s3);
+}
+
+.landing {
+  display: grid;
+  gap: var(--s3);
+  grid-template-areas:
+    'title'
+    'lede'
+    'note'
+    'actions'
+    'preview';
+}
+
+/* The copy block only groups the text, so its parts can sit in the landing grid beside the actions on a wide screen. */
+.landing-copy {
+  display: contents;
+}
+
+.landing h1 {
+  grid-area: title;
+}
+
+.landing-actions {
+  grid-area: actions;
+  margin-top: var(--s2);
+}
+
+.landing-preview {
+  grid-area: preview;
+  min-width: 0;
+  margin-top: var(--s2);
+}
+
+.landing .lede {
+  grid-area: lede;
+  margin-top: 0;
+  max-width: var(--measure);
+}
+
+.landing-copy .note {
+  grid-area: note;
+  margin-top: 0;
+}
+
+.landing .reading:empty {
+  margin: 0;
+  min-height: 0;
+}
+
+@media (min-width: 60rem) {
+  .landing {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--s5);
+    grid-template-areas:
+      'title title'
+      'lede actions'
+      'note actions'
+      'preview preview';
+  }
+
+  .landing-actions {
+    margin-top: 0;
+  }
+}
+
+.landing-actions > .choices {
+  margin-top: 0;
+}
+
+.landing .zipform {
+  margin-top: 0;
+}
+
+.page {
+  overflow-x: clip;
+}
+
+.skyline-pending {
+  min-height: 28rem;
+}
+
+.skyline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s1) var(--s3);
+}
+
+.skyline .zoom {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+
+.skyline-label {
+  font: 400 var(--t-sm) var(--display);
+  color: var(--pink);
+}
+
+.skyline-chart {
+  position: relative;
+  width: 100vw;
+  margin: var(--s3) calc(50% - 50vw) 0;
+  padding-top: var(--s5);
+  background: var(--surface);
+  cursor: crosshair;
+  touch-action: pan-y pinch-zoom;
+}
+
+.skyline-chart > svg:not(.moon) {
+  display: block;
+  width: 100%;
+  height: var(--skyline-height);
+}
+
+.skyline .moon {
+  position: absolute;
+  top: var(--s2);
+  width: var(--s4);
+  height: var(--s4);
+  transform: translateX(-50%);
+  fill: var(--moon);
+  pointer-events: none;
+}
+
+.skyline .building rect {
+  fill: var(--tower);
+}
+
+.skyline .building.partial rect {
+  fill: none;
+  stroke: var(--bar);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.skyline .building.outside rect {
+  fill: none;
+  stroke: var(--bar);
+  stroke-width: 1px;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.skyline .building.selected rect {
+  stroke: var(--moon);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Dim enough that the cream outline of the chosen week reaches 3 to 1 on it, bright enough to reach 3 to 1 on the chart. */
+.skyline .cursor {
+  fill: var(--pink);
+  fill-opacity: 0.5;
+}
+
+.skyline .windows {
+  fill: var(--moon);
+}
+
+.skyline .ground {
+  fill: var(--surface-hi);
+}
+
+.skyline-read {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-top: var(--s3);
+}
+
+.skyline-read .insight {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+@media (max-width: 40rem) {
+  .landing .choices .choice {
+    flex: 1 1 100%;
+  }
+
+  .skyline-chart > svg:not(.moon) {
+    height: 12rem;
+  }
+
+  .skyline-head .zoom {
+    order: 3;
+    flex-basis: 100%;
+  }
 }
 
 .method {
@@ -1110,10 +1313,23 @@ select,
     animation: fade 180ms ease-out;
   }
 
+  .skyline .windows:not(.settled) {
+    animation: light 300ms ease-out both;
+  }
+
 }
 
 .conversation-table tbody tr:hover {
   background: var(--surface);
+}
+
+@keyframes light {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes arrive {

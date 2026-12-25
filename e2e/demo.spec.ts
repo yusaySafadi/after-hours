@@ -9,12 +9,12 @@ test('landing, demo, clear and close', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Open your export' })).toBeVisible()
   await expect(page.getByText('Made-up data', { exact: true })).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await expect(page.getByText('Made-up data', { exact: true })).toBeVisible()
   await expect(page.getByText(/messages sent between/)).toBeVisible()
 
   await page.getByRole('button', { name: 'Clear and close' }).click()
-  await expect(page.getByRole('heading', { name: 'Look back at your own nights' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Every night on Grindr leaves a skyline' })).toBeVisible()
   await expect(page.getByText('Made-up data', { exact: true })).toHaveCount(0)
   const stored = await page.evaluate(async () => ({
     local: localStorage.length,
@@ -40,7 +40,7 @@ test('demo works from the keyboard', async ({ page }) => {
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Open your export' })).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('button', { name: 'Try with made-up data' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Explore the demo' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByText(/messages sent between/)).toBeVisible()
   await expect(page.locator('#title')).toBeFocused()
@@ -82,7 +82,7 @@ test('demo works from the keyboard', async ({ page }) => {
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Clear and close' })).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('button', { name: 'Try with made-up data' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Explore the demo' })).toBeVisible()
 })
 
 test('makes no request to another origin and ships the strict policy', async ({ page, baseURL }) => {
@@ -94,7 +94,7 @@ test('makes no request to another origin and ships the strict policy', async ({ 
   })
 
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await expect(page.getByText(/messages sent between/)).toBeVisible()
   await page.getByRole('button', { name: 'Clear and close' }).click()
   await page.getByRole('contentinfo').getByRole('link', { name: 'Check it yourself' }).click()
@@ -112,25 +112,25 @@ test('check page is reachable from the landing page and the footer by keyboard',
   await page.goto('')
   const heading = page.getByRole('heading', { name: 'Check it yourself' })
 
-  await page.getByRole('link', { name: 'Check it yourself' }).first().focus()
+  await page.getByRole('link', { name: 'How privacy works' }).focus()
   await page.keyboard.press('Enter')
   await expect(heading).toBeFocused()
   await page.getByRole('link', { name: 'Back to After Hours' }).click()
-  await expect(page.getByRole('heading', { name: 'Look back at your own nights' })).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'Every night on Grindr leaves a skyline' })).toBeFocused()
 
   await page.getByRole('contentinfo').getByRole('link', { name: 'Check it yourself' }).focus()
   await page.keyboard.press('Enter')
   await expect(heading).toBeFocused()
 
   await page.goBack()
-  await expect(page.getByRole('heading', { name: 'Look back at your own nights' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Every night on Grindr leaves a skyline' })).toBeVisible()
 })
 
 test('the check page steps lead to the demo after a reload', async ({ page }) => {
   await page.goto('#check')
   await page.getByRole('link', { name: 'Back to After Hours' }).click()
   await page.reload()
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await expect(page.getByText('Made-up data', { exact: true })).toBeVisible()
 })
 
@@ -153,7 +153,7 @@ test('check page explains each browser, links the source and shows the policy', 
 
 test('the viewing time zone defaults to the browser and changes the dates without reading again', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const picker = page.getByLabel('Time zone for dates and times')
   const browserZone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)
   await expect(picker).toHaveValue(browserZone)
@@ -168,7 +168,7 @@ test('the viewing time zone defaults to the browser and changes the dates withou
   await picker.focus()
   await expect(picker).toBeFocused()
   await page.getByRole('button', { name: 'Clear and close' }).click()
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await expect(page.getByLabel('Time zone for dates and times')).toHaveValue(browserZone)
 })
 
@@ -177,7 +177,7 @@ test.describe('in a browser outside UTC', () => {
 
   test('UTC can still be chosen as the viewing time zone', async ({ page }) => {
     await page.goto('')
-    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    await page.getByRole('button', { name: 'Explore the demo' }).click()
     const picker = page.getByLabel('Time zone for dates and times')
     await expect(picker).toHaveValue('Europe/Berlin')
     await picker.selectOption('UTC')
@@ -187,7 +187,7 @@ test.describe('in a browser outside UTC', () => {
 
 test('shows what the demo covers, an empty report, the history note and the panel', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const coverage = page.getByRole('region', { name: 'What your export covers' })
   await expect(coverage.getByRole('listitem')).toHaveCount(4)
   await expect(coverage.getByRole('listitem').filter({ hasText: 'Right Now report' })).toContainText('Empty')
@@ -201,7 +201,7 @@ test('shows what the demo covers, an empty report, the history note and the pane
 
 test('coverage dates follow the viewing time zone without reading again', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const long = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
   const picker = page.getByLabel('Time zone for dates and times')
   const coverage = page.getByRole('region', { name: 'What your export covers' })
@@ -221,7 +221,7 @@ function coverageText(first: string, last: string, long: (iso: string) => string
 
 test('shows the week as a heatmap with a legend and a note, and as a table by keyboard', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const week = page.getByRole('region', { name: 'Your week' })
   const grid = week.getByTestId('heatmap')
   await expect(grid.getByTestId('cell')).toHaveCount(7 * 24)
@@ -254,7 +254,7 @@ test('shows the week as a heatmap with a legend and a note, and as a table by ke
 
 test('changing the viewing time zone changes the heatmap without reading again', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const picker = page.getByLabel('Time zone for dates and times')
   const week = page.getByRole('region', { name: 'Your week' })
   for (const zone of ['UTC', 'Pacific/Kiritimati']) {
@@ -278,7 +278,7 @@ test('changing the viewing time zone changes the heatmap without reading again',
 
 test('shows the months as a timeline with partial edges, and as a table by keyboard', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const months = page.getByRole('region', { name: 'Your months' })
   const items = months.getByTestId('month')
   await expect(items.first()).toBeAttached()
@@ -307,7 +307,7 @@ test('shows the months as a timeline with partial edges, and as a table by keybo
 
 test('changing the viewing time zone changes the months without reading again', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const picker = page.getByLabel('Time zone for dates and times')
   const months = page.getByRole('region', { name: 'Your months' })
   const counts = async () =>
@@ -327,7 +327,7 @@ test.describe('conversation list', () => {
 
   test('lists every conversation by start and size, with captions and no names', async ({ page }) => {
     await page.goto('')
-    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    await page.getByRole('button', { name: 'Explore the demo' }).click()
     const list = page.getByRole('region', { name: 'Your conversations' })
     await expect(list.locator('tbody tr')).toHaveCount(150)
     await expect(list.getByText('First message', { exact: true })).toBeVisible()
@@ -339,7 +339,7 @@ test.describe('conversation list', () => {
 
   test('starts newest first and sorts by size, span and start from the keyboard', async ({ page }) => {
     await page.goto('')
-    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    await page.getByRole('button', { name: 'Explore the demo' }).click()
     const list = page.getByRole('region', { name: 'Your conversations' })
     await expect(list.getByRole('columnheader', { name: /Start/ })).toHaveAttribute('aria-sort', 'descending')
 
@@ -370,7 +370,7 @@ test.describe('conversation list', () => {
   test('shows a prompt in the detail area beside the list on a wide screen only', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('')
-    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    await page.getByRole('button', { name: 'Explore the demo' }).click()
     const detail = page.getByTestId('conversation-detail')
     await expect(detail).toBeVisible()
     await expect(detail).toHaveText('Choose a conversation to see how it unfolded.')
@@ -385,14 +385,14 @@ test.describe('conversation list', () => {
 
   test('start labels follow the viewing time zone without reading again', async ({ page }) => {
     await page.goto('')
-    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    await page.getByRole('button', { name: 'Explore the demo' }).click()
     const list = page.getByRole('region', { name: 'Your conversations' })
     const picker = page.getByLabel('Time zone for dates and times')
     const newest = list.locator('tbody tr td:first-child').first()
     await picker.selectOption('Pacific/Pago_Pago')
-    await expect(newest).toHaveText('9 December 2026, 10:05')
+    await expect(newest).toHaveText('9 December 2026, 05:43')
     await picker.selectOption('Pacific/Kiritimati')
-    await expect(newest).toHaveText('10 December 2026, 11:05')
+    await expect(newest).toHaveText('10 December 2026, 06:43')
   })
 })
 
@@ -403,7 +403,7 @@ test.describe('bounded tables', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize(VIEWPORT)
     await page.goto('')
-    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    await page.getByRole('button', { name: 'Explore the demo' }).click()
   })
 
   test('the conversation list scrolls inside a bounded region and keeps its header in view', async ({ page }) => {
@@ -467,7 +467,7 @@ test.describe('busy hour filter', () => {
 
   async function open(page: import('@playwright/test').Page, zone = 'UTC') {
     await page.goto('')
-    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    await page.getByRole('button', { name: 'Explore the demo' }).click()
     await page.getByLabel('Time zone for dates and times').selectOption(zone)
     await expect(page.getByTestId('week-note')).toContainText(`Hours are in ${zone.replaceAll('_', ' ')}.`)
     return page.getByRole('region', { name: 'Your conversations' })
@@ -623,7 +623,7 @@ test.describe('busy hour filter', () => {
     expect(analyze(demoExport(), { timeZone: zone }).week.cells[cell.row][cell.hour]).toBe(0)
     await cellOf(page, cell).click()
     const status = page.getByTestId('hour-filter').getByRole('status')
-    await expect(status).toContainText('have messages in')
+    await expect(status).toContainText(/conversations? ha(s|ve) messages in/)
 
     await page.getByLabel('Time zone for dates and times').selectOption(zone)
     await expect(status).toHaveText(`No conversation has messages in ${nameOf(cell)}.`)
@@ -640,7 +640,7 @@ test.describe('busy hour filter', () => {
 
 test('the heatmap shows a tooltip on hover and on keyboard focus', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const cell = page.getByTestId('cell').nth(30)
   await cell.hover()
   const label = await cell.getAttribute('aria-label')
@@ -655,7 +655,7 @@ for (const width of [375, 1280]) {
   test(`the result page does not scroll sideways at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('')
-    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    await page.getByRole('button', { name: 'Explore the demo' }).click()
     await expect(page.getByTestId(width <= 640 ? 'week-blocks' : 'heatmap')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   })
@@ -664,7 +664,7 @@ for (const width of [375, 1280]) {
 test('the heatmap tooltip stays on its cell when the grid scrolls or the window resizes', async ({ page }) => {
   await page.setViewportSize({ width: 700, height: 800 })
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await page.getByTestId('heatmap').evaluate((el) => (el.style.minWidth = '60rem'))
   const cell = page.getByTestId('cell').nth(30)
   await cell.focus()
@@ -683,7 +683,7 @@ test('the heatmap tooltip stays on its cell when the grid scrolls or the window 
 
 test('the heatmap tooltip can be dismissed with Escape', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const cell = page.getByTestId('cell').nth(30)
   await cell.focus()
   await expect(page.getByTestId('tip')).toBeVisible()
@@ -693,7 +693,7 @@ test('the heatmap tooltip can be dismissed with Escape', async ({ page }) => {
 
 test('a hovered partial month keeps its hollow bar', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const partial = page.locator('.timeline-bars .partial').first()
   await partial.hover()
   expect(await partial.locator('.bar').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
@@ -701,16 +701,16 @@ test('a hovered partial month keeps its hollow bar', async ({ page }) => {
 
 test('form fields have a visible boundary before they are focused', async ({ page }) => {
   await page.goto('')
-  await page.getByText('Have the zip instead?').click()
+  await page.getByText('Open a ZIP file').click()
   expect(await page.getByLabel('Zip password').evaluate((el) => getComputedStyle(el).borderTopWidth)).not.toBe('0px')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   expect(await page.getByLabel('Time zone for dates and times').evaluate((el) => getComputedStyle(el).borderTopWidth)).not.toBe('0px')
 })
 
 test('the heatmap tooltip hides while its cell is scrolled out of view and the page never scrolls sideways', async ({ page }) => {
   await page.setViewportSize({ width: 700, height: 800 })
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await page.getByTestId('heatmap').evaluate((el) => (el.style.minWidth = '60rem'))
   const scroller = page.locator('.heat .scroll')
   await scroller.evaluate((el) => (el.scrollLeft = el.scrollWidth))
@@ -724,7 +724,7 @@ test('the heatmap tooltip hides while its cell is scrolled out of view and the p
 
 test('data numerals use the display face with tabular figures', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const open = page.locator('.conversation-table .open').first()
   await expect(open).toBeVisible()
   const style = await open.evaluate((el) => ({ family: getComputedStyle(el).fontFamily, numeric: getComputedStyle(el).fontVariantNumeric }))
@@ -734,7 +734,7 @@ test('data numerals use the display face with tabular figures', async ({ page })
 
 test('shows one plain sentence above the heatmap, the months, the list and an opened conversation', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await expect(page.getByTestId('insight-week')).toHaveText(/^(You sent the most messages on \w+s between \d\d:00 and (\d\d:00|midnight)\.|Your busiest hours )/)
   await expect(page.getByTestId('insight-timeline')).toHaveText(/(was your busiest complete month, with [\d,]+ messages?\.|were your busiest complete months, each with|months shared your highest count of)/)
   await expect(page.getByTestId('insight-list')).toHaveText(/^(You sent one message in (\d+%|every one) of your conversations\.|In (half your conversations|\d+% of your conversations|every conversation), you sent [\d,]+ messages or fewer\.)$/)
@@ -753,7 +753,7 @@ test('shows one plain sentence above the heatmap, the months, the list and an op
 
 test('a busiest hour is marked for focus, screen readers and the table', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const peak = page.locator('.grid .cell.peak').first()
   await expect(peak).toHaveAttribute('aria-label', /, busiest hour$/)
   const outline = () => peak.evaluate((el) => { const s = getComputedStyle(el); return `${s.outlineStyle} ${s.outlineOffset}` })
@@ -768,6 +768,6 @@ test('a busiest hour is marked for focus, screen readers and the table', async (
 
 test('the list sentence is announced when it changes', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await expect(page.getByTestId('insight-list').locator('xpath=..')).toHaveAttribute('aria-live', 'polite')
 })

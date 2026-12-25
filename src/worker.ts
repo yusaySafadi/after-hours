@@ -2,10 +2,11 @@ import { ExportProblem, load, loadFiles, STEP, view, type Analysis, type Loaded,
 import { conversationDetail, type ConversationDetail } from './core/detail'
 import { demoExport } from './core/demo'
 import { revealText, type RevealedText } from './core/reveal'
+import { demoSkyline, type Skyline } from './core/skyline'
 import { WrongPassword, zipFiles } from './core/zip'
 
 export type WorkerRequest =
-  | { kind: 'demo'; timeZone: string }
+  | { kind: 'demo' | 'skyline'; timeZone: string }
   | { kind: 'files'; files: File[]; timeZone: string }
   | { kind: 'zip'; file: File; password: string; timeZone: string }
   | { kind: 'zone' | 'cell'; timeZone: string; cell: WeekCell | null }
@@ -14,6 +15,7 @@ export type WorkerRequest =
 export type WorkerResponse =
   | { kind: 'step'; step: string }
   | { kind: 'done'; result: Analysis }
+  | { kind: 'skyline'; skyline: Skyline }
   | { kind: 'conversation'; key: number; timeZone: string; detail: ConversationDetail | null }
   | { kind: 'text'; key: number; texts: RevealedText[] }
   | { kind: 'error'; message: string; wrongPassword?: boolean }
@@ -26,6 +28,10 @@ onmessage = async (event: MessageEvent<WorkerRequest>) => {
   let response: WorkerResponse
   try {
     const request = event.data
+    if (request.kind === 'skyline') {
+      postMessage({ kind: 'skyline', skyline: demoSkyline(request.timeZone) } satisfies WorkerResponse)
+      return
+    }
     if (request.kind === 'open') {
       if (!loaded) throw new Error('nothing loaded')
       postMessage({ kind: 'conversation', key: request.key, timeZone: request.timeZone, detail: conversationDetail(loaded.model, request.key, request.timeZone) } satisfies WorkerResponse)

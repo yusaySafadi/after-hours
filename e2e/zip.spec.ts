@@ -14,7 +14,7 @@ async function zipOnDisk(name = 'made-up-export.zip', bytes?: Uint8Array) {
 }
 
 async function chooseZip(page: Page, path: string) {
-  if (!(await page.locator('details.zipform').evaluate((el: HTMLDetailsElement) => el.open))) await page.getByText('Have the zip instead?').click()
+  if (!(await page.locator('details.zipform').evaluate((el: HTMLDetailsElement) => el.open))) await page.getByText('Open a ZIP file').click()
   await page.getByTestId('export-zip').setInputFiles(path)
 }
 
@@ -110,12 +110,12 @@ test('choosing another zip while one is opening cancels the first', async ({ pag
   const fullTotal = analyze(demo).totalMessages
   expect(smallTotal).not.toBe(fullTotal)
 
-  // The worker is part of the main script, so the first request to a worker is held back instead of the worker file.
+  // The worker is part of the main script, so the first import request to a worker is held back instead of the worker file. The landing skyline's own request goes through.
   await page.addInitScript(() => {
     const post = Worker.prototype.postMessage
     let delayed = false
     Worker.prototype.postMessage = function (this: Worker, message: unknown) {
-      if (delayed) return post.call(this, message)
+      if (delayed || (message as { kind?: string }).kind === 'skyline') return post.call(this, message)
       delayed = true
       setTimeout(() => post.call(this, message), 1500)
     } as typeof Worker.prototype.postMessage

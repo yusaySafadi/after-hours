@@ -19,6 +19,7 @@ export function App() {
   const [onCheck, setOnCheck] = useState(() => location.hash === '#check')
   const [timeZone, setTimeZone] = useState(browserZone)
   const [cell, setCell] = useState<WeekCell | null>(null)
+  const [focusWeek, setFocusWeek] = useState<string | null>(null)
   const requested = useRef<WeekCell | null>(null)
   const [opened, setOpened] = useState<number | null>(null)
   const [detail, setDetail] = useState<ConversationDetail | null>(null)
@@ -101,12 +102,13 @@ export function App() {
     worker.current = null
   }
 
-  function start(request: WorkerRequest, demo: boolean) {
+  function start(request: WorkerRequest, demo: boolean, withIntro = true) {
     stopWorker()
     stopZipBusy()
     requested.current = null
     importId.current = crypto.randomUUID()
     setCell(null)
+    setFocusWeek(null)
     closeConversation()
     // A zip stays on the landing page until its password is confirmed, so a wrong password does not redraw the page.
     // Steps only show after a short wait, because a wrong password is usually known before anyone could read them.
@@ -149,6 +151,7 @@ export function App() {
         if (response.key === openedRef.current && showTextRef.current) setTexts(response.texts)
         return
       }
+      if (response.kind === 'skyline') return
       stopZipBusy()
       if (response.kind === 'done') {
         const asked = requested.current
@@ -156,7 +159,7 @@ export function App() {
         if (asked?.row !== answered?.row || asked?.hour !== answered?.hour) return
         setPassword('')
         setNotice(null)
-        const first = !introSeen() && introFacts(response.result)
+        const first = withIntro && !introSeen() && introFacts(response.result)
         setView({ name: first ? 'intro' : 'result', result: response.result, demo })
       } else if (response.wrongPassword) {
         setPassword('')
@@ -251,6 +254,7 @@ export function App() {
     requested.current = null
     importId.current = crypto.randomUUID()
     setCell(null)
+    setFocusWeek(null)
     closeConversation()
     if (picker.current) picker.current.value = ''
     if (zipPicker.current) zipPicker.current.value = ''
@@ -263,6 +267,11 @@ export function App() {
   }
 
   const isDemo = (view.name === 'result' || view.name === 'intro') && view.demo
+
+  function exploreWeek(weekStart: string) {
+    start({ kind: 'demo', timeZone }, true, false)
+    setFocusWeek(weekStart)
+  }
 
   return (
     <div className="page">
@@ -296,6 +305,8 @@ export function App() {
 
         {!onCheck && view.name === 'landing' && (
           <Landing
+            timeZone={timeZone}
+            onExplore={exploreWeek}
             heading={heading}
             passwordField={passwordField}
             zipName={zip?.name ?? null}
@@ -318,7 +329,7 @@ export function App() {
         )}
 
         {!onCheck && view.name === 'result' && (
-          <Result heading={heading} result={view.result} demo={view.demo} timeZone={timeZone} onZone={chooseZone} cell={cell} onCell={chooseCell} opened={opened} detail={detail} reveal={{ shown: showText, texts, onChange: chooseShowText }} onOpen={openConversation} onClose={leaveConversation} onClear={clearAndClose} />
+          <Result heading={heading} result={view.result} demo={view.demo} focusWeek={focusWeek} timeZone={timeZone} onZone={chooseZone} cell={cell} onCell={chooseCell} opened={opened} detail={detail} reveal={{ shown: showText, texts, onChange: chooseShowText }} onOpen={openConversation} onClose={leaveConversation} onClear={clearAndClose} />
         )}
 
         {!onCheck && view.name === 'error' && (

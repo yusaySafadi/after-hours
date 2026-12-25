@@ -55,7 +55,7 @@ test('opens an extracted export folder and shows the same summary as the demo', 
   await expect(coverage.getByRole('listitem').filter({ hasText: 'Location report' })).toContainText(' to ')
 
   await page.getByRole('button', { name: 'Clear and close' }).click()
-  await expect(page.getByRole('heading', { name: 'Look back at your own nights' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Every night on Grindr leaves a skyline' })).toBeVisible()
   expect(await page.getByTestId('export-folder').inputValue()).toBe('')
 })
 
@@ -491,7 +491,7 @@ test.describe('showing a conversation text', () => {
     await detail.getByRole('checkbox', { name: 'Show text' }).check()
     await expect(detail.locator('.words')).toHaveCount(2)
     await page.getByRole('button', { name: 'Clear and close' }).click()
-    await expect(page.getByRole('heading', { name: 'Look back at your own nights' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Every night on Grindr leaves a skyline' })).toBeVisible()
     await expect(page.getByText('made-up words')).toHaveCount(0)
     await expect(page.getByText(/hidden number/)).toHaveCount(0)
 

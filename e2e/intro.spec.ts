@@ -10,7 +10,7 @@ test.use({ timezoneId: 'UTC' })
 
 test('a first visit starts with the intro and never advances on its own', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await expect(slide(page)).toHaveText('What your export covers')
   await expect(slide(page)).toBeFocused()
   await expect(page.getByTestId('intro-step')).toHaveText('1 of 5')
@@ -21,7 +21,7 @@ test('a first visit starts with the intro and never advances on its own', async 
 
 test('the buttons walk through five slides and end in the Explorer', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   const titles = ['What your export covers', 'How much you wrote', 'Your week and your nights', 'Your first message', 'Your longest conversation']
   for (const [i, title] of titles.entries()) {
     await expect(slide(page)).toHaveText(title)
@@ -41,7 +41,7 @@ test('the buttons walk through five slides and end in the Explorer', async ({ pa
 
 test('the slides show this export, with no score or archetype', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await page.getByRole('button', { name: 'Next' }).click()
   await expect(page.getByText(facts.messages.toLocaleString('en-GB'), { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Next' }).click()
@@ -53,7 +53,7 @@ test('the slides show this export, with no score or archetype', async ({ page })
 
 test('arrow keys move through the slides', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await expect(slide(page)).toHaveText('What your export covers')
   await page.keyboard.press('ArrowRight')
   await expect(slide(page)).toHaveText('How much you wrote')
@@ -65,7 +65,7 @@ test('arrow keys move through the slides', async ({ page }) => {
 
 test('tapping the slide moves on and swiping moves in both directions', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await page.locator('.slide').click()
   await expect(slide(page)).toHaveText('How much you wrote')
 
@@ -85,11 +85,11 @@ test('tapping the slide moves on and swiping moves in both directions', async ({
 
 test('the intro can be skipped, and is skipped when another export is opened in the same tab', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await page.getByRole('button', { name: 'Skip intro' }).click()
   await expect(page.getByTestId('total')).toBeVisible()
   await page.getByRole('button', { name: 'Clear and close' }).click()
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await expect(page.getByTestId('total')).toBeVisible()
   await expect(page.getByTestId('intro-step')).toHaveCount(0)
   const stored = await page.evaluate(() => ({ local: localStorage.length, session: sessionStorage.length, cookies: document.cookie }))
@@ -98,7 +98,7 @@ test('the intro can be skipped, and is skipped when another export is opened in 
 
 test('every control is reachable by keyboard with a visible focus ring', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'Try with made-up data' }).click()
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
   await expect(slide(page)).toHaveText('What your export covers')
   await expect(slide(page)).toBeFocused()
   await page.keyboard.press('Tab')
@@ -118,7 +118,7 @@ test.describe('reduced motion', () => {
 
   test('the slides do not animate', async ({ page }) => {
     await page.goto('')
-    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    await page.getByRole('button', { name: 'Explore the demo' }).click()
     expect(await page.locator('.slide').evaluate((el) => getComputedStyle(el).animationName)).toBe('none')
   })
 })
@@ -127,7 +127,7 @@ for (const width of [1280, 375]) {
   test(`no sideways scroll at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('')
-    await page.getByRole('button', { name: 'Try with made-up data' }).click()
+    await page.getByRole('button', { name: 'Explore the demo' }).click()
     for (let i = 0; i < 5; i++) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
       await page.keyboard.press('ArrowRight')

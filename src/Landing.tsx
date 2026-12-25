@@ -1,6 +1,12 @@
-import type { FormEvent, Ref } from 'react'
+import { useEffect, useState, type FormEvent, type Ref } from 'react'
+import type { Skyline as SkylineData } from './core/skyline'
+import { Skyline } from './Skyline'
+import { startWorker } from './startWorker'
+import type { WorkerRequest, WorkerResponse } from './worker'
 
 type Props = {
+  timeZone: string
+  onExplore: (weekStart: string) => void
   heading: Ref<HTMLHeadingElement>
   passwordField: Ref<HTMLInputElement>
   zipName: string | null
@@ -17,38 +23,67 @@ type Props = {
   onOpenZip: () => void
 }
 
-export function Landing({ heading, passwordField, zipName, password, notice, noticeKey, busy, busyStep, reading, onOpen, onDemo, onPickZip, onPassword, onOpenZip }: Props) {
+export function Landing({ timeZone, onExplore, heading, passwordField, zipName, password, notice, noticeKey, busy, busyStep, reading, onOpen, onDemo, onPickZip, onPassword, onOpenZip }: Props) {
   function submit(event: FormEvent) {
     event.preventDefault()
     if (zipName && !busy) onOpenZip()
   }
 
+  // Counted in a worker like every other analysis, so it never holds up the headline. The worker lives only for this one answer.
+  const [skyline, setSkyline] = useState<SkylineData | null>(null)
+  const [unavailable, setUnavailable] = useState(false)
+  useEffect(() => {
+    let worker: Worker
+    try {
+      worker = startWorker()
+    } catch {
+      setUnavailable(true)
+      return
+    }
+    worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
+      if (event.data.kind === 'skyline') setSkyline(event.data.skyline)
+      else setUnavailable(true)
+      worker.terminate()
+    }
+    worker.onerror = () => {
+      setUnavailable(true)
+      worker.terminate()
+    }
+    worker.postMessage({ kind: 'skyline', timeZone } satisfies WorkerRequest)
+    return () => worker.terminate()
+  }, [timeZone])
+
   return (
-    <section aria-labelledby="title">
-      <h1 id="title" ref={heading} tabIndex={-1}>
-        Look back at your own nights
-      </h1>
-      <p className="lede">
-        After Hours opens your Grindr data export right here in your browser, so you can explore it. Your export never leaves this
-        page and nothing is saved.
-      </p>
+    <section aria-labelledby="title" className="landing">
+      <div className="landing-copy">
+        <h1 id="title" ref={heading} tabIndex={-1}>
+          Every night on Grindr leaves a skyline
+        </h1>
+        <p className="lede">Explore your own messages, discover patterns and revisit your conversations. Everything stays in your browser.</p>
+        <p className="note">Not affiliated with Grindr.</p>
+      </div>
+
+      <div className="landing-actions">
       <div className="choices">
         <button type="button" className="choice primary" aria-describedby="open-note" onClick={onOpen}>
           Open your export
         </button>
         <button type="button" className="choice" onClick={onDemo}>
-          Try with made-up data
+          Explore the demo
         </button>
       </div>
       <p className="step reading" role="status" data-testid="reading-step">
         {reading ?? ''}
       </p>
-      <p className="note" id="open-note">
-        Choose the folder you extracted from your Grindr export. Your browser may say it will upload the files. It only lets this page read them, and nothing is sent anywhere.
+      <p className="note privacy">
+        Processed locally. Nothing uploaded or stored. <a href="#check">How privacy works</a>
       </p>
 
       <details className="zipform" open={zipName ? true : undefined}>
-      <summary>Have the zip instead?</summary>
+      <summary>Open a ZIP file or get folder help</summary>
+      <p className="note" id="open-note">
+        Choose the folder you extracted from your Grindr export. Your browser may say it will upload the files. It only lets this page read them, and nothing is sent anywhere.
+      </p>
       <form aria-label="Open the zip" onSubmit={submit}>
         <p className="note">
           Choose the zip you downloaded from Grindr and type its password. Only the reports are read. Photos and videos inside the zip are never opened, and the password stays in this page.
@@ -90,11 +125,17 @@ export function Landing({ heading, passwordField, zipName, password, notice, not
         </div>
       </form>
       </details>
+      </div>
 
-      <p className="note">
-        <a href="#check">Check it yourself</a>: see for yourself that nothing leaves your browser.
-      </p>
-      <p className="note">Not affiliated with Grindr.</p>
+      <div className="landing-preview">
+        {skyline ? (
+          <Skyline skyline={skyline} onExplore={onExplore} />
+        ) : unavailable ? (
+          <p className="note">The skyline preview is not available in this browser.</p>
+        ) : (
+          <div className="skyline-pending" aria-hidden="true" />
+        )}
+      </div>
     </section>
   )
 }
