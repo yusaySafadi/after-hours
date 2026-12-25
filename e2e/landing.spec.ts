@@ -5,37 +5,51 @@ import type { Page } from '@playwright/test'
 import { test as plain } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { demoExport } from '../src/core/demo'
-import { defaultYear, demoSkyline, homeWeek, skylineYears, yearView } from '../src/core/skyline'
-import { dayText } from '../src/dates'
 
 test.use({ timezoneId: 'UTC' })
 
-const data = demoSkyline('UTC')
-const years = skylineYears(data)
-const year = defaultYear(data)
-// The slots of the year the page opens on: one per Monday, with empty lots where the export does not reach.
-const weeks = yearView(data, year).buildings
-const busiest = weeks.find((week) => week.start === yearView(data, year).busiest)!
-const count = (week: { messages: number }) => week.messages.toLocaleString('en-GB')
+// Hand-worked for the seeded demo export (DEMO_SEED), in UTC, counting each message by its own date from the raw reports:
+// the export runs from Monday 6 March 2023 (first message) to Monday 7 December 2026 (last message, a partial week).
+// A week belongs to the year of its Monday, so 2023 has 52 slots (Mondays 2 January to 25 December), 2024 has 53
+// (1 January to 30 December), 2025 has 52 (6 January to 29 December) and 2026 has 52 (5 January to 28 December).
+const YEARS = [2023, 2024, 2025, 2026]
+const YEAR = 2024
+const SLOTS = 53
+// The busiest complete week of each year, with its messages (every one of them sent at night).
+const BUSIEST = {
+  2023: { week: '21 August 2023', messages: '33' },
+  2024: { week: '3 June 2024', messages: '35' },
+  2025: { week: '11 August 2025', messages: '34' },
+  2026: { week: '12 January 2026', messages: '25' },
+}
+// 3 June 2024 is the 23rd Monday of 2024 (22 weeks after 1 January), and 27 May 2024 before it has 21 messages.
+const BUSIEST_INDEX = 22
+const WEEK_BEFORE = { week: '27 May 2024', messages: '21' }
+// 1 January 2024 + 5 weeks is 5 February, and + 39 weeks is 30 September (1 message), the weeks under 10% and 75% of the width.
+const AT_TENTH = '5 February 2024'
+const AT_THREE_QUARTERS = '30 September 2024'
+// 0.6 of 53 slots is slot 31.8, so slot 31 and aria-valuenow 32.
+const AT_SIXTIETH = 32
+// 2 January 2023 is before the first message, so it is an empty lot. 6 January 2025 starts 2025.
+const FIRST_SLOT_OF = { 2023: '2 January 2023', 2025: '6 January 2025' }
+// The partial week (6 messages) is the 49th Monday of 2026, and the week after it is in the timeline but outside the chat report.
+const PARTIAL = { week: '7 December 2026', messages: '6', index: 48 }
+const OUTSIDE = { week: '14 December 2026', index: 49 }
 
 const slider = (page: Page) => page.getByRole('slider')
 const readout = (page: Page) => page.getByTestId('skyline-readout')
 const yearButton = (page: Page, y: number) => page.getByRole('group', { name: 'Year' }).getByRole('button', { name: String(y), exact: true })
 
-// The only partial week with messages sits in the last year of the demo, so its year is chosen and the week walked to by keyboard.
-async function selectPartialWeek(page: Page) {
-  const edge = data.buildings.find((week) => week.state === 'partial' && week.messages > 0)!
-  const slots = yearView(data, Number(edge.start.slice(0, 4))).buildings
-  const partial = slots.find((week) => week.start === edge.start)!
-  const index = slots.indexOf(partial)
+async function walkTo(page: Page, year: number, index: number) {
   await page.goto('')
-  await yearButton(page, Number(edge.start.slice(0, 4))).click()
+  await yearButton(page, year).click()
   await slider(page).focus()
   await page.keyboard.press('Home')
   for (let step = 0; step < index; step++) await page.keyboard.press('ArrowRight')
   await expect(slider(page)).toHaveAttribute('aria-valuenow', String(index + 1))
-  return { partial, index, slots }
 }
+
+const selectPartialWeek = (page: Page) => walkTo(page, 2026, PARTIAL.index)
 
 // The skyline sits below the actions, so it is scrolled into view before the mouse or a finger goes to it.
 async function visibleBox(page: Page) {
@@ -59,12 +73,12 @@ test('the landing page shows the skyline of the made-up data under the chosen he
   await expect(page.getByText('Open a ZIP file')).toBeVisible()
 
   await expect(page.getByRole('region', { name: 'Every week of the made-up export as a building' }).getByText('Demo data', { exact: true })).toBeVisible()
-  await expect(slider(page)).toHaveAttribute('aria-valuemax', String(weeks.length))
-  await expect(page.getByTestId('skyline-building')).toHaveCount(weeks.length)
+  await expect(slider(page)).toHaveAttribute('aria-valuemax', String(SLOTS))
+  await expect(page.getByTestId('skyline-building')).toHaveCount(SLOTS)
   await expect(page.getByTestId('skyline-moon')).toHaveCount(1)
-  await expect(readout(page)).toContainText(`The week of ${dayText(busiest.start)} was the busiest complete week of ${year}, with ${count(busiest)} messages.`)
-  await expect(readout(page)).toContainText(/Across \d+ conversations? that week\. [\d,]+ sent at night \(18:00 to 06:00\)\./)
-  await expect(readout(page)).toContainText(/lit windows?, one for (each|every \d+) night messages?( or fewer)?\./)
+  // 35 night messages at one window per 3 or fewer is ceil(35 / 3) = 12 windows. The shared scale of 3 is set by the tightest building.
+  await expect(readout(page)).toContainText('The week of 3 June 2024 was the busiest complete week of 2024, with 35 messages.')
+  await expect(readout(page)).toContainText('Across 2 conversations that week. 35 sent at night (18:00 to 06:00). 12 lit windows, one for every 3 night messages or fewer.')
 })
 
 test('the import details are folded, and the privacy line and disclaimer stay visible', async ({ page }) => {
@@ -86,40 +100,39 @@ test('the import details are folded, and the privacy line and disclaimer stay vi
 test('every year of the export has a switcher button, and the busiest year is chosen on load', async ({ page }) => {
   await page.goto('')
   const group = page.getByRole('group', { name: 'Year' })
-  await expect(group.getByRole('button')).toHaveText(years.map(String))
-  for (const y of years) await expect(yearButton(page, y)).toHaveAttribute('aria-pressed', String(y === year))
+  await expect(group.getByRole('button')).toHaveText(YEARS.map(String))
+  for (const y of YEARS) await expect(yearButton(page, y)).toHaveAttribute('aria-pressed', String(y === YEAR))
 })
 
 test('switching year shows that year only, with its own moon and its own busiest week', async ({ page }) => {
   await page.goto('')
-  const other = years.find((y) => y !== year)!
-  const view = yearView(data, other)
-  const top = view.buildings.find((week) => week.start === view.busiest)!
-  await yearButton(page, other).click()
-  await expect(yearButton(page, other)).toHaveAttribute('aria-pressed', 'true')
-  await expect(yearButton(page, year)).toHaveAttribute('aria-pressed', 'false')
-  await expect(page.getByTestId('skyline-building')).toHaveCount(view.buildings.length)
-  await expect(slider(page)).toHaveAttribute('aria-valuemax', String(view.buildings.length))
+  await yearButton(page, 2023).click()
+  await expect(yearButton(page, 2023)).toHaveAttribute('aria-pressed', 'true')
+  await expect(yearButton(page, YEAR)).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByTestId('skyline-building')).toHaveCount(52)
+  await expect(slider(page)).toHaveAttribute('aria-valuemax', '52')
   await expect(page.getByTestId('skyline-moon')).toHaveCount(1)
-  await expect(readout(page)).toContainText(`The week of ${dayText(top.start)} was the busiest complete week of ${other}, with ${count(top)} messages.`)
+  await expect(readout(page)).toContainText(`The week of ${BUSIEST[2023].week} was the busiest complete week of 2023, with ${BUSIEST[2023].messages} messages.`)
+
+  await yearButton(page, 2025).click()
+  await expect(readout(page)).toContainText(`The week of ${BUSIEST[2025].week} was the busiest complete week of 2025, with ${BUSIEST[2025].messages} messages.`)
+  await yearButton(page, 2026).click()
+  await expect(readout(page)).toContainText(`The week of ${BUSIEST[2026].week} was the busiest complete week of 2026, with ${BUSIEST[2026].messages} messages.`)
 })
 
 test('weeks the export does not reach are empty lots that say so, never zero', async ({ page }) => {
   await page.goto('')
-  const first = years[0]
-  const lots = yearView(data, first).buildings.filter((week) => week.state === 'outside')
-  expect(lots.length).toBeGreaterThan(0)
-  await yearButton(page, first).click()
+  await yearButton(page, 2023).click()
   await slider(page).focus()
   await page.keyboard.press('Home')
-  await expect(readout(page)).toContainText(`Week of ${dayText(lots[0].start)}: not in your export.`)
+  await expect(readout(page)).toContainText(`Week of ${FIRST_SLOT_OF[2023]}: not in your export.`)
   await expect(readout(page)).not.toContainText(/\b0 messages|no messages/)
   await expect(slider(page)).toHaveAttribute('aria-valuetext', /not in your export/)
 })
 
 test('an empty lot is drawn as a dashed outline, apart from a building', async ({ page }) => {
   await page.goto('')
-  await yearButton(page, years[0]).click()
+  await yearButton(page, 2023).click()
   const style = (selector: string) =>
     page.locator(selector).first().evaluate((node) => {
       const css = getComputedStyle(node)
@@ -136,37 +149,32 @@ test('an empty lot is drawn as a dashed outline, apart from a building', async (
 
 test('arrow keys carry on into the next and the previous year, and Escape returns to the busiest week of the year shown', async ({ page }) => {
   await page.goto('')
-  const middle = years[1]
-  const next = yearView(data, years[2])
-  const slots = yearView(data, middle).buildings
-  await yearButton(page, middle).click()
+  await yearButton(page, 2024).click()
   await slider(page).focus()
   await page.keyboard.press('End')
-  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(slots.length))
+  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(SLOTS))
   await page.keyboard.press('ArrowRight')
-  await expect(yearButton(page, years[2])).toHaveAttribute('aria-pressed', 'true')
+  await expect(yearButton(page, 2025)).toHaveAttribute('aria-pressed', 'true')
   await expect(slider(page)).toHaveAttribute('aria-valuenow', '1')
-  await expect(slider(page)).toHaveAttribute('aria-valuetext', new RegExp(`^Week of ${dayText(next.buildings[0].start)}, `))
+  await expect(slider(page)).toHaveAttribute('aria-valuetext', new RegExp(`^Week of ${FIRST_SLOT_OF[2025]}, `))
 
   await page.keyboard.press('ArrowLeft')
-  await expect(yearButton(page, middle)).toHaveAttribute('aria-pressed', 'true')
-  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(slots.length))
+  await expect(yearButton(page, 2024)).toHaveAttribute('aria-pressed', 'true')
+  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(SLOTS))
 
   await page.keyboard.press('Home')
   await page.keyboard.press('Escape')
-  const home = slots.findIndex((week) => week.start === homeWeek(yearView(data, middle)))
-  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(home + 1))
-  await expect(readout(page)).toContainText(`was the busiest complete week of ${middle}`)
+  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(BUSIEST_INDEX + 1))
+  await expect(readout(page)).toContainText('was the busiest complete week of 2024')
 })
 
 test('the table follows the selected year', async ({ page }) => {
   await page.goto('')
-  const other = years.find((y) => y !== year)!
   await page.getByRole('button', { name: 'Show as a table' }).click()
-  await yearButton(page, other).click()
+  await yearButton(page, 2023).click()
   const table = page.getByTestId('skyline-table')
-  await expect(table.locator('tbody tr')).toHaveCount(yearView(data, other).buildings.length)
-  await expect(table.locator('tbody tr').first().getByRole('rowheader')).toHaveText(dayText(yearView(data, other).buildings[0].start))
+  await expect(table.locator('tbody tr')).toHaveCount(52)
+  await expect(table.locator('tbody tr').first().getByRole('rowheader')).toHaveText(FIRST_SLOT_OF[2023])
 })
 
 test('the skyline is counted in a worker, not on the page thread', async ({ page }) => {
@@ -200,7 +208,7 @@ test('after Explore this week by keyboard, focus is on the timeline heading', as
 
 test('buildings, lit windows and the chosen week each stand out by at least 3 to 1', async ({ page }) => {
   await page.goto('')
-  await yearButton(page, years[years.length - 1]).click()
+  await yearButton(page, 2026).click()
   await expect(slider(page)).toBeVisible()
   const ratios = await page.evaluate(() => {
     const parse = (value: string) => (value.match(/[\d.]+/g) ?? []).slice(0, 3).map((n) => (value.startsWith('color(') ? Number(n) * 255 : Number(n)))
@@ -282,55 +290,49 @@ test('the skyline asks for nothing beyond the page itself', async ({ page }) => 
 
 test('arrow keys move one week at a time and Escape returns to the busiest', async ({ page }) => {
   await page.goto('')
-  const index = weeks.findIndex((week) => week.start === busiest.start)
   await slider(page).focus()
-  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(index + 1))
+  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(BUSIEST_INDEX + 1))
 
   await page.keyboard.press('ArrowLeft')
-  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(index))
-  await expect(readout(page)).toContainText(`Week of ${dayText(weeks[index - 1].start)}: ${count(weeks[index - 1])} message`)
-  await expect(slider(page)).toHaveAttribute('aria-valuetext', new RegExp(`^Week of ${dayText(weeks[index - 1].start)}, `))
+  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(BUSIEST_INDEX))
+  await expect(readout(page)).toContainText(`Week of ${WEEK_BEFORE.week}: ${WEEK_BEFORE.messages} message`)
+  await expect(slider(page)).toHaveAttribute('aria-valuetext', new RegExp(`^Week of ${WEEK_BEFORE.week}, `))
 
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
-  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(index + 2))
+  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(BUSIEST_INDEX + 2))
 
   await page.keyboard.press('Home')
   await expect(slider(page)).toHaveAttribute('aria-valuenow', '1')
   await page.keyboard.press('End')
-  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(weeks.length))
+  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(SLOTS))
 
   await page.keyboard.press('Escape')
-  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(index + 1))
+  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(BUSIEST_INDEX + 1))
   await expect(readout(page)).toContainText('was the busiest complete week')
 })
 
 test('a partial week at the edge is drawn but never named the busiest', async ({ page }) => {
-  const { partial, index, slots } = await selectPartialWeek(page)
-  await expect(readout(page)).toContainText(`Week of ${dayText(partial.start)}: ${count(partial)} message`)
+  await selectPartialWeek(page)
+  await expect(readout(page)).toContainText(`Week of ${PARTIAL.week}: ${PARTIAL.messages} messages`)
   await expect(readout(page)).toContainText('Partial week')
   await expect(readout(page)).not.toContainText('busiest')
-  expect(slots[index]).toBe(partial)
 })
 
 test('hovering previews a week and leaving returns to the pinned one; a click pins', async ({ page }) => {
   await page.goto('')
-  const pinned = weeks.findIndex((week) => week.start === busiest.start)
   const box = (await visibleBox(page))!
-  const share = 0.1
-  const hovered = Math.floor(share * weeks.length)
-  await page.mouse.move(box.x + box.width * share, box.y + box.height / 2)
-  await expect(readout(page)).toContainText(`Week of ${dayText(weeks[hovered].start)}`)
-  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(pinned + 1))
+  await page.mouse.move(box.x + box.width * 0.1, box.y + box.height / 2)
+  await expect(readout(page)).toContainText(`Week of ${AT_TENTH}`)
+  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(BUSIEST_INDEX + 1))
 
   await page.mouse.move(box.x + box.width / 2, box.y - 60)
   await expect(readout(page)).toContainText('was the busiest complete week')
 
   await clickAt(page, 0.75)
-  const clicked = Math.floor(0.75 * weeks.length)
-  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(clicked + 1))
+  await expect(slider(page)).toHaveAttribute('aria-valuenow', '40')
   await page.getByRole('button', { name: 'Explore this week' }).hover()
-  await expect(readout(page)).toContainText(`Week of ${dayText(weeks[clicked].start)}`)
+  await expect(readout(page)).toContainText(`Week of ${AT_THREE_QUARTERS}`)
 })
 
 test('a previewed week does not stay in the readout once focus leaves the slider', async ({ page }) => {
@@ -339,7 +341,7 @@ test('a previewed week does not stay in the readout once focus leaves the slider
   await page.goto('')
   const box = (await visibleBox(page))!
   await page.mouse.move(box.x + box.width * 0.1, box.y + box.height / 2)
-  await expect(readout(page)).toContainText(`Week of ${dayText(weeks[Math.floor(0.1 * weeks.length)].start)}`)
+  await expect(readout(page)).toContainText(`Week of ${AT_TENTH}`)
   await slider(page).focus()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Explore this week' })).toBeFocused()
@@ -351,7 +353,7 @@ test('Explore this week is off for a week the export does not reach, and works f
   const explore = page.getByRole('button', { name: 'Explore this week' })
   await expect(explore).not.toHaveAttribute('aria-disabled', 'true')
 
-  await yearButton(page, years[0]).click()
+  await yearButton(page, 2023).click()
   await slider(page).focus()
   await page.keyboard.press('Home')
   await expect(readout(page)).toContainText('not in your export')
@@ -366,15 +368,8 @@ test('Explore this week is off for a week the export does not reach, and works f
 })
 
 test('Explore this week is also off for a week the timeline holds but the chat report does not reach', async ({ page }) => {
-  const edge = data.buildings.find((week) => week.state === 'outside')!
-  const slots = yearView(data, Number(edge.start.slice(0, 4))).buildings
-  const index = slots.findIndex((week) => week.start === edge.start)
-  await page.goto('')
-  await yearButton(page, Number(edge.start.slice(0, 4))).click()
-  await slider(page).focus()
-  await page.keyboard.press('Home')
-  for (let step = 0; step < index; step++) await page.keyboard.press('ArrowRight')
-  await expect(readout(page)).toContainText(`Week of ${dayText(edge.start)}: not in your export.`)
+  await walkTo(page, 2026, OUTSIDE.index)
+  await expect(readout(page)).toContainText(`Week of ${OUTSIDE.week}: not in your export.`)
   await expect(page.getByRole('button', { name: 'Explore this week' })).toHaveAttribute('aria-disabled', 'true')
 })
 
@@ -386,21 +381,20 @@ test('dragging across the skyline scrubs through the weeks', async ({ page }) =>
   await page.mouse.down()
   await page.mouse.move(box.x + box.width * 0.6, y, { steps: 8 })
   await page.mouse.up()
-  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(Math.floor(0.6 * weeks.length) + 1))
+  await expect(slider(page)).toHaveAttribute('aria-valuenow', String(AT_SIXTIETH))
 })
 
 test('Explore this week opens the demo timeline at that week', async ({ page }) => {
   await page.goto('')
   await slider(page).focus()
   await page.keyboard.press('ArrowLeft')
-  const week = weeks[weeks.findIndex((w) => w.start === busiest.start) - 1]
   await page.getByRole('button', { name: 'Explore this week' }).click()
 
   await expect(page.getByText('Made-up data', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Weeks', exact: true })).toHaveAttribute('aria-pressed', 'true')
   const chosen = page.locator('.timeline-bars li[aria-current="true"]')
   await expect(chosen).toHaveCount(1)
-  await expect(chosen).toContainText(`Week of ${dayText(week.start)}: ${count(week)} message`)
+  await expect(chosen).toContainText(`Week of ${WEEK_BEFORE.week}: ${WEEK_BEFORE.messages} message`)
   await expect(chosen).toBeInViewport()
 })
 
@@ -442,9 +436,9 @@ test('the table lists every week and the chart comes back', async ({ page }) => 
   await page.getByRole('button', { name: 'Show as a table' }).click()
   const table = page.getByTestId('skyline-table')
   await expect(table.getByRole('columnheader')).toHaveText(['Week starting', 'Messages sent', 'Sent at night', 'Conversations', 'In the export'])
-  await expect(table.locator('tbody tr')).toHaveCount(weeks.length)
-  const row = table.locator('tbody tr', { has: page.getByRole('rowheader', { name: dayText(busiest.start) }) })
-  await expect(row.getByRole('cell').nth(0)).toHaveText(count(busiest))
+  await expect(table.locator('tbody tr')).toHaveCount(SLOTS)
+  const row = table.locator('tbody tr', { has: page.getByRole('rowheader', { name: BUSIEST[2024].week }) })
+  await expect(row.getByRole('cell').nth(0)).toHaveText(BUSIEST[2024].messages)
   await expect(slider(page)).toBeHidden()
 
   await page.getByRole('button', { name: 'Show as a chart' }).click()
@@ -490,7 +484,7 @@ test.describe('motion', () => {
 
     test('shows the final state at once', async ({ page }) => {
       await page.goto('')
-      await expect(page.getByTestId('skyline-building')).toHaveCount(weeks.length)
+      await expect(page.getByTestId('skyline-building')).toHaveCount(SLOTS)
       const running = await page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation && a.animationName === 'light').length)
       expect(running).toBe(0)
       const opacity = await page.locator('[data-windows]').first().evaluate((el) => getComputedStyle(el).opacity)
@@ -592,7 +586,7 @@ test.describe('layout', () => {
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: box.x + box.width * (0.2 + 0.08 * step), y }] })
       }
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-      await expect(slider(page)).toHaveAttribute('aria-valuenow', String(Math.floor(0.6 * weeks.length) + 1))
+      await expect(slider(page)).toHaveAttribute('aria-valuenow', String(AT_SIXTIETH))
     })
 
     test('uses the four-hour blocks after Explore this week, with no second phone grid', async ({ page }) => {
