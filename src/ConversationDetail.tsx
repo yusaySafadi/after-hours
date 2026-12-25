@@ -1,17 +1,12 @@
-import { memo, type Ref } from 'react'
-import type { Category, ConversationDetail as Detail } from './core/detail'
+import { Fragment, memo, type Ref } from 'react'
+import { spansDays, startsDay, type Category, type ConversationDetail as Detail } from './core/detail'
 import { spanText } from './core/conversations'
 import {
-  CATEGORIES_FACT,
+  categoriesText,
   DETAIL_BACK,
   DETAIL_CLOSE,
-  DETAIL_FACTS_TITLE,
   DETAIL_LOADING,
   DETAIL_TIMELINE_TITLE,
-  FIRST_MESSAGE_CAVEAT,
-  FIRST_MESSAGE_FACT,
-  FIRST_MESSAGE_METHOD,
-  formatCount,
   GAP_FACT,
   messageCountText,
   NO_GAP,
@@ -69,28 +64,30 @@ type Props = {
 const MESSAGE_CHUNK = 200
 
 // A full chunk keeps the same props while later ones are added, so React skips it and a long conversation is not rebuilt on every frame.
-const MessageChunk = memo(function MessageChunk({ messages, start, end, texts }: { messages: Detail['messages']; start: number; end: number; texts: RevealedText[] | null }) {
+const MessageChunk = memo(function MessageChunk({ messages, start, end, texts, days }: { messages: Detail['messages']; start: number; end: number; texts: RevealedText[] | null; days: boolean }) {
   return messages.slice(start, end).map((message, offset) => {
-    const words = texts?.[start + offset]
+    const index = start + offset
+    const words = texts?.[index]
     return (
-      <li key={start + offset}>
-        <CategoryIcon category={message.category} />
-        <span className="what">{message.category}</span>
-        <span className="when">
-          {dayText(message.date)}, {message.time}
-        </span>
-        {words?.text && (
-          <span className="words">
-            {words.text}
-            {words.truncated && (
-              <>
-                {'… '}
-                <span className="when">{textCutText(TEXT_LIMIT, words.length)}</span>
-              </>
-            )}
-          </span>
-        )}
-      </li>
+      <Fragment key={index}>
+        {days && startsDay(messages, index) && <li className="day">{dayText(message.date)}</li>}
+        <li className="msg">
+          <CategoryIcon category={message.category} />
+          <span className="what">{message.category}</span>
+          <span className="when">{message.time}</span>
+          {words?.text && (
+            <span className="words">
+              {words.text}
+              {words.truncated && (
+                <>
+                  {'… '}
+                  <span className="when">{textCutText(TEXT_LIMIT, words.length)}</span>
+                </>
+              )}
+            </span>
+          )}
+        </li>
+      </Fragment>
     )
   })
 })
@@ -114,51 +111,45 @@ export function ConversationDetail({ detail, heading, reveal, onClose, phone }: 
   }
   const first = detail.messages[0]
   const insight = detailInsight(detail)
+  const days = spansDays(detail.messages)
   return (
     <>
       {phone && close}
-      <h3 ref={heading} tabIndex={-1}>
-        {dayText(first.date)}, {first.time}
-      </h3>
-      {!phone && close}
-      <Insight insight={insight} testId="insight-detail" />
-      <h4>{DETAIL_FACTS_TITLE}</h4>
-      <dl className="facts">
-        <dt>{FIRST_MESSAGE_FACT}</dt>
-        <dd>
+      <div className="detail-head">
+        <h3 ref={heading} tabIndex={-1}>
           {dayText(first.date)}, {first.time}
-          <Formula label="the first message">{firstMessageFormula(detail)}</Formula>
-          {detail.mayHaveStartedEarlier && <p className="note">{STARTED_EARLIER}</p>}
-          <p className="note">
-            {FIRST_MESSAGE_METHOD} {FIRST_MESSAGE_CAVEAT}
-          </p>
-        </dd>
-        <dt>{SIZE_FACT}</dt>
-        <dd>
-          {messageCountText(detail.size)}
-          <Formula label="the conversation size">{sizeFormula(detail)}</Formula>
-        </dd>
-        <dt>{SPAN_FACT}</dt>
-        <dd>
-          {spanText(detail.spanMs)}
-          <Formula label="the conversation span">{spanFormula(detail)}</Formula>
-        </dd>
-        <dt>{GAP_FACT}</dt>
-        <dd>
-          {detail.longestGapMs === null ? NO_GAP : spanText(detail.longestGapMs)}
-          <Formula label="the longest quiet gap">{gapFormula(detail)}</Formula>
-        </dd>
-        <dt>{CATEGORIES_FACT}</dt>
-        <dd>
-          <ul>
-            {detail.categories.map(({ category, count }) => (
-              <li key={category}>
-                <CategoryIcon category={category} /> {category}: {formatCount(count)}
-              </li>
-            ))}
-          </ul>
-        </dd>
+        </h3>
+        <Formula label="the first message">{firstMessageFormula(detail)}</Formula>
+        {!phone && close}
+      </div>
+      {detail.mayHaveStartedEarlier && <p className="note warning">{STARTED_EARLIER}</p>}
+      <Insight insight={insight} testId="insight-detail" />
+      <dl className="facts">
+        <div>
+          <dt>{SIZE_FACT}</dt>
+          <dd>
+            {messageCountText(detail.size)}
+            <Formula label="the conversation size">{sizeFormula(detail)}</Formula>
+          </dd>
+        </div>
+        <div>
+          <dt>{SPAN_FACT}</dt>
+          <dd>
+            {spanText(detail.spanMs)}
+            <Formula label="the conversation span">{spanFormula(detail)}</Formula>
+          </dd>
+        </div>
+        <div>
+          <dt>{GAP_FACT}</dt>
+          <dd>
+            {detail.longestGapMs === null ? NO_GAP : spanText(detail.longestGapMs)}
+            <Formula label="the longest quiet gap">{gapFormula(detail)}</Formula>
+          </dd>
+        </div>
       </dl>
+      <p className="categories" data-testid="categories">
+        {categoriesText(detail.categories)}
+      </p>
       <Method lines={insight ? [...FACTS_METHOD, ...INSIGHT_METHOD[insight.methodId]] : FACTS_METHOD} />
       <h4>{DETAIL_TIMELINE_TITLE}</h4>
       <label className="reveal">
@@ -175,7 +166,7 @@ export function ConversationDetail({ detail, heading, reveal, onClose, phone }: 
       <div className="scroll bounded detail-scroll" tabIndex={0} role="region" aria-label="Scrollable message timeline">
         <ol className="message-timeline">
           {Array.from({ length: Math.ceil(shown / MESSAGE_CHUNK) }, (_, chunk) => (
-            <MessageChunk key={chunk} messages={detail.messages} start={chunk * MESSAGE_CHUNK} end={Math.min((chunk + 1) * MESSAGE_CHUNK, shown)} texts={reveal.shown ? reveal.texts : null} />
+            <MessageChunk key={chunk} messages={detail.messages} start={chunk * MESSAGE_CHUNK} end={Math.min((chunk + 1) * MESSAGE_CHUNK, shown)} texts={reveal.shown ? reveal.texts : null} days={days} />
           ))}
         </ol>
       </div>

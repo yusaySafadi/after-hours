@@ -113,10 +113,10 @@ Working towards the first release, 0.1.
 - Read one plain sentence above each view (#34)
 - Use the Explorer on a phone (#35)
 - A calmer, clearer design
+- A calmer conversation list
 
 **Now**
 - Formula popovers and a Methods page
-- A calmer conversation list
 
 **Next**
 - Release 0.1

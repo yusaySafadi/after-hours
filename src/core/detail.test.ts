@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { conversationDetail } from './detail'
+import { conversationDetail, spansDays, startsDay } from './detail'
 import type { ChatModel, MessageType } from './normalise'
 
 const at = (iso: string) => Date.parse(iso)
@@ -137,5 +137,43 @@ describe('first message and the coverage start flag', () => {
     expect([single.messages[0].date, single.messages[0].time, single.size]).toEqual(['2024-05-04', '12:00', 1])
     const pair = conversationDetail(coverageModel, 4, 'UTC')!
     expect([pair.messages[0].time, pair.size, pair.spanMs]).toEqual(['22:30', 2, 0])
+  })
+})
+
+describe('grouping messages by local day', () => {
+  const starts = (zone: string, key = 0) => {
+    const { messages } = conversationDetail(model, key, zone)!
+    return messages.map((_, i) => startsDay(messages, i))
+  }
+
+  it('starts a day at the first message and wherever the local date changes, in UTC', () => {
+    // 03-30 23:30 | 03-31 00:00, 01:30, 09:45, 09:50, 09:55 | 04-01 09:00
+    expect(starts('UTC')).toEqual([true, true, false, false, false, false, true])
+  })
+
+  it('moves the 23:30 message into the next day in Berlin, where the clocks went forward that night', () => {
+    // 00:30, 01:00, 03:30, 11:45, 11:50, 11:55 on 03-31 (the 02:00 hour never happens) | 11:00 on 04-01
+    expect(starts('Europe/Berlin')).toEqual([true, false, false, false, false, false, true])
+  })
+
+  it('splits the same messages differently where the clocks are behind UTC', () => {
+    // New York is UTC-4 from 03-10: 19:30, 20:00 and 21:30 on 03-30 | 05:45, 05:50 and 05:55 on 03-31 | 05:00 on 04-01
+    expect(starts('America/New_York')).toEqual([true, false, false, true, false, false, true])
+  })
+
+  it('says whether a conversation spans more than one day', () => {
+    const days = (zone: string, key: number) => spansDays(conversationDetail(model, key, zone)!.messages)
+    expect(days('UTC', 0)).toBe(true)
+    expect(days('Europe/Berlin', 0)).toBe(true)
+    expect(days('UTC', 1)).toBe(false)
+  })
+
+  it('does not call a conversation within one local day multi-day, even across midnight UTC', () => {
+    const late = { conversations: [{ messages: [m('2024-03-31T21:30:00Z', 'Text'), m('2024-03-31T23:30:00Z', 'Text')] }] }
+    // Tokyo is UTC+9: 06:30 and 08:30 on 04-01
+    expect(spansDays(conversationDetail(late, 0, 'Asia/Tokyo')!.messages)).toBe(false)
+    expect(spansDays(conversationDetail(late, 0, 'UTC')!.messages)).toBe(false)
+    const cross = { conversations: [{ messages: [m('2024-03-31T21:30:00Z', 'Text'), m('2024-04-01T00:30:00Z', 'Text')] }] }
+    expect(spansDays(conversationDetail(cross, 0, 'UTC')!.messages)).toBe(true)
   })
 })

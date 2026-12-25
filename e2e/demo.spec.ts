@@ -329,15 +329,19 @@ test('changing the viewing time zone changes the months without reading again', 
 test.describe('conversation list', () => {
   const sizes = async (list: import('@playwright/test').Locator) => (await list.locator('tbody tr td:nth-child(2) .bar-value').allInnerTexts()).map((text) => Number(text.replaceAll(',', '')))
 
-  test('lists every conversation by start and size, with captions and no names', async ({ page }) => {
+  test('lists every conversation by start and size, with no header subtitles and no names', async ({ page }) => {
     await page.goto('')
     await page.getByRole('button', { name: 'Explore the demo' }).click()
     const list = page.getByRole('region', { name: 'Your conversations' })
     await expect(list.locator('tbody tr')).toHaveCount(150)
-    await expect(list.getByText('First message', { exact: true })).toBeVisible()
-    await expect(list.getByText('Messages you sent')).toBeVisible()
-    await expect(list.getByText('From first to last message')).toBeVisible()
-    for (const start of await list.locator('tbody tr td:first-child').allInnerTexts()) expect(start).toMatch(/^\d{1,2} \w+ \d{4}, \d\d:\d\d$/)
+    await expect(list.locator('.caption')).toHaveCount(0)
+    await expect(list.getByText('Messages you sent', { exact: true })).toHaveCount(0)
+    await expect(list.getByText('From first to last message', { exact: true })).toHaveCount(0)
+    const headers = list.getByRole('columnheader')
+    await expect(headers.nth(0).getByRole('button')).toHaveAccessibleName('Start (first message)')
+    await expect(headers.nth(1).getByRole('button')).toHaveAccessibleName('Size (messages you sent)')
+    await expect(headers.nth(2).getByRole('button')).toHaveAccessibleName('Span (first to last message)')
+    for (const start of await list.locator('tbody tr td:first-child').allInnerTexts()) expect(start).toMatch(/^\d{1,2} [A-Z][a-z]{2} \d{4} · \d\d:\d\d$/)
     await expect(list.getByText(/conversation \d|opener|match/i)).toHaveCount(0)
   })
 
@@ -394,9 +398,9 @@ test.describe('conversation list', () => {
     const picker = page.getByLabel('Time zone for dates and times')
     const newest = list.locator('tbody tr td:first-child').first()
     await picker.selectOption('Pacific/Pago_Pago')
-    await expect(newest).toHaveText('9 December 2026, 05:43')
+    await expect(newest).toHaveText('9 Dec 2026 · 05:43')
     await picker.selectOption('Pacific/Kiritimati')
-    await expect(newest).toHaveText('10 December 2026, 06:43')
+    await expect(newest).toHaveText('10 Dec 2026 · 06:43')
   })
 })
 
@@ -490,7 +494,7 @@ test.describe('busy hour filter', () => {
     await expect(chip).toContainText(nameOf(cell))
     await expect(cellOf(page, cell)).toHaveAttribute('aria-selected', 'true')
     await expect(list.locator('tbody tr')).toHaveCount(Object.keys(hourCounts!).length)
-    await expect(list.getByRole('columnheader', { name: /In that hour/ })).toContainText('Messages you sent in that hour')
+    await expect(list.getByRole('columnheader', { name: /In that hour/ }).getByRole('button')).toHaveAccessibleName('In that hour (messages you sent in that hour)')
     expect(await hourSum(list)).toBe(cell.count)
     await expect(list.getByRole('heading', { name: 'Your conversations' })).toBeFocused()
 
@@ -498,7 +502,7 @@ test.describe('busy hour filter', () => {
     const counts = (await list.locator('tbody tr td:nth-child(4) .bar-value').allInnerTexts()).map(Number)
     expect(counts).toEqual([...counts].sort((a, b) => b - a))
 
-    await chip.getByRole('button', { name: 'Show all conversations' }).click()
+    await chip.getByRole('button', { name: 'Clear filter' }).click()
     await expect(chip).toHaveCount(0)
     await expect(list.locator('tbody tr')).toHaveCount(150)
     await expect(list.getByRole('columnheader', { name: /In that hour/ })).toHaveCount(0)
@@ -528,7 +532,7 @@ test.describe('busy hour filter', () => {
     await expect(list.getByRole('heading', { name: 'Your conversations' })).toBeFocused()
 
     await page.keyboard.press('Tab')
-    await expect(page.getByRole('button', { name: 'Show all conversations' })).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Clear filter' })).toBeFocused()
     await page.keyboard.press('Space')
     await expect(page.getByTestId('hour-filter')).toHaveCount(0)
     await expect(cellOf(page, cell)).toBeFocused()
@@ -575,7 +579,7 @@ test.describe('busy hour filter', () => {
       .filter((c) => c.count > 0)
       .sort((a, b) => b.count - a.count)
     const [first, second] = cells
-    const countByName = Object.fromEntries(cells.map((c) => [nameOf(c), c.count]))
+    const countByName = Object.fromEntries(cells.map((c) => [`${nameOf(c)} to ${String((c.hour + 1) % 24).padStart(2, '0')}:00`, c.count]))
 
     const samples = await page.evaluate(
       async ([a, b]) => {
@@ -627,7 +631,8 @@ test.describe('busy hour filter', () => {
     expect(analyze(demoExport(), { timeZone: zone }).week.cells[cell.row][cell.hour]).toBe(0)
     await cellOf(page, cell).click()
     const status = page.getByTestId('hour-filter').getByRole('status')
-    await expect(status).toContainText(/conversations? ha(s|ve) messages in/)
+    await expect(status).toHaveText('')
+    await expect(page.getByTestId('insight-list')).toContainText('during this hour')
 
     await page.getByLabel('Time zone for dates and times').selectOption(zone)
     await expect(status).toHaveText(`No conversation has messages in ${nameOf(cell)}.`)
@@ -638,7 +643,7 @@ test.describe('busy hour filter', () => {
     const cell = busiest('UTC')
     await cellOf(page, cell).click()
     expect(await cellOf(page, cell).evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none')
-    await expect(page.getByTestId('hour-filter').getByRole('button', { name: 'Show all conversations' })).toBeVisible()
+    await expect(page.getByTestId('hour-filter').getByRole('button', { name: 'Clear filter' })).toBeVisible()
   })
 })
 

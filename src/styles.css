@@ -637,6 +637,9 @@ select,
 }
 
 .filter-name {
+  padding: var(--s1) var(--s3);
+  border: 1px solid var(--dusk);
+  border-radius: var(--r-md);
   font-weight: 700;
 }
 
@@ -765,8 +768,34 @@ select,
   text-decoration-color: var(--pink);
 }
 
-.facts {
+.detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+}
+
+.detail-head h3 {
   margin: 0;
+}
+
+.detail-head .choice {
+  margin: 0 0 0 auto;
+}
+
+.warning {
+  color: var(--soft);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  margin: var(--s3) 0 var(--s2);
+}
+
+.facts > div {
+  min-width: 0;
 }
 
 .facts dt {
@@ -775,13 +804,20 @@ select,
 }
 
 .facts dd {
-  margin: 0 0 var(--s3);
+  margin: 0;
 }
 
-.facts ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.categories {
+  margin: 0 0 var(--s2);
+}
+
+.message-timeline li.day {
+  display: block;
+  padding: var(--s3) 0 var(--s1) var(--s3);
+  border-left: 2px solid var(--surface-hi);
+  color: var(--dusk);
+  font-size: var(--t-sm);
+  font-weight: 700;
 }
 
 .icon {
@@ -855,11 +891,40 @@ select,
   background: var(--surface);
 }
 
-.conversation-table th .caption {
-  display: block;
+.conversation-table th.num,
+.conversation-table td.num {
+  text-align: right;
+}
+
+.conversation-table td {
+  height: 3rem;
+}
+
+.start-date,
+.start-time {
+  white-space: nowrap;
+}
+
+@media (max-width: 40rem) {
+  .start-date,
+  .start-time {
+    display: block;
+  }
+
+  .start-sep {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+.list-summary {
+  margin: var(--s3) 0 0;
   color: var(--dusk);
-  font-size: var(--t-sm);
-  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
 .conversation-table .sort {

@@ -32,6 +32,11 @@ export type ConversationDetail = {
 
 const two = (n: number) => String(n).padStart(2, '0')
 
+// Dates are already local to the viewing zone, so a day starts wherever the date text changes.
+export const startsDay = (messages: { date: string }[], index: number) => index === 0 || messages[index - 1].date !== messages[index].date
+
+export const spansDays = (messages: { date: string }[]) => messages.length > 0 && messages[0].date !== messages[messages.length - 1].date
+
 // Computed on request for one conversation, so the main thread never holds message types for all of them.
 export function conversationDetail(model: ChatModel, key: number, timeZone: string): ConversationDetail | null {
   const source = model.conversations[key]

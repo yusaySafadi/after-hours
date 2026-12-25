@@ -62,6 +62,8 @@ export const weekBlockLabel = (weekday: string, block: string, count: number) =>
 
 export const weekCellName = (weekday: string, hour: number) => `${weekday} ${String(hour).padStart(2, '0')}:00`
 
+export const weekCellRange = (weekday: string, hour: number) => `${weekCellName(weekday, hour)} to ${String((hour + 1) % 24).padStart(2, '0')}:00`
+
 export function legendRange(from: number, to: number) {
   return from === to ? formatCount(from) : `${formatCount(from)} to ${formatCount(to)}`
 }
@@ -137,16 +139,16 @@ export const SKYLINE_COLUMNS = { week: 'Week starting', messages: 'Messages sent
 export const SKYLINE_CAPTION = 'Messages sent in each week of the made-up export, and how many were sent at night'
 
 export const CONVERSATIONS_TITLE = 'Your conversations'
-export const SIZE_CAPTION = 'Messages you sent'
-export const SPAN_CAPTION = 'From first to last message'
-export const START_CAPTION = 'First message'
+// The column definitions are in the "How this is counted" note, so a header says only its short word and its full name goes to screen readers.
+export const SIZE_NAME = 'messages you sent'
+export const SPAN_NAME = 'first to last message'
+export const START_NAME = 'first message'
 export const HOUR_TITLE = 'In that hour'
-export const HOUR_CAPTION = 'Messages you sent in that hour'
-export const SHOW_ALL = 'Show all conversations'
+export const HOUR_NAME = 'messages you sent in that hour'
+export const SHOW_ALL = 'Clear filter'
 
-export function hourFilterText(name: string, count: number) {
-  return `${formatCount(count)} ${count === 1 ? 'conversation has' : 'conversations have'} messages in ${name}.`
-}
+export const listSummaryText = (conversations: number, messages: number) =>
+  `${formatCount(conversations)} ${conversations === 1 ? 'conversation' : 'conversations'} · ${formatCount(messages)} ${messages === 1 ? 'message' : 'messages'} sent`
 
 export const hourNone = (name: string) => `No conversation has messages in ${name}.`
 
@@ -154,17 +156,16 @@ export const DETAIL_PLACEHOLDER = 'Choose a conversation to see how it unfolded.
 export const DETAIL_LOADING = 'Reading the conversation.'
 export const DETAIL_CLOSE = 'Close conversation'
 export const DETAIL_BACK = 'Back to your conversations'
-export const DETAIL_FACTS_TITLE = 'Facts'
 export const DETAIL_TIMELINE_TITLE = 'Your messages in order'
-export const SIZE_FACT = 'Conversation size'
-export const SPAN_FACT = 'Conversation span'
-export const GAP_FACT = 'Longest quiet gap'
-export const CATEGORIES_FACT = 'Message categories'
-export const FIRST_MESSAGE_FACT = 'First message'
+export const SIZE_FACT = 'Messages'
+export const SPAN_FACT = 'Span'
+export const GAP_FACT = 'Longest gap'
 export const FIRST_MESSAGE_METHOD = 'The earliest message you sent in this conversation within the chat report.'
 export const FIRST_MESSAGE_CAVEAT = 'It may have been a reply, and the conversation may have started before this export begins.'
 export const STARTED_EARLIER = 'May have started earlier: this is on the first day the chat report reaches, and anything before it is not in the export.'
 export const NO_GAP = 'None, there is only one message'
+
+export const categoriesText = (categories: { category: string; count: number }[]) => categories.map(({ category, count }) => `${category} (${formatCount(count)})`).join(' · ')
 
 export const messageCountText = (count: number) => `${formatCount(count)} ${count === 1 ? 'message' : 'messages'}`
 export const NO_CONVERSATIONS = 'There are no conversations in this export.'
