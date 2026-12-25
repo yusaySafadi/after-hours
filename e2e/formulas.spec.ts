@@ -52,7 +52,7 @@ test('Escape returns focus to the button after the person tabbed into the popove
   await page.keyboard.press('Enter')
   await expect(page.locator('.formula-panel:popover-open')).toBeVisible()
   await page.keyboard.press('Tab')
-  await expect(page.locator('.formula-panel:popover-open').getByRole('link', { name: 'How every number is defined' })).toBeFocused()
+  await expect(page.locator('.formula-panel:popover-open').getByRole('link', { name: 'How every number is counted' })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(page.locator('.formula-panel:popover-open')).toHaveCount(0)
   await expect(button).toBeFocused()
@@ -131,8 +131,8 @@ test('reduced motion changes nothing about the popover, which never animates', a
 test('the popover link opens the Methods page and closes the popover', async ({ page }) => {
   await demo(page)
   await page.getByRole('button', { name: 'How the total is worked out' }).click()
-  await page.locator('.formula-panel:popover-open').getByRole('link', { name: 'How every number is defined' }).click()
-  await expect(page.getByRole('heading', { name: 'How every number is counted' })).toBeFocused()
+  await page.locator('.formula-panel:popover-open').getByRole('link', { name: 'How every number is counted' }).click()
+  await expect(page.getByRole('heading', { name: 'How every number in After Hours is counted' })).toBeFocused()
   await page.goBack()
   await expect(page.getByTestId('total')).toBeVisible()
   await expect(page.locator('.formula-panel:popover-open')).toHaveCount(0)
@@ -162,7 +162,26 @@ test('a popover taller than the screen stays inside it and scrolls', async ({ pa
   expect(await panel.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
   await expect(panel).toHaveCSS('overflow-y', 'auto')
   await panel.evaluate((element) => element.scrollTo(0, element.scrollHeight))
-  await expect(panel.getByRole('link', { name: 'How every number is defined' })).toBeInViewport()
+  await expect(panel.getByRole('link', { name: 'How every number is counted' })).toBeInViewport()
+})
+
+test('a change of height keeps the popover open and beside its button, a change of width closes it', async ({ page }) => {
+  await demo(page)
+  const button = page.getByRole('button', { name: 'How the total is worked out' })
+  await button.click()
+  const panel = page.locator('.formula-panel:popover-open')
+  await expect(panel).toBeVisible()
+  const size = page.viewportSize()!
+  await page.setViewportSize({ width: size.width, height: size.height - 80 })
+  await page.waitForTimeout(200)
+  await expect(panel).toBeVisible()
+  await page.evaluate(() => scrollBy(0, 40))
+  await page.waitForTimeout(200)
+  const anchor = (await button.boundingBox())!
+  const box = (await panel.boundingBox())!
+  expect(Math.abs(box.y - (anchor.y + anchor.height + 8))).toBeLessThan(2)
+  await page.setViewportSize({ width: size.width - 100, height: size.height - 80 })
+  await expect(page.locator('.formula-panel:popover-open')).toHaveCount(0)
 })
 
 test.describe('on a phone', () => {
@@ -198,6 +217,35 @@ plain('the intro shows the night share sum without leaving the slide', async ({ 
   await expect(page.getByTestId('intro-step')).toHaveText('3 of 5')
   await page.keyboard.press('Escape')
   await expect(page.locator('.formula-panel:popover-open')).toHaveCount(0)
+})
+
+plain('a tap outside an open intro popover closes it and stays on the slide', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('button', { name: 'How the night share is worked out' }).click()
+  await expect(page.locator('.formula-panel:popover-open')).toBeVisible()
+  await page.locator('.slide .figure').click()
+  await expect(page.locator('.formula-panel:popover-open')).toHaveCount(0)
+  await expect(page.getByTestId('intro-step')).toHaveText('3 of 5')
+  await page.locator('.slide .figure').click()
+  await expect(page.getByTestId('intro-step')).toHaveText('4 of 5')
+})
+
+plain('a drag inside an open intro popover does not swipe the slide', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: 'Explore the demo' }).click()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('button', { name: 'How the night share is worked out' }).click()
+  const box = (await page.locator('.formula-panel:popover-open').boundingBox())!
+  const y = box.y + box.height / 2
+  await page.mouse.move(box.x + box.width - 5, y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 5, y, { steps: 5 })
+  await page.mouse.up()
+  await expect(page.getByTestId('intro-step')).toHaveText('3 of 5')
 })
 
 plain('the intro total and biggest conversation have a sum too', async ({ page }) => {

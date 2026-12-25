@@ -96,6 +96,13 @@ describe('number formulas', () => {
     expect(SECONDS_NOTE).toBe('The times are shown to the minute, and the sum uses the exact times, rounded down.')
   })
 
+  it('writes a span under a minute in lower case inside the sum', () => {
+    const quick: ChatModel = { conversations: [{ messages: [{ at: Date.parse('2024-05-01T12:00:00Z'), type: 'Text' }, { at: Date.parse('2024-05-01T12:00:30Z'), type: 'Text' }] }] }
+    const detail = conversationDetail(quick, 0, 'UTC')!
+    expect(spanFormula(detail)).toBe(`Last message minus first message: 1 May 2024, 12:00 (UTC+0) minus 1 May 2024, 12:00 (UTC+0) = under a minute. ${SECONDS_NOTE}`)
+    expect(gapFormula(detail)).toBe(`The longest wait between two messages in a row: from 1 May 2024, 12:00 (UTC+0) to 1 May 2024, 12:00 (UTC+0) = under a minute. ${SECONDS_NOTE}`)
+  })
+
   it('writes half-hour and negative offsets the way people do', () => {
     const one: ChatModel = { conversations: [{ messages: [{ at: Date.parse('2024-05-01T12:00:00Z'), type: 'Text' }, { at: Date.parse('2024-05-01T13:00:00Z'), type: 'Text' }] }] }
     expect(spanFormula(conversationDetail(one, 0, 'Asia/Kolkata')!)).toContain('(UTC+5:30) minus')

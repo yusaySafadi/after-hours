@@ -4,8 +4,8 @@ import type { Page } from '@playwright/test'
 
 test.use({ timezoneId: 'UTC' })
 
-const LINK = 'How every number is defined'
-const TITLE = 'How every number is counted'
+const LINK = 'How every number is counted'
+const TITLE = 'How every number in After Hours is counted'
 
 const footerLink = (page: Page) => page.locator('footer').getByRole('link', { name: LINK })
 
@@ -150,6 +150,22 @@ test('a page that finishes loading behind Methods does not move focus or scroll 
   await expect(page.locator('.intro, .result-section, [data-testid="total"]').first()).toBeAttached()
   await page.waitForTimeout(300)
   expect(await page.evaluate(() => scrollY)).toBe(before)
+})
+
+test('Back after the page behind Methods changed starts the new page at the top', async ({ page }) => {
+  await demo(page)
+  await page.getByRole('button', { name: 'Clear and close' }).click()
+  await expect(page.getByRole('heading', { name: 'Every night on Grindr leaves a skyline' })).toBeVisible()
+  await page.evaluate(() => scrollTo(0, 400))
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100)
+  await footerLink(page).click()
+  await expect(page.getByRole('heading', { name: TITLE })).toBeFocused()
+  await page.evaluate(() => document.querySelector<HTMLButtonElement>('.landing .choices .choice:not(.primary)')!.click())
+  await expect(page.locator('.intro, .result-section, [data-testid="total"]').first()).toBeAttached()
+  await page.goBack()
+  await expect(page.getByTestId('total')).toBeVisible()
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => scrollY)).toBe(0)
 })
 
 plain('browser Back returns to the intro slide the person was on', async ({ page }) => {

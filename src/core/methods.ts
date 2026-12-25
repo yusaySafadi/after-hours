@@ -137,8 +137,8 @@ export const INSIGHT_METHOD: Record<MethodId, string[]> = {
 }
 
 export const METHODS_HASH = '#methods'
-export const METHODS_LINK = 'How every number is defined'
-export const METHODS_PAGE_TITLE = 'How every number is counted'
+export const METHODS_LINK = 'How every number is counted'
+export const METHODS_PAGE_TITLE = 'How every number in After Hours is counted'
 export const METHODS_PAGE_LEDE = 'Every number and sentence in After Hours follows one rule from this page. Nothing is estimated, and nothing leaves your browser.'
 export const WORDS_TITLE = 'Words we use'
 export const BACK_TO_APP = 'Back to After Hours'

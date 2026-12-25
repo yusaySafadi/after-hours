@@ -28,12 +28,20 @@ export function Formula({ label, children }: { label: string; children: string }
     setOpen(false)
   }
 
-  // Its place is worked out once, so a new screen size would leave it where it no longer fits.
+  // A new width would leave the panel where it no longer fits. A new height alone is only a phone's address bar showing or hiding, and scrolling moves the button, so the panel follows it.
   useEffect(() => {
     if (!open) return
-    const close = () => panel.current?.hidePopover()
-    addEventListener('resize', close)
-    return () => removeEventListener('resize', close)
+    const width = innerWidth
+    const resize = () => {
+      if (innerWidth !== width) panel.current?.hidePopover()
+      else place()
+    }
+    addEventListener('resize', resize)
+    addEventListener('scroll', place, { passive: true })
+    return () => {
+      removeEventListener('resize', resize)
+      removeEventListener('scroll', place)
+    }
   }, [open])
 
   return (

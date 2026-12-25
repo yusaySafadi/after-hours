@@ -27,6 +27,7 @@ export function App() {
   const onMethods = page === 'methods'
   const pageRef = useRef(page)
   const savedScroll = useRef(0)
+  const savedView = useRef(view)
   const pageHeading = useRef<HTMLHeadingElement>(null)
   const clickedLink = useRef(false)
 
@@ -134,11 +135,12 @@ export function App() {
       // The view behind the Methods page can change when an import finishes, and that must not move the person.
       if (page !== 'methods') heading.current?.focus()
     } else if (page === 'methods') {
+      savedView.current = view
       pageHeading.current?.focus()
       scrollTo(0, 0)
     } else if (from === 'methods') {
       heading.current?.focus({ preventScroll: true })
-      scrollTo(0, savedScroll.current)
+      scrollTo(0, view === savedView.current ? savedScroll.current : 0)
     } else heading.current?.focus()
   }, [view.name, page])
 

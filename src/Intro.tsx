@@ -74,7 +74,10 @@ export function Intro({ hidden, heading, facts, timeZone, onDone }: Props) {
   const slide = all[index]
 
   const hiddenRef = useRef(hidden)
-  hiddenRef.current = hidden
+  useEffect(() => {
+    hiddenRef.current = hidden
+  }, [hidden])
+  const dismissing = useRef(false)
 
   const move = (step: number) => setIndex((current) => Math.min(all.length - 1, Math.max(0, current + step)))
   const finish = () => {
@@ -98,13 +101,15 @@ export function Intro({ hidden, heading, facts, timeZone, onDone }: Props) {
     return () => removeEventListener('keydown', onKey)
   }, [])
 
+  // A press that closes an open popover is only that, so it neither swipes nor turns the slide.
   function down(event: PointerEvent) {
+    dismissing.current = document.querySelector('.formula-panel:popover-open') !== null
     start.current = event.clientX
     swiped.current = false
   }
 
   function up(event: PointerEvent) {
-    if (start.current === null) return
+    if (start.current === null || dismissing.current) return
     const distance = event.clientX - start.current
     start.current = null
     if (Math.abs(distance) < SWIPE) return
@@ -113,8 +118,10 @@ export function Intro({ hidden, heading, facts, timeZone, onDone }: Props) {
   }
 
   function tap() {
-    if (swiped.current) swiped.current = false
-    else move(1)
+    if (swiped.current || dismissing.current) {
+      swiped.current = false
+      dismissing.current = false
+    } else move(1)
   }
 
   return (
@@ -132,7 +139,7 @@ export function Intro({ hidden, heading, facts, timeZone, onDone }: Props) {
             {line}
           </p>
         ))}
-        <div onClick={(event) => event.stopPropagation()}>
+        <div onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()} onPointerUp={(event) => event.stopPropagation()}>
           {slide.formula && <Formula label={slide.formula.label}>{slide.formula.text}</Formula>}
           <Method lines={slide.how} />
         </div>
