@@ -116,6 +116,30 @@ test('browser Back returns to the same place in the Explorer, with its choices k
   expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(3)
 })
 
+test('the link back stays inside the app after the person came to Methods by browser Back', async ({ page }) => {
+  await page.goto('#methods')
+  await page.getByRole('link', { name: 'Back to After Hours' }).click()
+  await expect(page.getByRole('heading', { name: 'Every night on Grindr leaves a skyline' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+  await page.getByRole('link', { name: 'Back to After Hours' }).click()
+  await expect(page).toHaveURL(/#home$/)
+  await expect(page.getByRole('heading', { name: 'Every night on Grindr leaves a skyline' })).toBeVisible()
+})
+
+test('a page that finishes loading behind Methods does not move focus or scroll on it', async ({ page }) => {
+  await page.goto('')
+  await footerLink(page).click()
+  await expect(page.getByRole('heading', { name: TITLE })).toBeFocused()
+  await page.evaluate(() => scrollTo(0, 400))
+  const before = await page.evaluate(() => scrollY)
+  expect(before).toBeGreaterThan(300)
+  await page.evaluate(() => document.querySelector<HTMLButtonElement>('.landing .choices .choice:not(.primary)')!.click())
+  await expect(page.locator('.intro, .result-section, [data-testid="total"]').first()).toBeAttached()
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => scrollY)).toBe(before)
+})
+
 plain('browser Back returns to the intro slide the person was on', async ({ page }) => {
   await page.goto('')
   await page.getByRole('button', { name: 'Explore the demo' }).click()

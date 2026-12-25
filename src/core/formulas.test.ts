@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { analyze } from './analyze'
 import { conversationDetail } from './detail'
-import { busiestHourFormula, firstMessageFormula, gapFormula, introFirstFormula, introLongestFormula, nightFormula, sizeFormula, spanFormula, totalFormula } from './formulas'
+import { busiestHourFormula, firstMessageFormula, gapFormula, introFirstFormula, introLongestFormula, nightFormula, SECONDS_NOTE, sizeFormula, spanFormula, totalFormula } from './formulas'
 import { weekCounts } from './heatmap'
 import { introFacts } from './intro'
 import { weekInsight } from './insights'
@@ -70,13 +70,13 @@ describe('number formulas', () => {
     const utc = conversationDetail(model, 0, 'UTC')!
     expect(firstMessageFormula(utc)).toBe('The earliest of the 7 messages you sent in this conversation: 30 March 2024, 23:30.')
     expect(sizeFormula(utc)).toBe('You sent 7 messages in this conversation. A duplicate record counts once.')
-    expect(spanFormula(utc)).toBe('Last message minus first message: 1 April 2024, 09:00 (UTC+0) minus 30 March 2024, 23:30 (UTC+0) = 1 day 9 h')
-    expect(gapFormula(utc)).toBe('The longest wait between two messages in a row: from 31 March 2024, 09:55 (UTC+0) to 1 April 2024, 09:00 (UTC+0) = 23 h 5 min')
+    expect(spanFormula(utc)).toBe(`Last message minus first message: 1 April 2024, 09:00 (UTC+0) minus 30 March 2024, 23:30 (UTC+0) = 1 day 9 h. ${SECONDS_NOTE}`)
+    expect(gapFormula(utc)).toBe(`The longest wait between two messages in a row: from 31 March 2024, 09:55 (UTC+0) to 1 April 2024, 09:00 (UTC+0) = 23 h 5 min. ${SECONDS_NOTE}`)
 
     const berlin = conversationDetail(model, 0, 'Europe/Berlin')!
     expect(firstMessageFormula(berlin)).toBe('The earliest of the 7 messages you sent in this conversation: 31 March 2024, 00:30.')
-    expect(spanFormula(berlin)).toBe('Last message minus first message: 1 April 2024, 11:00 (UTC+2) minus 31 March 2024, 00:30 (UTC+1) = 1 day 9 h')
-    expect(gapFormula(berlin)).toBe('The longest wait between two messages in a row: from 31 March 2024, 11:55 (UTC+2) to 1 April 2024, 11:00 (UTC+2) = 23 h 5 min')
+    expect(spanFormula(berlin)).toBe(`Last message minus first message: 1 April 2024, 11:00 (UTC+2) minus 31 March 2024, 00:30 (UTC+1) = 1 day 9 h. ${SECONDS_NOTE}`)
+    expect(gapFormula(berlin)).toBe(`The longest wait between two messages in a row: from 31 March 2024, 11:55 (UTC+2) to 1 April 2024, 11:00 (UTC+2) = 23 h 5 min. ${SECONDS_NOTE}`)
   })
 
   it('shows the offsets when the clocks change between two messages, so equal times are not a zero gap', () => {
@@ -84,8 +84,16 @@ describe('number formulas', () => {
     const change: ChatModel = { conversations: [{ messages: [{ at: Date.parse('2024-10-27T00:30:00Z'), type: 'Text' }, { at: Date.parse('2024-10-27T01:30:00Z'), type: 'Text' }] }] }
     const detail = conversationDetail(change, 0, 'Europe/Berlin')!
     expect(detail.messages.map((message) => message.time)).toEqual(['02:30', '02:30'])
-    expect(spanFormula(detail)).toBe('Last message minus first message: 27 October 2024, 02:30 (UTC+1) minus 27 October 2024, 02:30 (UTC+2) = 1 h 0 min')
-    expect(gapFormula(detail)).toBe('The longest wait between two messages in a row: from 27 October 2024, 02:30 (UTC+2) to 27 October 2024, 02:30 (UTC+1) = 1 h 0 min')
+    expect(spanFormula(detail)).toBe(`Last message minus first message: 27 October 2024, 02:30 (UTC+1) minus 27 October 2024, 02:30 (UTC+2) = 1 h 0 min. ${SECONDS_NOTE}`)
+    expect(gapFormula(detail)).toBe(`The longest wait between two messages in a row: from 27 October 2024, 02:30 (UTC+2) to 27 October 2024, 02:30 (UTC+1) = 1 h 0 min. ${SECONDS_NOTE}`)
+  })
+
+  it('says that the shown times leave out seconds, because the sum uses the exact ones', () => {
+    // 12:00:59 and 12:02:00 show as 12:00 and 12:02, but they are 61 seconds apart, which is 1 min.
+    const close: ChatModel = { conversations: [{ messages: [{ at: Date.parse('2024-05-01T12:00:59Z'), type: 'Text' }, { at: Date.parse('2024-05-01T12:02:00Z'), type: 'Text' }] }] }
+    const detail = conversationDetail(close, 0, 'UTC')!
+    expect(spanFormula(detail)).toBe(`Last message minus first message: 1 May 2024, 12:02 (UTC+0) minus 1 May 2024, 12:00 (UTC+0) = 1 min. ${SECONDS_NOTE}`)
+    expect(SECONDS_NOTE).toBe('The times are shown to the minute, and the sum uses the exact times, rounded down.')
   })
 
   it('writes half-hour and negative offsets the way people do', () => {

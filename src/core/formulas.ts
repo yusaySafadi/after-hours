@@ -43,15 +43,17 @@ function offsetText(minutes: number) {
 
 const whenAt = (message: { date: string; time: string }, offset: number) => `${when(message)} (${offsetText(offset)})`
 
+export const SECONDS_NOTE = 'The times are shown to the minute, and the sum uses the exact times, rounded down.'
+
 export function spanFormula({ messages, size, spanMs, offsets }: ConversationDetail) {
   if (size === 1) return 'With one message, the first and last message are the same, so the span is under a minute.'
-  return `Last message minus first message: ${whenAt(messages[messages.length - 1], offsets.last)} minus ${whenAt(messages[0], offsets.first)} = ${spanText(spanMs)}`
+  return `Last message minus first message: ${whenAt(messages[messages.length - 1], offsets.last)} minus ${whenAt(messages[0], offsets.first)} = ${spanText(spanMs)}. ${SECONDS_NOTE}`
 }
 
 export function gapFormula({ messages, longestGapAt, longestGapMs, offsets }: ConversationDetail) {
   if (!longestGapAt || !offsets.gap || longestGapMs === null) return 'With one message there is no gap to measure.'
   const [from, to] = longestGapAt
-  return `The longest wait between two messages in a row: from ${whenAt(messages[from], offsets.gap[0])} to ${whenAt(messages[to], offsets.gap[1])} = ${spanText(longestGapMs)}`
+  return `The longest wait between two messages in a row: from ${whenAt(messages[from], offsets.gap[0])} to ${whenAt(messages[to], offsets.gap[1])} = ${spanText(longestGapMs)}. ${SECONDS_NOTE}`
 }
 
 export const introFirstFormula = (conversations: number, date: string, time: string) => `The earliest first message of your ${conversationsText(conversations)}: ${date}, ${time}.`

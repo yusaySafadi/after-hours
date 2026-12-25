@@ -28,11 +28,11 @@ export function App() {
   const pageRef = useRef(page)
   const savedScroll = useRef(0)
   const pageHeading = useRef<HTMLHeadingElement>(null)
-  const enteredHere = useRef(false)
+  const clickedLink = useRef(false)
 
-  // When the person came from the Explorer, going back steps the history instead of adding an entry, so the browser's own Back button does not lead to Methods again.
+  // When a link in the app made this history entry, going back steps the history instead of adding an entry, so the browser's own Back button does not lead to Methods again. An entry reached any other way has no mark, and the link goes to the start.
   function leaveMethods(event: React.MouseEvent) {
-    if (!enteredHere.current) return
+    if (!history.state?.fromApp) return
     event.preventDefault()
     history.back()
   }
@@ -78,8 +78,9 @@ export function App() {
       // The Explorer stays mounted behind the Methods page, so this is the only thing Back has to put back.
       if (next === 'methods' && pageRef.current !== 'methods') {
         savedScroll.current = scrollY
-        enteredHere.current = true
+        if (clickedLink.current) history.replaceState({ ...history.state, fromApp: true }, '')
       }
+      clickedLink.current = false
       pageRef.current = next
       setPage(next)
     }
@@ -98,11 +99,16 @@ export function App() {
     history.replaceState(null, '')
     // The conversation entry is pushed after the page has scrolled to the top, so the browser would restore that top position on Back.
     history.scrollRestoration = 'manual'
+    const click = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest(`a[href="${METHODS_HASH}"]`)) clickedLink.current = true
+    }
     addEventListener('hashchange', sync)
     addEventListener('popstate', back)
+    document.addEventListener('click', click, true)
     return () => {
       removeEventListener('hashchange', sync)
       removeEventListener('popstate', back)
+      document.removeEventListener('click', click, true)
     }
   }, [])
   // On a phone a conversation is its own screen, so the browser's back button has to leave it. This also covers a screen that turns narrow while a conversation is open.
@@ -122,7 +128,10 @@ export function App() {
     const from = previousPage.current
     previousPage.current = page
     if (firstRender.current) firstRender.current = false
-    else if (page === 'methods') {
+    else if (page === from) {
+      // The view behind the Methods page can change when an import finishes, and that must not move the person.
+      if (page !== 'methods') heading.current?.focus()
+    } else if (page === 'methods') {
       pageHeading.current?.focus()
       scrollTo(0, 0)
     } else if (from === 'methods') {
