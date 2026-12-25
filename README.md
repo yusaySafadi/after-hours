@@ -1,14 +1,38 @@
 # After Hours
 
-After Hours opens your own Grindr data export in your browser and lets you explore it. Nothing is uploaded and nothing is saved: the site is static, carries a strict Content-Security-Policy, and an automated test fails on any request to another origin.
+![A 26-second walk through the demo: the Skyline landing page, a week opened in the Explorer, the heatmap and a conversation. Made-up data.](docs/demo.gif)
 
-Live site: https://yusaysafadi.github.io/after-hours/
+After Hours opens your own Grindr data export in your browser and lets you explore it as a skyline, a weekly heatmap, a timeline and a list of conversations. Nothing is uploaded and nothing is saved.
+
+**Live site: https://yusaysafadi.github.io/after-hours/**
 
 This is an independent project and is not affiliated with Grindr.
 
 ## Try it
 
-Open the live site and choose "Explore the demo". The demo export is generated from a fixed seed and contains no real data.
+Open the live site and choose "Explore the demo". The demo export is generated from a fixed seed and contains no real data. To use your own export, choose "Open your export" for an extracted folder, or "Open a ZIP file" for the encrypted zip.
+
+## Case study
+
+The brief: read the most sensitive file a person owns without sending it anywhere. These are the numbers, measured on the code in this repository.
+
+| What | Number | How it was measured |
+| --- | --- | --- |
+| JavaScript on first load | 130.3 kB gzipped, against a budget of 150 kB | `npm run build`, then `npm run check:worker`. The worker is inlined, so this one file is the whole budget ([ADR 0011](docs/adr/0011-zip-js-for-the-export-zip.md)). |
+| Landing page first paint | 12 ms (40 ms first contentful paint) at 1440 px wide, 8 ms (36 ms) at 390 px | `node scripts/perf-landing.mjs 15 dist`, median of 15 runs in Chromium on a laptop, served locally |
+| Unit tests | 304 in 18 files | `npm test` |
+| End-to-end tests | 160 in 9 files, run against the built site | `npm run test:e2e` |
+| Opening 9,000 made-up conversations | Longest main-thread task 255 ms before chunked drawing, none over 50 ms after | Recorded in [`docs/performance.md`](docs/performance.md): medians of 5 runs of `scripts/perf-large.mjs` on a laptop |
+
+### How it works
+
+- **Analysis runs in a worker.** Parsing and counting happen in a Web Worker that is inlined into the bundle and started from a blob, so it follows the page's strict policy ([ADR 0007](docs/adr/0007-github-pages-with-meta-csp.md)). The page gets counts back, not your data.
+- **Message text stays in the worker.** The page sees the words of one conversation only when you reveal it, and they are masked first ([ADR 0012](docs/adr/0012-message-text-stays-in-the-worker.md)).
+- **Pure functions, tested without a browser.** The analysis lives in `src/core/` as plain functions. Unit tests use expected values worked out by hand, including time zone and daylight saving cases.
+- **Long lists are drawn in chunks.** `src/progressive.ts` adds a few rows each animation frame, so a very large export does not freeze the page.
+- **A strict build policy.** The Content-Security-Policy has no `'unsafe-inline'`. The code makes no network calls and uses no storage, and an end-to-end test fails on any request to another origin.
+
+The decisions behind these are recorded in [`docs/adr/`](docs/adr/).
 
 ## The problem: your export is private and hard to read
 
@@ -61,7 +85,7 @@ This is a solo hobby project, built with Claude Code (an AI coding agent) and re
 - **PR previews.** A PR from a branch in this repository is deployed to a preview URL on GitHub Pages, so changes can be tried before they merge. PRs from forks do not get one.
 - **Decisions are recorded.** Choices that were hard to reverse got an ADR in [`docs/adr/`](docs/adr/). The vocabulary lives in [`GLOSSARY.md`](GLOSSARY.md).
 - **Logic is testable without a browser.** Analysis is a pure function that runs in the worker. Unit tests use hand-computed expected values.
-- **Choices were measured.** The bundle budget (ADR 0011) and the library audit with CSP tests (ADR 0010) are examples. Large exports were timed on a real three-year export, keeping only timing medians: drawing long lists a chunk per frame took a time-zone change from 9.2 s to 0.25 s, and no main-thread task now runs over 50 ms.
+- **Choices were measured.** The bundle budget (ADR 0011) and the library audit with CSP tests (ADR 0010) are examples. Drawing long lists a chunk per frame removed every main-thread task over 50 ms on a made-up export of 9,000 conversations ([`docs/performance.md`](docs/performance.md)).
 
 ## Roadmap
 
@@ -85,14 +109,17 @@ Working towards the first release, 0.1.
 - See each conversation's first message
 - Open very large exports without stalls
 - See how every number is counted
-- See the demo as a skyline on the landing page
-
-**Now**
+- See the demo as a skyline on the landing page (#36)
+- Read one plain sentence above each view (#34)
+- Use the Explorer on a phone (#35)
 - A calmer, clearer design
 
+**Now**
+- Formula popovers and a Methods page
+- A calmer conversation list
+
 **Next**
-- Use the Explorer on a phone
-- See the formula behind key numbers
+- Release 0.1
 
 ## Develop
 
