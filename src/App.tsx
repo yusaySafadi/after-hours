@@ -96,8 +96,9 @@ export function App() {
       }
       entryId.current = id
       restoreScroll.current = id ? (coveringScroll.current[id] ?? 0) : 0
+      // The landing page is only on screen when no page is open, so only a visit from there has its position to keep.
+      if (pageRef.current === null && next !== null) savedScroll.current = scrollY
       if (covers(next)) {
-        if (!covers(pageRef.current)) savedScroll.current = scrollY
         if (clickedLink.current && next !== pageRef.current) history.replaceState({ ...history.state, fromApp: true }, '')
       }
       clickedLink.current = false
@@ -169,11 +170,14 @@ export function App() {
       // The view behind the Methods page can change when an import finishes, and that must not move the person.
       if (!covers(page)) heading.current?.focus()
     } else if (covers(page)) {
-      if (!covers(from)) savedView.current = view
+      if (from === null) savedView.current = view
       pageHeading.current?.focus({ preventScroll: true })
       // Back or Forward to an entry puts the person where they were reading, and a new entry starts at the top.
       scrollTo(0, restoreScroll.current)
-    } else if (covers(from)) {
+    } else if (page === 'check' && from === null) {
+      savedView.current = view
+      heading.current?.focus()
+    } else if (covers(from) || from === 'check') {
       heading.current?.focus({ preventScroll: true })
       scrollTo(0, view === savedView.current ? savedScroll.current : 0)
     } else heading.current?.focus()

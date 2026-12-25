@@ -167,3 +167,47 @@ test('opening the guide fetches nothing from another origin', async ({ page, bas
   await page.waitForLoadState('networkidle')
   expect(foreign).toEqual([])
 })
+
+test.describe('landing scroll across the guide and Check', () => {
+  test.use({ viewport: { width: 1280, height: 700 } })
+
+  const openGuide = async (page: import('@playwright/test').Page) => {
+    await page.goto('')
+    await expect(page.getByRole('heading', { name: LANDING })).toBeVisible()
+    await page.evaluate(() => scrollTo(0, 150))
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(150)
+    // A locator click would scroll the link into view first and move the page to the top.
+    const box = (await page.getByRole('link', { name: LINK }).first().boundingBox())!
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(page.getByRole('heading', { level: 1, name: LINK })).toBeFocused()
+  }
+
+  test('Back from the guide restores the landing scroll', async ({ page }) => {
+    await openGuide(page)
+    await page.goBack()
+    await expect(page.getByRole('heading', { name: LANDING })).toBeVisible()
+    await expect.poll(async () => Math.abs((await page.evaluate(() => scrollY)) - 150)).toBeLessThan(4)
+  })
+
+  test('Back twice from Check through the guide restores the landing scroll', async ({ page }) => {
+    await openGuide(page)
+    await page.evaluate(() => scrollTo(0, 100))
+    await page.locator('footer').getByRole('link', { name: 'Check it yourself' }).click()
+    await expect(page).toHaveURL(/#check$/)
+    await page.goBack()
+    await expect(page.getByRole('heading', { level: 1, name: LINK })).toBeVisible()
+    await page.goBack()
+    await expect(page.getByRole('heading', { name: LANDING })).toBeVisible()
+    await expect.poll(async () => Math.abs((await page.evaluate(() => scrollY)) - 150)).toBeLessThan(4)
+  })
+
+  test('jumping back two entries from Check restores the landing scroll', async ({ page }) => {
+    await openGuide(page)
+    await page.locator('footer').getByRole('link', { name: 'Check it yourself' }).click()
+    await expect(page).toHaveURL(/#check$/)
+    await page.evaluate(() => scrollTo(0, 60))
+    await page.evaluate(() => history.go(-2))
+    await expect(page.getByRole('heading', { name: LANDING })).toBeVisible()
+    await expect.poll(async () => Math.abs((await page.evaluate(() => scrollY)) - 150)).toBeLessThan(4)
+  })
+})
