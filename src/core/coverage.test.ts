@@ -110,6 +110,11 @@ describe('coverage wording', () => {
     expect(PANEL_ITEMS.join(' ')).toMatch(/reply rates/)
   })
 
+  it('warns that hours follow the chosen zone and that deleted messages can remain', () => {
+    expect(PANEL_ITEMS.join(' ')).toMatch(/time zone you choose/)
+    expect(PANEL_ITEMS.join(' ')).toMatch(/deleted in the app can still be in it/)
+  })
+
   it('uses plain words and no em dash', () => {
     expect(all).not.toContain('\u2014')
     expect(coverageDates('1 May 2024', '1 May 2024')).toBe('Only 1 May 2024')
