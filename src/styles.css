@@ -1414,6 +1414,23 @@ select,
   color: var(--soft);
 }
 
+.guide ol {
+  margin-top: var(--s3);
+  padding-left: var(--s4);
+  color: var(--soft);
+}
+
+.guide li {
+  margin-top: var(--s3);
+}
+
+.guide-source {
+  display: block;
+  margin-top: var(--s1);
+  font-size: var(--t-sm);
+  overflow-wrap: anywhere;
+}
+
 .methods dt {
   margin-top: var(--s3);
   color: var(--moon);

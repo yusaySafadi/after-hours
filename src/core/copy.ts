@@ -170,6 +170,42 @@ export const categoriesText = (categories: { category: string; count: number }[]
 export const messageCountText = (count: number) => `${formatCount(count)} ${count === 1 ? 'message' : 'messages'}`
 export const NO_CONVERSATIONS = 'There are no conversations in this export.'
 
+export const GUIDE_HASH = '#export-guide'
+export const GUIDE_LINK = 'How to get your Grindr export'
+export const GUIDE_TITLE = GUIDE_LINK
+export const GUIDE_CHECKED = 'Checked on 25 December 2026'
+export const GUIDE_LEDE = 'Grindr can change these steps at any time, so check the pages linked under each step.'
+export const GUIDE_NOT_AFFILIATED = 'Not affiliated with Grindr.'
+export const GUIDE_SOURCE_LABEL = 'Source'
+export const GUIDE_NEW_TAB = '(opens in a new tab)'
+export const GUIDE_PLATFORMS = 'Grindr describes these steps for its app and does not give separate ones for iPhone and Android.'
+
+const GRINDR_HELP = 'https://help.grindr.com/hc/en-us/articles'
+export const GUIDE_DATA_PAGE = { name: 'Grindr Help Center: Accessing your personal data', url: `${GRINDR_HELP}/1500005257961-Accessing-your-personal-data` }
+export const GUIDE_WEB_PAGE = { name: 'Grindr Help Center: Grindr Web', url: `${GRINDR_HELP}/16252250890771-Grindr-Web` }
+
+export const GUIDE_STEPS = [
+  { text: 'In the Grindr app, tap your profile picture, then tap Settings in the lower-left corner.', source: GUIDE_DATA_PAGE },
+  { text: 'Scroll down and tap Download My Data under Security and Privacy.', source: GUIDE_DATA_PAGE },
+  { text: 'Enter your Grindr password. If you made your account with a login such as Facebook or Google, Grindr skips this step.', source: GUIDE_DATA_PAGE },
+  { text: 'Choose an email address for part of your data, verify it, then submit the request.', source: GUIDE_DATA_PAGE },
+  { text: 'Grindr sends your data in two parts. The first downloads to your device as a ZIP file as soon as you submit. The second, with your chats, is pulled from Grindr\u2019s servers. Grindr emails you a link that expires and a separate access code to open the file.', source: GUIDE_DATA_PAGE },
+  { text: 'Wait for the email. Grindr says this part typically takes a few days and should not take longer than 15 to 30 days. If nothing arrives after a week, check your spam folder, then submit the request again or contact Grindr support.', source: GUIDE_DATA_PAGE },
+]
+
+export const GUIDE_WEB_TITLE = 'On Grindr Web instead'
+export const GUIDE_WEB_STEP = {
+  text: 'Grindr Web is for XTRA and Unlimited subscribers. Click your profile picture, then Settings, then Download Data under Security and Privacy. Click Start, enter your email address, click Send Confirmation and enter the code Grindr emails you. Grindr emails you when the data is ready, which can take up to 30 days.',
+  source: GUIDE_WEB_PAGE,
+}
+
+export const GUIDE_OPEN_TITLE = 'Then open it here'
+export const GUIDE_OPEN_STEPS = [
+  'If you have the extracted folder, go back to the first page, choose Open your export and pick that folder.',
+  'If you have a ZIP file, go back to the first page, open Open a ZIP file or get folder help, choose Choose the zip, type the access code from Grindr\u2019s email as the password and choose Open the zip.',
+]
+export const GUIDE_OPEN_NOTE = 'Nothing is uploaded. Your browser may say it will upload the files, but it only lets this page read them.'
+
 export const SHOW_TEXT = 'Show text'
 export const SHOW_TEXT_NOTE =
   'Off each time you open a conversation. Anything that looks like a phone number, email address, link or @handle stays hidden even when text is shown. This is a best guess, so a number written out in words is not caught.'

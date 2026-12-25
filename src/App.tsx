@@ -9,14 +9,19 @@ import { Intro, introSeen } from './Intro'
 import { Landing } from './Landing'
 import { METHODS_HASH, METHODS_LINK } from './core/methods'
 import { MethodsPage } from './MethodsPage'
+import { GuidePage } from './GuidePage'
+import { GUIDE_HASH } from './core/copy'
 import { introFacts } from './core/intro'
 import { Result } from './Result'
 import { startWorker } from './startWorker'
 import { browserZone } from './TimeZonePicker'
 
-type Page = 'check' | 'methods' | null
+type Page = 'check' | 'methods' | 'guide' | null
 
-const pageOf = (hash: string): Page => (hash === '#check' ? 'check' : hash === METHODS_HASH ? 'methods' : null)
+const pageOf = (hash: string): Page => (hash === '#check' ? 'check' : hash === METHODS_HASH ? 'methods' : hash === GUIDE_HASH ? 'guide' : null)
+
+// These pages sit on top of the app, which stays mounted behind them.
+const covers = (page: Page) => page === 'methods' || page === 'guide'
 
 type View = { name: 'landing' } | { name: 'intro' | 'result'; result: Analysis; demo: boolean } | { name: 'error'; message: string }
 
@@ -25,8 +30,13 @@ export function App() {
   const [page, setPage] = useState(() => pageOf(location.hash))
   const onCheck = page === 'check'
   const onMethods = page === 'methods'
+  const onGuide = page === 'guide'
+  const onCovering = covers(page)
   const pageRef = useRef(page)
   const savedScroll = useRef(0)
+  const coveringScroll = useRef<Record<string, number>>({})
+  const entryId = useRef<string | null>(null)
+  const restoreScroll = useRef(0)
   const savedView = useRef(view)
   const pageHeading = useRef<HTMLHeadingElement>(null)
   const clickedLink = useRef(false)
@@ -77,20 +87,38 @@ export function App() {
     const sync = () => {
       const next = pageOf(location.hash)
       // The Explorer stays mounted behind the Methods page, so this is the only thing Back has to put back.
-      if (next === 'methods' && pageRef.current !== 'methods') {
-        savedScroll.current = scrollY
-        if (clickedLink.current) history.replaceState({ ...history.state, fromApp: true }, '')
+      // Each history entry keeps its own position, because the same page can be open in several entries.
+      if (entryId.current) coveringScroll.current[entryId.current] = scrollY
+      let id: string | null = covers(next) ? (history.state?.coverId ?? null) : null
+      if (covers(next) && !id) {
+        id = crypto.randomUUID()
+        history.replaceState({ ...history.state, coverId: id }, '')
+      }
+      entryId.current = id
+      restoreScroll.current = id ? (coveringScroll.current[id] ?? 0) : 0
+      // The landing page is only on screen when no page is open, so only a visit from there has its position to keep.
+      if (pageRef.current === null && next !== null) savedScroll.current = scrollY
+      if (covers(next)) {
+        if (clickedLink.current && next !== pageRef.current) history.replaceState({ ...history.state, fromApp: true }, '')
       }
       clickedLink.current = false
+      const samePage = next === pageRef.current
       pageRef.current = next
       setPage(next)
+      // Jumping several entries at once can land on the same page, which does not render again.
+      if (samePage && covers(next)) scrollTo(0, restoreScroll.current)
+    }
+    // A jump between two entries of the same page fires popstate only.
+    const onHistory = () => {
+      if (pageOf(location.hash) === pageRef.current && (history.state?.coverId ?? null) === entryId.current) return
+      sync()
     }
     const back = () => {
       const key = history.state?.conversation
       if (typeof key === 'number' && history.state.importId === importId.current) {
         pushed.current = true
         if (openedRef.current !== key) openRef.current(key)
-      } else if (pushed.current && pageRef.current !== 'methods' && pageOf(location.hash) !== 'methods') {
+      } else if (pushed.current && !covers(pageRef.current) && !covers(pageOf(location.hash))) {
         // The Explorer stays mounted behind the Methods page, so going there or coming back by its link keeps the conversation.
         pushed.current = false
         closeConversation()
@@ -98,18 +126,25 @@ export function App() {
     }
     // A reload keeps the history state of the entry it was on, which no longer matches anything on screen.
     history.replaceState(null, '')
+    if (covers(pageRef.current)) {
+      entryId.current = crypto.randomUUID()
+      history.replaceState({ coverId: entryId.current }, '')
+    }
     // The conversation entry is pushed after the page has scrolled to the top, so the browser would restore that top position on Back.
     history.scrollRestoration = 'manual'
     const click = (event: MouseEvent) => {
       // A click that opens another tab or window does not change this page's history.
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-      if (event.target instanceof Element && event.target.closest(`a[href="${METHODS_HASH}"]`)) clickedLink.current = true
+      if (event.target instanceof Element && event.target.closest(`a[href="${METHODS_HASH}"], a[href="${GUIDE_HASH}"]`)) clickedLink.current = true
     }
-    addEventListener('hashchange', sync)
+    // back must run first: its guard needs to see the page being left.
     addEventListener('popstate', back)
+    addEventListener('hashchange', onHistory)
+    addEventListener('popstate', onHistory)
     document.addEventListener('click', click, true)
     return () => {
-      removeEventListener('hashchange', sync)
+      removeEventListener('hashchange', onHistory)
+      removeEventListener('popstate', onHistory)
       removeEventListener('popstate', back)
       document.removeEventListener('click', click, true)
     }
@@ -133,12 +168,16 @@ export function App() {
     if (firstRender.current) firstRender.current = false
     else if (page === from) {
       // The view behind the Methods page can change when an import finishes, and that must not move the person.
-      if (page !== 'methods') heading.current?.focus()
-    } else if (page === 'methods') {
+      if (!covers(page)) heading.current?.focus()
+    } else if (covers(page)) {
+      if (from === null) savedView.current = view
+      pageHeading.current?.focus({ preventScroll: true })
+      // Back or Forward to an entry puts the person where they were reading, and a new entry starts at the top.
+      scrollTo(0, restoreScroll.current)
+    } else if (page === 'check' && from === null) {
       savedView.current = view
-      pageHeading.current?.focus()
-      scrollTo(0, 0)
-    } else if (from === 'methods') {
+      heading.current?.focus()
+    } else if (covers(from) || from === 'check') {
       heading.current?.focus({ preventScroll: true })
       scrollTo(0, view === savedView.current ? savedScroll.current : 0)
     } else heading.current?.focus()
@@ -356,9 +395,11 @@ export function App() {
 
         {onMethods && <MethodsPage ref={pageHeading} onBack={leaveMethods} />}
 
+        {onGuide && <GuidePage ref={pageHeading} onBack={leaveMethods} />}
+
         {!onCheck && view.name === 'landing' && (
           <Landing
-            hidden={onMethods}
+            hidden={onCovering}
             timeZone={timeZone}
             onExplore={exploreWeek}
             heading={heading}
@@ -379,15 +420,15 @@ export function App() {
         )}
 
         {!onCheck && view.name === 'intro' && (
-          <Intro hidden={onMethods} heading={heading} facts={introFacts(view.result)!} timeZone={timeZone} onDone={() => setView({ name: 'result', result: view.result, demo: view.demo })} />
+          <Intro hidden={onCovering} heading={heading} facts={introFacts(view.result)!} timeZone={timeZone} onDone={() => setView({ name: 'result', result: view.result, demo: view.demo })} />
         )}
 
         {!onCheck && view.name === 'result' && (
-          <Result hidden={onMethods} heading={heading} result={view.result} demo={view.demo} focusWeek={focusWeek} timeZone={timeZone} onZone={chooseZone} cell={cell} onCell={chooseCell} opened={opened} detail={detail} reveal={{ shown: showText, texts, onChange: chooseShowText }} onOpen={openConversation} onClose={leaveConversation} onClear={clearAndClose} />
+          <Result hidden={onCovering} heading={heading} result={view.result} demo={view.demo} focusWeek={focusWeek} timeZone={timeZone} onZone={chooseZone} cell={cell} onCell={chooseCell} opened={opened} detail={detail} reveal={{ shown: showText, texts, onChange: chooseShowText }} onOpen={openConversation} onClose={leaveConversation} onClear={clearAndClose} />
         )}
 
         {!onCheck && view.name === 'error' && (
-          <section aria-labelledby="title" hidden={onMethods}>
+          <section aria-labelledby="title" hidden={onCovering}>
             <h1 id="title" ref={heading} tabIndex={-1}>
               That did not work
             </h1>

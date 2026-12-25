@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type Ref } from 'react'
 import type { Skyline as SkylineData } from './core/skyline'
+import { GUIDE_HASH, GUIDE_LINK } from './core/copy'
 import { Skyline } from './Skyline'
 import { startWorker } from './startWorker'
 import type { WorkerRequest, WorkerResponse } from './worker'
@@ -73,6 +74,9 @@ export function Landing({ hidden, timeZone, onExplore, heading, passwordField, z
           Explore the demo
         </button>
       </div>
+      <p className="note guide-link">
+        <a href={GUIDE_HASH}>{GUIDE_LINK}</a>
+      </p>
       <p className="step reading" role="status" data-testid="reading-step">
         {reading ?? ''}
       </p>
