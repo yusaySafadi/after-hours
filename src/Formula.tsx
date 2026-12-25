@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { METHODS_HASH, METHODS_LINK } from './core/methods'
 
@@ -27,6 +27,14 @@ export function Formula({ label, children }: { label: string; children: string }
     if (panel.current) delete panel.current.dataset.placed
     setOpen(false)
   }
+
+  // Its place is worked out once, so a new screen size would leave it where it no longer fits.
+  useEffect(() => {
+    if (!open) return
+    const close = () => panel.current?.hidePopover()
+    addEventListener('resize', close)
+    return () => removeEventListener('resize', close)
+  }, [open])
 
   return (
     <span className="formula">

@@ -46,6 +46,13 @@ function dayBefore(date: string) {
 
 // Night runs 18:00 to 06:00 and belongs to the evening it starts, so 01:00 on a Saturday is Friday's night.
 // Returns that evening's date, or null for 06:00 to 17:59.
+// Minutes east of UTC at that instant, so daylight saving is included. Minute precision is enough: no zone has an offset in seconds today.
+export function utcOffsetMinutes(at: number, timeZone: string): number {
+  const { date, hour, minute } = localTime(at, timeZone)
+  const [year, month, day] = date.split('-').map(Number)
+  return (Date.UTC(year, month - 1, day, hour, minute) - Math.floor(at / 60000) * 60000) / 60000
+}
+
 export const NIGHT_STARTS = 18
 export const NIGHT_ENDS = 6
 

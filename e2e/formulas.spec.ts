@@ -138,6 +138,33 @@ test('the popover link opens the Methods page and closes the popover', async ({ 
   await expect(page.locator('.formula-panel:popover-open')).toHaveCount(0)
 })
 
+test('turning the screen or resizing the window closes an open popover instead of stranding it', async ({ page }) => {
+  await demo(page)
+  await page.getByRole('button', { name: 'How the total is worked out' }).click()
+  await expect(page.locator('.formula-panel:popover-open')).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 640 })
+  await expect(page.locator('.formula-panel:popover-open')).toHaveCount(0)
+  await page.getByRole('button', { name: 'How the total is worked out' }).click()
+  await expect(page.locator('.formula-panel:popover-open')).toBeVisible()
+  const box = (await page.locator('.formula-panel:popover-open').boundingBox())!
+  expect(box.x + box.width).toBeLessThanOrEqual(390)
+})
+
+test('a popover taller than the screen stays inside it and scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 160 })
+  await demo(page)
+  await page.getByRole('button', { name: 'How the total is worked out' }).click()
+  const panel = page.locator('.formula-panel:popover-open')
+  await expect(panel).toBeVisible()
+  const box = (await panel.boundingBox())!
+  expect(box.y).toBeGreaterThanOrEqual(0)
+  expect(box.y + box.height).toBeLessThanOrEqual(160)
+  expect(await panel.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
+  await expect(panel).toHaveCSS('overflow-y', 'auto')
+  await panel.evaluate((element) => element.scrollTo(0, element.scrollHeight))
+  await expect(panel.getByRole('link', { name: 'How every number is defined' })).toBeInViewport()
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 

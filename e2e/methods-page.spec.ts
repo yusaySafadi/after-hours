@@ -134,6 +134,28 @@ plain('browser Back returns to the intro slide the person was on', async ({ page
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
+  test('an open conversation survives a visit to the Methods page, by Back and by the link back', async ({ page }) => {
+    await demo(page)
+    await page.locator('.conversation-table .open').first().tap()
+    const detail = page.getByTestId('conversation-detail')
+    const heading = detail.getByRole('heading', { level: 3 })
+    await expect(heading).toBeVisible()
+    const title = await heading.innerText()
+
+    await footerLink(page).tap()
+    await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+    await page.goBack()
+    await expect(heading).toHaveText(title)
+    await expect(detail.getByRole('button', { name: 'Back to your conversations' })).toBeVisible()
+
+    await footerLink(page).tap()
+    await page.getByRole('link', { name: 'Back to After Hours' }).tap()
+    await expect(heading).toHaveText(title)
+    await detail.getByRole('button', { name: 'Back to your conversations' }).tap()
+    await expect(detail.getByRole('heading', { level: 3 })).toHaveCount(0)
+    await expect(page.getByTestId('total')).toBeVisible()
+  })
+
   test('a tap on the footer link opens the page without sideways scrolling, and Back returns', async ({ page }) => {
     await demo(page)
     await footerLink(page).tap()

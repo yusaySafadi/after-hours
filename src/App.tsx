@@ -28,6 +28,14 @@ export function App() {
   const pageRef = useRef(page)
   const savedScroll = useRef(0)
   const pageHeading = useRef<HTMLHeadingElement>(null)
+  const enteredHere = useRef(false)
+
+  // When the person came from the Explorer, going back steps the history instead of adding an entry, so the browser's own Back button does not lead to Methods again.
+  function leaveMethods(event: React.MouseEvent) {
+    if (!enteredHere.current) return
+    event.preventDefault()
+    history.back()
+  }
   const [timeZone, setTimeZone] = useState(browserZone)
   const [cell, setCell] = useState<WeekCell | null>(null)
   const [focusWeek, setFocusWeek] = useState<string | null>(null)
@@ -68,7 +76,10 @@ export function App() {
     const sync = () => {
       const next = pageOf(location.hash)
       // The Explorer stays mounted behind the Methods page, so this is the only thing Back has to put back.
-      if (next === 'methods' && pageRef.current !== 'methods') savedScroll.current = scrollY
+      if (next === 'methods' && pageRef.current !== 'methods') {
+        savedScroll.current = scrollY
+        enteredHere.current = true
+      }
       pageRef.current = next
       setPage(next)
     }
@@ -77,7 +88,8 @@ export function App() {
       if (typeof key === 'number' && history.state.importId === importId.current) {
         pushed.current = true
         if (openedRef.current !== key) openRef.current(key)
-      } else if (pushed.current) {
+      } else if (pushed.current && pageRef.current !== 'methods' && pageOf(location.hash) !== 'methods') {
+        // The Explorer stays mounted behind the Methods page, so going there or coming back by its link keeps the conversation.
         pushed.current = false
         closeConversation()
       }
@@ -329,7 +341,7 @@ export function App() {
       <main className="main">
         {onCheck && <CheckPage ref={heading} />}
 
-        {onMethods && <MethodsPage ref={pageHeading} />}
+        {onMethods && <MethodsPage ref={pageHeading} onBack={leaveMethods} />}
 
         {!onCheck && view.name === 'landing' && (
           <Landing

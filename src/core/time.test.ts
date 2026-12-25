@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { analyze, localTime, nightOf } from './analyze'
+import { utcOffsetMinutes } from './time'
 
 const at = (iso: string) => Date.parse(iso)
 const local = (iso: string, zone: string) => {
@@ -107,6 +108,16 @@ describe('the viewing time zone in an analysis', () => {
     expect([auckland.firstDate, auckland.lastDate]).toEqual(['2026-03-29', '2026-10-25'])
     expect(berlin.timeZone).toBe('Europe/Berlin')
     expect([berlin.firstAt, berlin.lastAt]).toEqual([utc.firstAt, utc.lastAt])
+  })
+
+  it('gives the minutes east of UTC for the instant itself, so daylight saving is counted', () => {
+    // Berlin goes back at 01:00Z on 27 October 2024: 00:30Z is still summer time (UTC+2), 01:30Z is winter time (UTC+1).
+    expect(utcOffsetMinutes(at('2024-10-27T00:30:00Z'), 'Europe/Berlin')).toBe(120)
+    expect(utcOffsetMinutes(at('2024-10-27T01:30:00Z'), 'Europe/Berlin')).toBe(60)
+    expect(utcOffsetMinutes(at('2024-05-01T12:00:00Z'), 'UTC')).toBe(0)
+    expect(utcOffsetMinutes(at('2024-05-01T12:00:00Z'), 'Asia/Kolkata')).toBe(330)
+    expect(utcOffsetMinutes(at('2024-05-01T12:00:00Z'), 'America/New_York')).toBe(-240)
+    expect(utcOffsetMinutes(at('2024-01-01T12:00:00Z'), 'America/New_York')).toBe(-300)
   })
 
   it('has no dates for an export with no messages', () => {

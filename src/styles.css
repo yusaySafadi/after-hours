@@ -1297,6 +1297,8 @@ select,
   margin: 0;
   width: max-content;
   max-width: min(22rem, calc(100vw - 2 * var(--s2)));
+  max-height: calc(100dvh - 2 * var(--s2));
+  overflow-y: auto;
   padding: var(--s3);
   border: 1px solid var(--bar);
   border-radius: var(--r-md);

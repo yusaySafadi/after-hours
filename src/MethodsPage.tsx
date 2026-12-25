@@ -1,13 +1,15 @@
-import { forwardRef } from 'react'
+import { forwardRef, type MouseEvent } from 'react'
 import { wordsUsed } from './core/glossary'
 import { BACK_TO_APP, METHODS_PAGE_LEDE, METHODS_PAGE_TITLE, methodsSections, WORDS_TITLE } from './core/methods'
 
-export const MethodsPage = forwardRef<HTMLHeadingElement>(function MethodsPage(_, heading) {
+export const MethodsPage = forwardRef<HTMLHeadingElement, { onBack: (event: MouseEvent<HTMLAnchorElement>) => void }>(function MethodsPage({ onBack }, heading) {
   const words = wordsUsed()
   return (
     <section aria-labelledby="methods-title" className="methods">
       <p>
-        <a href="#home">{BACK_TO_APP}</a>
+        <a href="#home" onClick={onBack}>
+          {BACK_TO_APP}
+        </a>
       </p>
       <h1 id="methods-title" ref={heading} tabIndex={-1}>
         {METHODS_PAGE_TITLE}

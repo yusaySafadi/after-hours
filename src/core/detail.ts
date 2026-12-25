@@ -1,4 +1,4 @@
-import { localTime } from './time'
+import { localTime, utcOffsetMinutes } from './time'
 import type { ChatModel, MessageType } from './normalise'
 
 export const CATEGORIES = ['Text', 'Albums', 'Photos and video', 'Location', 'Other'] as const
@@ -22,6 +22,8 @@ export type ConversationDetail = {
   longestGapMs: number | null
   // Positions in `messages` of the two messages the gap lies between, the earlier one winning a tie.
   longestGapAt: [number, number] | null
+  // Minutes east of UTC at the first and last message and at both ends of the gap, so a formula can show an hour that the clocks repeat or skip.
+  offsets: { first: number; last: number; gap: [number, number] | null }
   categories: { category: Category; count: number }[]
   // True when the first message is on the local calendar day the chat report's coverage starts, so earlier messages may exist outside the export.
   mayHaveStartedEarlier: boolean
@@ -60,6 +62,11 @@ export function conversationDetail(model: ChatModel, key: number, timeZone: stri
     spanMs: sorted[sorted.length - 1].at - sorted[0].at,
     longestGapMs,
     longestGapAt,
+    offsets: {
+      first: utcOffsetMinutes(sorted[0].at, timeZone),
+      last: utcOffsetMinutes(sorted[sorted.length - 1].at, timeZone),
+      gap: longestGapAt && [utcOffsetMinutes(sorted[longestGapAt[0]].at, timeZone), utcOffsetMinutes(sorted[longestGapAt[1]].at, timeZone)],
+    },
     categories: CATEGORIES.filter((category) => counts.has(category)).map((category) => ({ category, count: counts.get(category)! })),
     messages,
   }
