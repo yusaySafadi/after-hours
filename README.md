@@ -113,13 +113,17 @@ Working towards the first release, 0.1.
 - Read one plain sentence above each view (#34)
 - Use the Explorer on a phone (#35)
 - A calmer, clearer design
-- A calmer conversation list
+- A calmer conversation list and detail (#39)
+- Formulas behind the key numbers, and a Methods page (#38)
+- A guide to getting your Grindr export (#40)
+- A security pass: the worker follows the page policy, contact details stay masked, size limits on zips and folders (#33)
+- Locked-down GitHub Actions workflows (#25) and a preview for each pull request (#11)
 
 **Now**
-- Formula popovers and a Methods page
+- The release pass: a skip link, a title for each screen, keyboard and touch fixes, and a keyboard check of every view
 
 **Next**
-- Release 0.1
+- A screen reader run by hand, then Release 0.1
 
 ## Develop
 

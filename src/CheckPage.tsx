@@ -1,4 +1,5 @@
 import { forwardRef } from 'react'
+import { CHECK_TITLE } from './core/copy'
 
 export const REPO = 'https://github.com/yusaySafadi/after-hours'
 
@@ -40,7 +41,7 @@ export const CheckPage = forwardRef<HTMLHeadingElement>(function CheckPage(_, he
         <a href="#home">Back to After Hours</a>
       </p>
       <h1 id="title" ref={heading} tabIndex={-1}>
-        Check it yourself
+        {CHECK_TITLE}
       </h1>
       <p className="lede">
         You do not have to take our word for it. Your browser can show you every request this page makes. What to look for: every request

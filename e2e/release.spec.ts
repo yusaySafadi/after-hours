@@ -122,6 +122,106 @@ test.describe('wide screen', () => {
   })
 })
 
+test.describe('skip link', () => {
+  test('is the first stop, hidden until focused, and moves focus to the main content', async ({ page }) => {
+    await page.goto('')
+    const skip = page.getByRole('link', { name: 'Skip to main content' })
+    const hiddenBox = (await skip.boundingBox())!
+    expect(hiddenBox.y + hiddenBox.height).toBeLessThanOrEqual(0)
+    await page.keyboard.press('Tab')
+    await expect(skip).toBeFocused()
+    const box = (await skip.boundingBox())!
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(await skip.evaluate((el) => parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThanOrEqual(2)
+    await page.keyboard.press('Enter')
+    await expect(page.locator('main')).toBeFocused()
+    await expect(page).not.toHaveURL(/#/)
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => document.activeElement?.closest('main') !== null)).toBe(true)
+  })
+})
+
+test.describe('page titles', () => {
+  test('each screen has its own title', async ({ page }) => {
+    await page.goto('')
+    await expect(page).toHaveTitle('After Hours')
+    await page.getByRole('link', { name: 'How to get your Grindr export' }).first().click()
+    await expect(page).toHaveTitle('How to get your Grindr export | After Hours')
+    await page.goBack()
+    await page.getByRole('link', { name: 'Check it yourself' }).click()
+    await expect(page).toHaveTitle('Check it yourself | After Hours')
+    await page.goBack()
+    await page.getByRole('link', { name: 'How every number is counted' }).click()
+    await expect(page).toHaveTitle('How every number in After Hours is counted | After Hours')
+    await page.goBack()
+    await page.getByRole('button', { name: 'Explore the demo' }).click()
+    await expect(page.getByTestId('total')).toBeVisible()
+    await expect(page).toHaveTitle('Your made-up export | After Hours')
+    await page.getByRole('link', { name: 'Check it yourself' }).click()
+    await expect(page).toHaveTitle('Check it yourself | After Hours')
+    await page.goBack()
+    await expect(page).toHaveTitle('Your made-up export | After Hours')
+    await page.getByRole('button', { name: 'Clear and close' }).click()
+    await expect(page).toHaveTitle('After Hours')
+  })
+})
+
+plain.describe('page titles on the intro', () => {
+  plain.use({ timezoneId: 'UTC' })
+
+  plain('the intro has its own title', async ({ page }) => {
+    await intro(page)
+    await expect(page.getByTestId('intro-step')).toHaveText('1 of 5')
+    await expect(page).toHaveTitle('Your export at a glance | After Hours')
+  })
+})
+
+test.describe('the Check page heading', () => {
+  test.use({ viewport: { width: 1280, height: 700 } })
+
+  const inView = async (page: Page) => {
+    const heading = page.getByRole('heading', { level: 1, name: 'Check it yourself' })
+    await expect(heading).toBeFocused()
+    const box = (await heading.boundingBox())!
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.y + box.height).toBeLessThanOrEqual(700)
+  }
+
+  test('is in view and focused when opened from the landing page, the guide, and by Back and Forward', async ({ page }) => {
+    await page.goto('')
+    await page.locator('.foot').scrollIntoViewIfNeeded()
+    await page.getByRole('link', { name: 'Check it yourself' }).click()
+    await inView(page)
+
+    await page.goBack()
+    await page.evaluate(() => scrollTo(0, 300))
+    await page.getByRole('link', { name: 'How to get your Grindr export' }).first().click()
+    await expect(page.getByRole('heading', { level: 1, name: 'How to get your Grindr export' })).toBeFocused()
+    await page.locator('.foot').scrollIntoViewIfNeeded()
+    await page.getByRole('link', { name: 'Check it yourself' }).click()
+    await inView(page)
+
+    await page.goBack()
+    await page.goForward()
+    await inView(page)
+  })
+
+  test('is in view when opened from the Methods page, after the Explorer was scrolled down', async ({ page }) => {
+    await page.goto('')
+    await page.getByRole('button', { name: 'Explore the demo' }).click()
+    await expect(page.getByTestId('total')).toBeVisible()
+    await page.locator('.foot').scrollIntoViewIfNeeded()
+    await page.getByRole('link', { name: 'How every number is counted' }).click()
+    await page.locator('.foot').scrollIntoViewIfNeeded()
+    await page.getByRole('link', { name: 'Check it yourself' }).click()
+    await inView(page)
+    await page.goBack()
+    await page.goForward()
+    await inView(page)
+  })
+})
+
 plain.describe('intro input', () => {
   plain.use({ timezoneId: 'UTC', hasTouch: true })
 

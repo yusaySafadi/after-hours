@@ -3,7 +3,7 @@ import { usePhone } from './usePhone'
 import { problemText, type Analysis, type WeekCell } from './core/analyze'
 import { ConversationList } from './ConversationList'
 import type { Reveal } from './ConversationDetail'
-import { DUPLICATE_RULE, formatCount } from './core/copy'
+import { DUPLICATE_RULE, formatCount, RESULT_DEMO_TITLE, RESULT_TITLE } from './core/copy'
 import { totalFormula } from './core/formulas'
 import { Formula } from './Formula'
 import { TOTAL_METHOD } from './core/methods'
@@ -78,7 +78,7 @@ export function Result({ hidden: away, heading, result, demo, focusWeek, timeZon
   return (
     <section aria-labelledby="title" className={onDetail ? 'on-detail' : undefined} hidden={away}>
       <h1 id="title" ref={heading} tabIndex={-1} className="sr-only">
-        {demo ? 'Your made-up export' : 'Your export'}
+        {demo ? RESULT_DEMO_TITLE : RESULT_TITLE}
       </h1>
       <p className="number" data-testid="total">{formatCount(result.totalMessages)}</p>
       <p className="lede">
