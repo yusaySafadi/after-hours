@@ -27,6 +27,8 @@ export type ConversationDetail = {
   categories: { category: Category; count: number }[]
   // True when the first message is on the local calendar day the chat report's coverage starts, so earlier messages may exist outside the export.
   mayHaveStartedEarlier: boolean
+  // Worked out once here so the screen does not rescan every message each time more of them are drawn.
+  spansDays: boolean
   messages: DetailMessage[]
 }
 
@@ -65,6 +67,7 @@ export function conversationDetail(model: ChatModel, key: number, timeZone: stri
     key,
     size: messages.length,
     mayHaveStartedEarlier: messages[0].date === localTime(coverageStart, timeZone).date,
+    spansDays: spansDays(messages),
     spanMs: sorted[sorted.length - 1].at - sorted[0].at,
     longestGapMs,
     longestGapAt,

@@ -168,6 +168,11 @@ describe('grouping messages by local day', () => {
     expect(days('UTC', 1)).toBe(false)
   })
 
+  it('works the answer out once, with the detail', () => {
+    expect(conversationDetail(model, 0, 'UTC')!.spansDays).toBe(true)
+    expect(conversationDetail(model, 1, 'UTC')!.spansDays).toBe(false)
+  })
+
   it('sees a day change in the middle even when the first and last dates match', () => {
     // A clock that goes back at midnight (00:00 becomes 23:00 the day before) can repeat a date: 10th, 11th, 10th.
     const dates = (...days: string[]) => days.map((date) => ({ date }))

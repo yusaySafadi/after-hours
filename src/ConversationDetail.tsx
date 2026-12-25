@@ -1,5 +1,5 @@
 import { Fragment, memo, type Ref } from 'react'
-import { spansDays, startsDay, type Category, type ConversationDetail as Detail } from './core/detail'
+import { startsDay, type Category, type ConversationDetail as Detail } from './core/detail'
 import { spanText } from './core/conversations'
 import {
   categoriesText,
@@ -111,7 +111,7 @@ export function ConversationDetail({ detail, heading, reveal, onClose, phone }: 
   }
   const first = detail.messages[0]
   const insight = detailInsight(detail)
-  const days = spansDays(detail.messages)
+  const days = detail.spansDays
   return (
     <>
       {phone && close}
