@@ -70,7 +70,7 @@ const MessageChunk = memo(function MessageChunk({ messages, start, end, texts, d
     const words = texts?.[index]
     return (
       <Fragment key={index}>
-        {days && startsDay(messages, index) && <li className="day">{dayText(message.date)}</li>}
+        {days && startsDay(messages, index) && <li className="day" role="presentation">{dayText(message.date)}</li>}
         <li className="msg">
           <CategoryIcon category={message.category} />
           <span className="what">{message.category}</span>

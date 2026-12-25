@@ -372,6 +372,7 @@ test.describe('opening a conversation', () => {
     await expect(items.last()).toHaveText('Location09:00')
     await expect(items.nth(4)).toContainText('Other')
     await expect(detail.locator('.message-timeline li.day')).toHaveText(['30 March 2024', '31 March 2024', '1 April 2024'])
+    await expect(detail.getByRole('region', { name: 'Scrollable message timeline' }).getByRole('listitem')).toHaveCount(7)
     await expect(page.getByText('made-up-secret-words')).toHaveCount(0)
     await expect(page.getByRole('button', { name: '30 Mar 2024 · 23:30' })).toHaveAttribute('aria-pressed', 'true')
   })
