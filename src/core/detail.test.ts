@@ -168,6 +168,14 @@ describe('grouping messages by local day', () => {
     expect(days('UTC', 1)).toBe(false)
   })
 
+  it('sees a day change in the middle even when the first and last dates match', () => {
+    // A clock that goes back at midnight (00:00 becomes 23:00 the day before) can repeat a date: 10th, 11th, 10th.
+    const dates = (...days: string[]) => days.map((date) => ({ date }))
+    expect(spansDays(dates('2024-02-10', '2024-02-11', '2024-02-10'))).toBe(true)
+    expect(spansDays(dates('2024-02-10', '2024-02-10', '2024-02-10'))).toBe(false)
+    expect(spansDays([])).toBe(false)
+  })
+
   it('does not call a conversation within one local day multi-day, even across midnight UTC', () => {
     const late = { conversations: [{ messages: [m('2024-03-31T21:30:00Z', 'Text'), m('2024-03-31T23:30:00Z', 'Text')] }] }
     // Tokyo is UTC+9: 06:30 and 08:30 on 04-01
