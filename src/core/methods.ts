@@ -24,6 +24,9 @@ const UNKNOWN_TYPE_RULE = 'A message with no message type still counts. It is li
 
 export const NIGHT_RULE = `Night is ${NIGHT_SPAN} in the viewing time zone. It belongs to the evening it starts, so 01:00 on a Sunday is part of Saturday night.`
 
+const NIGHT_SHARE_RULE = 'The share is your messages sent at night divided by all your messages, rounded to a whole percent.'
+const BUSIEST_DAY_RULE = 'The busiest day is the weekday with the most messages, added up over your whole export, in the viewing time zone.'
+
 export const TOTAL_METHOD = [
   'Every message you sent with a readable time, in every conversation in the chat report.',
   'A message without a readable time, and a conversation without a readable list of messages, are skipped and not counted.',
@@ -34,16 +37,18 @@ export const TOTAL_METHOD = [
   'The two dates are the days of your first and last message.',
 ]
 
-export function weekMethod(max: number, blockMax?: number) {
+export const WEEK_BLOCKS_RULE = `On a screen ${PHONE_MAX_WIDTH} pixels wide or narrower, the day has ${BLOCKS} blocks of ${BLOCK_HOURS} hours, such as ${blockName(0)}. Each cell adds up the messages in its block.`
+
+// Without a count, the note is the general rule that the Methods page shows.
+export function weekMethod(max?: number, blockMax?: number) {
   const blocks = blockMax !== undefined
   const busiest = blocks ? blockMax : max
+  const share = busiest === undefined ? '' : `, which has ${formatCount(busiest)} ${busiest === 1 ? 'message' : 'messages'}`
   return [
     'Each cell counts the messages you sent in that hour of that weekday, added up over your whole export. So Monday 21:00 adds up every Monday.',
-    ...(blocks
-      ? [`On a screen ${PHONE_MAX_WIDTH} pixels wide or narrower, the day has ${BLOCKS} blocks of ${BLOCK_HOURS} hours, such as ${blockName(0)}. Each cell adds up the messages in its block.`]
-      : []),
+    ...(blocks ? [WEEK_BLOCKS_RULE] : []),
     VIEWING_ZONE_RULE,
-    `The colour has ${RAMP_STEPS} steps. Each step covers an equal share of the busiest ${blocks ? 'block' : 'hour'}, which has ${formatCount(busiest)} ${busiest === 1 ? 'message' : 'messages'}. ${blocks ? 'Blocks' : 'Hours'} with none have no colour.`,
+    `The colour has ${RAMP_STEPS} steps. Each step covers an equal share of the busiest ${blocks ? 'block' : 'hour'}${share}. ${blocks ? 'Blocks' : 'Hours'} with none have no colour.`,
     DUPLICATE_RULE,
   ]
 }
@@ -58,12 +63,14 @@ export function timelineMethod(zoom: 'day' | 'week' | 'month') {
   ].filter((line): line is string => line !== null)
 }
 
-export function skylineMethod(perWindow: number) {
+export function skylineMethod(perWindow?: number) {
+  const scale =
+    perWindow === undefined ? '' : `: ${perWindow === 1 ? 'one window for each night message' : `one window stands for ${perWindow} night messages or fewer`}`
   return [
     'One year is shown at a time. Each building is one week, Monday to Sunday, and a week belongs to the year of its Monday. A week the export does not reach is an empty lot, drawn as a dashed outline, and it is unknown, not zero. A building\'s height is the messages sent that week, on one scale shared by every building and every year. A week with too few messages to hold a window is drawn one window tall.',
     NIGHT_RULE,
     'A message counts in the week of its own date, so 01:00 on a Monday counts in the new week even though that night began on Sunday.',
-    `Each lit window stands for night messages. All buildings share one window scale, the smallest at which every building fits its windows: ${perWindow === 1 ? 'one window for each night message' : `one window stands for ${perWindow} night messages or fewer`}.`,
+    `Each lit window stands for night messages. All buildings share one window scale, the smallest at which every building fits its windows${scale}.`,
     `The moon hangs over the busiest complete week of the year shown. It needs at least ${MIN_COMPLETE_PERIODS} complete weeks in the export, and only complete weeks compete, so a partial week is drawn as an outline and never chosen, even when it is taller. If two weeks tie, the earlier one gets it.`,
     VIEWING_ZONE_RULE,
     DUPLICATE_RULE,
@@ -102,8 +109,8 @@ export const INTRO_METHOD = {
   coverage: ['The first and last day of your chat report, in the viewing time zone. The other reports have their own dates, shown in the explorer.'],
   messages: [...TOTAL_METHOD.slice(0, 4)],
   week: [
-    `The share is your messages sent at night divided by all your messages, rounded to a whole percent. ${NIGHT_RULE}`,
-    'The busiest day is the weekday with the most messages, added up over your whole export, in the viewing time zone.',
+    `${NIGHT_SHARE_RULE} ${NIGHT_RULE}`,
+    BUSIEST_DAY_RULE,
   ],
   first: [FIRST_MESSAGE_METHOD, FIRST_MESSAGE_CAVEAT, 'It is the earliest first message across all your conversations.'],
   longest: ['The conversation in which you sent the most messages. If two tie, the one with the longer span wins.', DUPLICATE_RULE],
@@ -127,4 +134,35 @@ export const INSIGHT_METHOD: Record<MethodId, string[]> = {
     'The span is the time from the first message you sent in this conversation to the last. It does not say how long anyone was messaging.',
     'Times are the recorded times, so messages with the same recorded time are said to share it.',
   ],
+}
+
+export const METHODS_HASH = '#methods'
+export const METHODS_LINK = 'How every number is counted'
+export const METHODS_PAGE_TITLE = 'How every number in After Hours is counted'
+export const METHODS_PAGE_LEDE = 'Every number and sentence in After Hours follows one rule from this page. Nothing is estimated, and nothing leaves your browser.'
+export const WORDS_TITLE = 'Words we use'
+export const BACK_TO_APP = 'Back to After Hours'
+
+export const FORMULA_HELP = 'The ? button beside a number opens the sum behind it, with your own figures filled in. They are the figures on the page, so the sum and the number agree.'
+
+const NIGHT_EXAMPLE = 'So a message at 23:30 on Friday and one at 02:00 on Saturday are both part of Friday night.'
+const NIGHT_CALENDAR = 'Charts that show a weekday use the calendar day instead, so 01:00 on a Sunday is in the Sunday row of the week.'
+const TIMELINE_UNITS = 'The same rules apply when you zoom to days or months. A month is a calendar month.'
+
+export type MethodsSection = { id: string; title: string; lines: string[] }
+
+// Every line is one the notes in the app also show, so this page cannot say something the numbers do not do.
+export function methodsSections(): MethodsSection[] {
+  return [
+    { id: 'night', title: 'Night', lines: [NIGHT_RULE, NIGHT_EXAMPLE, NIGHT_CALENDAR, NIGHT_SHARE_RULE, BUSIEST_DAY_RULE] },
+    { id: 'total', title: 'Total messages', lines: TOTAL_METHOD },
+    { id: 'week', title: 'Your week', lines: [...weekMethod(), WEEK_BLOCKS_RULE] },
+    { id: 'timeline', title: 'Your months, weeks and days', lines: [...timelineMethod('week'), TIMELINE_UNITS] },
+    { id: 'skyline', title: 'The skyline', lines: skylineMethod() },
+    { id: 'list', title: 'Your conversations', lines: [...LIST_METHOD, ...hourMethod('the hour you chose')] },
+    { id: 'facts', title: 'Facts about one conversation', lines: FACTS_METHOD },
+    { id: 'sentences', title: 'The sentences above the charts', lines: Object.values(INSIGHT_METHOD).flat() },
+    { id: 'coverage', title: 'What your export covers', lines: COVERAGE_METHOD },
+    { id: 'formulas', title: 'The question mark buttons', lines: [FORMULA_HELP] },
+  ]
 }

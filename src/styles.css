@@ -1020,7 +1020,7 @@ select,
   font-size: var(--t-xs);
 }
 
-.main:has(.landing) {
+.main:has(.landing:not([hidden])) {
   padding-top: var(--s3);
 }
 
@@ -1241,6 +1241,123 @@ select,
   .method summary:hover {
     color: var(--pink);
   }
+}
+
+.method a {
+  color: var(--moon);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.formula {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: var(--s2);
+}
+
+.formula-button {
+  width: 44px;
+  height: 44px;
+  margin: calc(-1 * var(--s2));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--moon);
+  font: 400 var(--t-sm) var(--display);
+  cursor: pointer;
+}
+
+.formula-button::before {
+  content: '?';
+  display: inline-grid;
+  place-items: center;
+  width: var(--s4);
+  height: var(--s4);
+  border: 1px solid var(--dusk);
+  border-radius: var(--r-pill);
+}
+
+@media (hover: hover) {
+  .formula-button:hover::before {
+    border-color: var(--pink);
+    color: var(--pink);
+  }
+}
+
+.formula-button:has(+ :popover-open)::before {
+  background: var(--surface-hi);
+  border-color: var(--pink);
+}
+
+.formula-panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 2 * var(--s2)));
+  max-height: calc(100dvh - 2 * var(--s2));
+  overflow-y: auto;
+  padding: var(--s3);
+  border: 1px solid var(--bar);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--moon);
+  font: 400 var(--t-sm) / 1.5 var(--body);
+  text-align: left;
+  letter-spacing: normal;
+}
+
+.formula-panel:not([data-placed]) {
+  visibility: hidden;
+}
+
+.formula-text {
+  display: block;
+  margin-bottom: var(--s2);
+}
+
+.formula-panel a {
+  display: inline-block;
+  min-height: 44px;
+  line-height: 44px;
+  color: var(--moon);
+  text-underline-offset: 0.2em;
+}
+
+.insight-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+
+.methods {
+  max-width: var(--measure);
+}
+
+.methods h1 {
+  margin-top: var(--s3);
+}
+
+.methods h2 {
+  margin-top: var(--s5);
+}
+
+.methods section p {
+  margin-top: var(--s2);
+  color: var(--soft);
+}
+
+.methods dt {
+  margin-top: var(--s3);
+  color: var(--moon);
+  font-family: var(--display);
+}
+
+.methods dd {
+  margin: 0;
+  color: var(--soft);
 }
 
 @media (max-width: 40rem) {

@@ -8,6 +8,8 @@ export type IntroFacts = {
   messages: number
   conversations: number
   nightPercent: number
+  night: number
+  weekTotal: number
   busiestDay: (typeof WEEKDAYS)[number]
   first: { date: string; time: string }
   longest: { size: number; spanMs: number }
@@ -41,6 +43,8 @@ export function introFacts(result: Analysis): IntroFacts | null {
     messages: result.totalMessages,
     conversations: conversations.length,
     nightPercent: Math.round((night / total) * 100),
+    night,
+    weekTotal: total,
     busiestDay: WEEKDAYS[busiest],
     first: { date: earliest.startDate, time: earliest.startTime },
     longest: { size: biggest.size, spanMs: biggest.spanMs },

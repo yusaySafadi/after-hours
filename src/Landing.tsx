@@ -5,6 +5,7 @@ import { startWorker } from './startWorker'
 import type { WorkerRequest, WorkerResponse } from './worker'
 
 type Props = {
+  hidden: boolean
   timeZone: string
   onExplore: (weekStart: string) => void
   heading: Ref<HTMLHeadingElement>
@@ -23,7 +24,7 @@ type Props = {
   onOpenZip: () => void
 }
 
-export function Landing({ timeZone, onExplore, heading, passwordField, zipName, password, notice, noticeKey, busy, busyStep, reading, onOpen, onDemo, onPickZip, onPassword, onOpenZip }: Props) {
+export function Landing({ hidden, timeZone, onExplore, heading, passwordField, zipName, password, notice, noticeKey, busy, busyStep, reading, onOpen, onDemo, onPickZip, onPassword, onOpenZip }: Props) {
   function submit(event: FormEvent) {
     event.preventDefault()
     if (zipName && !busy) onOpenZip()
@@ -54,7 +55,7 @@ export function Landing({ timeZone, onExplore, heading, passwordField, zipName, 
   }, [timeZone])
 
   return (
-    <section aria-labelledby="title" className="landing">
+    <section aria-labelledby="title" className="landing" hidden={hidden}>
       <div className="landing-copy">
         <h1 id="title" ref={heading} tabIndex={-1}>
           Every night on Grindr leaves a skyline
