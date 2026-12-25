@@ -123,7 +123,7 @@ This is a solo hobby project, built with Claude Code (an AI coding agent) and re
 - The limits text: the chosen time zone and deleted messages (#43)
 
 **Now**
-- A screen reader run by hand and a check on a real phone, fixes going into 0.1.1
+- A check on a real phone, fixes going into 0.1.1
 
 **Next**
 - Move around the Explorer like an app
