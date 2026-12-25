@@ -206,6 +206,15 @@ export const GUIDE_OPEN_STEPS = [
 ]
 export const GUIDE_OPEN_NOTE = 'Nothing is uploaded. Your browser may say it will upload the files, but it only lets this page read them.'
 
+export const SITE_NAME = 'After Hours'
+export const SKIP_LINK = 'Skip to main content'
+export const INTRO_TITLE = 'Your export at a glance'
+export const RESULT_TITLE = 'Your export'
+export const RESULT_DEMO_TITLE = 'Your made-up export'
+export const CHECK_TITLE = 'Check it yourself'
+export const ERROR_TITLE = 'That did not work'
+export const screenTitle = (screen: string | null) => (screen ? `${screen} | ${SITE_NAME}` : SITE_NAME)
+
 export const SHOW_TEXT = 'Show text'
 export const SHOW_TEXT_NOTE =
   'Off each time you open a conversation. Anything that looks like a phone number, email address, link or @handle stays hidden even when text is shown. This is a best guess, so a number written out in words is not caught.'

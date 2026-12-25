@@ -374,7 +374,7 @@ test.describe('opening a conversation', () => {
     await expect(detail.locator('.message-timeline li.day')).toHaveText(['30 March 2024', '31 March 2024', '1 April 2024'])
     await expect(detail.getByRole('region', { name: 'Scrollable message timeline' }).getByRole('listitem')).toHaveCount(7)
     await expect(page.getByText('made-up-secret-words')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: '30 Mar 2024 · 23:30' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: '30 Mar 2024 · 23:30' })).toHaveAttribute('aria-current', 'true')
   })
 
   test('says there is no quiet gap in a one-message conversation', async ({ page }) => {

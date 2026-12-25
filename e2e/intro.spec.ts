@@ -71,11 +71,12 @@ test('tapping the slide moves on and swiping moves in both directions', async ({
 
   const box = (await page.locator('.slide').boundingBox())!
   const y = box.y + 40
+  // A mouse drag across text selects it, so the swipe is made with a finger.
+  const cdp = await page.context().newCDPSession(page)
   const swipe = async (from: number, to: number) => {
-    await page.mouse.move(from, y)
-    await page.mouse.down()
-    await page.mouse.move(to, y, { steps: 5 })
-    await page.mouse.up()
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from, y }] })
+    for (let step = 1; step <= 5; step++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from + ((to - from) * step) / 5, y }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   }
   await swipe(box.x + box.width - 20, box.x + 20)
   await expect(slide(page)).toHaveText('Your week and your nights')

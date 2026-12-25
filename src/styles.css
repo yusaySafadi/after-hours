@@ -110,6 +110,29 @@ h1:focus {
   padding: var(--s5) 0 var(--s6);
 }
 
+.main:focus {
+  outline: none;
+}
+
+.skip {
+  position: absolute;
+  top: var(--s2);
+  left: var(--s3);
+  z-index: 10;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-pill);
+  background: var(--pink);
+  color: var(--pink-ink);
+  font: 400 var(--t-md) var(--display);
+  transform: translateY(-200%);
+}
+
+.skip:focus-visible {
+  transform: none;
+  outline-offset: 2px;
+  outline-color: var(--moon);
+}
+
 h1 {
   font: 200 var(--t-xl) / 1.05 var(--display);
   letter-spacing: -0.02em;
@@ -855,9 +878,30 @@ select,
 }
 
 .reveal input {
+  appearance: none;
+  display: grid;
+  flex: none;
+  place-content: center;
   width: var(--s4);
   height: var(--s4);
-  accent-color: var(--pink);
+  margin: 0;
+  border: 2px solid var(--dusk);
+  border-radius: var(--r-sm);
+  background: transparent;
+}
+
+.reveal input:checked {
+  border-color: var(--pink);
+  background: var(--pink);
+}
+
+.reveal input:checked::after {
+  content: '';
+  width: 0.375rem;
+  height: 0.75rem;
+  border: solid var(--pink-ink);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-0.125rem) rotate(45deg);
 }
 
 .reveal-note {

@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { categoriesText, listSummaryText, skylineDetail, skylineHeadline, skylineStateText, skylineValueText, weekCellRange } from './copy'
+import { categoriesText, CHECK_TITLE, ERROR_TITLE, GUIDE_TITLE, INTRO_TITLE, listSummaryText, RESULT_DEMO_TITLE, RESULT_TITLE, screenTitle, skylineDetail, skylineHeadline, skylineStateText, skylineValueText, weekCellRange } from './copy'
+
+describe('screenTitle', () => {
+  it('puts the screen first and the site name last, and leaves the landing page with the name alone', () => {
+    expect(screenTitle(null)).toBe('After Hours')
+    expect(screenTitle('Check it yourself')).toBe('Check it yourself | After Hours')
+  })
+
+  it('gives every screen a different title', () => {
+    const titles = [null, INTRO_TITLE, RESULT_TITLE, RESULT_DEMO_TITLE, CHECK_TITLE, ERROR_TITLE, GUIDE_TITLE].map(screenTitle)
+    expect(new Set(titles).size).toBe(7)
+    expect(titles).toContain('Your made-up export | After Hours')
+    expect(titles).toContain('Your export at a glance | After Hours')
+  })
+})
 
 describe('listSummaryText', () => {
   it('gives the conversations and the messages sent in them', () => {

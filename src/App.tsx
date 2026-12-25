@@ -7,10 +7,10 @@ import type { WorkerRequest, WorkerResponse } from './worker'
 import { CheckPage, Commit } from './CheckPage'
 import { Intro, introSeen } from './Intro'
 import { Landing } from './Landing'
-import { METHODS_HASH, METHODS_LINK } from './core/methods'
+import { METHODS_HASH, METHODS_LINK, METHODS_PAGE_TITLE } from './core/methods'
 import { MethodsPage } from './MethodsPage'
 import { GuidePage } from './GuidePage'
-import { GUIDE_HASH } from './core/copy'
+import { CHECK_TITLE, ERROR_TITLE, GUIDE_HASH, GUIDE_TITLE, INTRO_TITLE, RESULT_DEMO_TITLE, RESULT_TITLE, screenTitle, SKIP_LINK } from './core/copy'
 import { introFacts } from './core/intro'
 import { Result } from './Result'
 import { startWorker } from './startWorker'
@@ -174,9 +174,11 @@ export function App() {
       pageHeading.current?.focus({ preventScroll: true })
       // Back or Forward to an entry puts the person where they were reading, and a new entry starts at the top.
       scrollTo(0, restoreScroll.current)
-    } else if (page === 'check' && from === null) {
-      savedView.current = view
-      heading.current?.focus()
+    } else if (page === 'check') {
+      if (from === null) savedView.current = view
+      // A page opens at its top, whatever position the page before it was left at.
+      scrollTo(0, 0)
+      heading.current?.focus({ preventScroll: true })
     } else if (covers(from) || from === 'check') {
       heading.current?.focus({ preventScroll: true })
       scrollTo(0, view === savedView.current ? savedScroll.current : 0)
@@ -358,6 +360,19 @@ export function App() {
 
   const isDemo = (view.name === 'result' || view.name === 'intro') && view.demo
 
+  const screen =
+    page === 'check' ? CHECK_TITLE : page === 'methods' ? METHODS_PAGE_TITLE : page === 'guide' ? GUIDE_TITLE : view.name === 'intro' ? INTRO_TITLE : view.name === 'result' ? (view.demo ? RESULT_DEMO_TITLE : RESULT_TITLE) : view.name === 'error' ? ERROR_TITLE : null
+  useEffect(() => {
+    document.title = screenTitle(screen)
+  }, [screen])
+
+  const main = useRef<HTMLElement>(null)
+  // A link to #main would change the hash, which is how this app tells its pages apart.
+  const skip = (event: React.MouseEvent) => {
+    event.preventDefault()
+    main.current?.focus()
+  }
+
   function exploreWeek(weekStart: string) {
     start({ kind: 'demo', timeZone }, true, false)
     setFocusWeek(weekStart)
@@ -365,6 +380,9 @@ export function App() {
 
   return (
     <div className="page">
+      <a className="skip" href="#main" onClick={skip}>
+        {SKIP_LINK}
+      </a>
       <header className="top">
         <span className="wordmark">After Hours</span>
         {isDemo && <span className="badge">Made-up data</span>}
@@ -390,7 +408,7 @@ export function App() {
         onChange={zipChosen}
       />
 
-      <main className="main">
+      <main className="main" ref={main} tabIndex={-1}>
         {onCheck && <CheckPage ref={heading} />}
 
         {onMethods && <MethodsPage ref={pageHeading} onBack={leaveMethods} />}
@@ -430,7 +448,7 @@ export function App() {
         {!onCheck && view.name === 'error' && (
           <section aria-labelledby="title" hidden={onCovering}>
             <h1 id="title" ref={heading} tabIndex={-1}>
-              That did not work
+              {ERROR_TITLE}
             </h1>
             <p className="lede" role="alert">
               {view.message}

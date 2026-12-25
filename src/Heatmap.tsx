@@ -102,10 +102,16 @@ function WeekGrid({ week, active, peaks, onPick }: { week: Week; active: WeekCel
         move({ row: Math.min(last, row + 1), hour })
         break
       case 'Home':
-        move({ row, hour: 0 })
+        move({ row: event.ctrlKey ? 0 : row, hour: 0 })
         break
       case 'End':
-        move({ row, hour: 23 })
+        move({ row: event.ctrlKey ? last : row, hour: 23 })
+        break
+      case 'PageUp':
+        move({ row: 0, hour })
+        break
+      case 'PageDown':
+        move({ row: last, hour })
         break
       case 'Escape':
         hideTip()
@@ -147,7 +153,7 @@ function WeekGrid({ week, active, peaks, onPick }: { week: Week; active: WeekCel
                     role="gridcell"
                     tabIndex={at.row === row && at.hour === hour ? 0 : -1}
                     aria-label={weekCellLabel(WEEKDAYS[row], hour, count, peaks.has(cellId(here)))}
-                    aria-selected={chosen}
+                    aria-selected={count > 0 ? chosen : undefined}
                     className={`cell step-${rampStep(count, week.max)}${chosen ? ' chosen' : ''}${peaks.has(cellId(here)) ? ' peak' : ''}`}
                     data-testid="cell"
                     data-cell={cellId(here)}

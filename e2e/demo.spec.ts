@@ -38,6 +38,8 @@ test('demo works from the keyboard', async ({ page }) => {
   await page.goto('')
   await expect(page.getByRole('button', { name: 'Open your export' })).toBeVisible()
   await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Open your export' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Explore the demo' })).toBeFocused()

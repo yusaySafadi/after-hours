@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react'
 import { useProgressive } from './progressive'
 import { usePhone } from './usePhone'
 import { ConversationDetail, type Reveal } from './ConversationDetail'
@@ -47,7 +47,7 @@ const Row = memo(function Row({ row, index, selected, filtered, maxSize, maxSpan
   return (
     <tr aria-rowindex={index + 2} className={selected ? 'selected' : undefined}>
       <td>
-        <button type="button" className="open" data-open={row.key} aria-pressed={selected}>
+        <button type="button" className="open" data-open={row.key} aria-current={selected ? 'true' : undefined}>
           <span className="start-date">{shortDate(row.startDate)}</span> <span className="start-sep">·</span> <span className="start-time">{row.startTime}</span>
         </button>
       </td>
@@ -141,6 +141,12 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
 
   const { shown, generation } = useProgressive(sorted, ROW_CHUNK, `${sort.key}:${sort.direction}:${filtered ? `${cell.row}-${cell.hour}` : ''}`)
 
+  // An open explanation takes the first Escape itself.
+  const escape = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || opened === null || document.querySelector(':popover-open')) return
+    close()
+  }
+
   const openClicked = (event: MouseEvent) => {
     const button = (event.target as Element).closest<HTMLElement>('[data-open]')
     if (button) open(Number(button.dataset.open))
@@ -154,7 +160,7 @@ export function ConversationList({ rows: all, cell, counts, title, onShowAll, op
   const messagesSent = useMemo(() => all.reduce((sum, row) => sum + row.size, 0), [all])
 
   return (
-    <section className="conversations" aria-labelledby="conversations-title" data-testid="conversations">
+    <section className="conversations" aria-labelledby="conversations-title" data-testid="conversations" onKeyDown={escape}>
       <h2 id="conversations-title" ref={title} tabIndex={-1}>
         {CONVERSATIONS_TITLE}
       </h2>
