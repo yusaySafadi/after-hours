@@ -1,4 +1,4 @@
-// First draft of the coverage wording, to be rewritten by the owner. Everything the person reads about coverage lives here.
+// Everything the person reads about coverage lives here.
 import { BLOCK_HOURS } from './heatmap'
 import { NIGHT_ENDS, NIGHT_STARTS } from './time'
 
@@ -22,6 +22,7 @@ const hourOfDay = (hour: number) => `${String(hour).padStart(2, '0')}:00`
 
 export const NIGHT_SPAN = `${hourOfDay(NIGHT_STARTS)} to ${hourOfDay(NIGHT_ENDS)}`
 export const DUPLICATE_RULE = 'A duplicate record counts once.'
+export const VIEWING_ZONE_RULE = 'Days, weekdays and hours follow the viewing time zone you chose, so changing it can move a message to another day.'
 
 export const PANEL_TITLE ="What this export can't tell you"
 
@@ -30,6 +31,8 @@ export const PANEL_ITEMS = [
   'So it cannot show reply rates, how fast anyone answered, who started a conversation or who wrote more.',
   'A conversation has no name and no link to the other person, so it cannot say who anyone was or whether two conversations were with the same person.',
   'Each report covers its own span of time. Dates outside that span are unknown, not quiet.',
+  `${VIEWING_ZONE_RULE} They do not follow where you were when you sent each message.`,
+  'Grindr says deleting something may only remove it from your phone, so the export can still hold messages you deleted in the app.',
 ]
 
 export const WEEK_TITLE = 'Your week'

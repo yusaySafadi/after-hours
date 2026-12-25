@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { analyze, analyzeFiles, problemText, type ExportFile } from './analyze'
-import { COVERAGE_STATE_TEXT, coverageDates, historyStartsText, PANEL_ITEMS, PANEL_TITLE } from './copy'
+import { COVERAGE_STATE_TEXT, coverageDates, historyStartsText, PANEL_ITEMS, PANEL_TITLE, VIEWING_ZONE_RULE } from './copy'
 import { demoExport } from './demo'
 
 const chat = { conversations: [{ messages: [{ time: '2024-06-15T12:00:00Z', type: 'Text', body: { text: 'a' } }] }] }
@@ -108,6 +108,11 @@ describe('coverage wording', () => {
   it('says the export only holds sent messages and what that rules out', () => {
     expect(PANEL_ITEMS[0]).toMatch(/only holds the messages you sent/)
     expect(PANEL_ITEMS.join(' ')).toMatch(/reply rates/)
+  })
+
+  it('warns that hours follow the chosen zone and that deleted messages can remain', () => {
+    expect(PANEL_ITEMS.join(' ')).toContain(VIEWING_ZONE_RULE)
+    expect(PANEL_ITEMS.join(' ')).toMatch(/the export can still hold messages you deleted/)
   })
 
   it('uses plain words and no em dash', () => {
