@@ -202,7 +202,7 @@ export const GUIDE_WEB_STEP = {
 export const GUIDE_OPEN_TITLE = 'Then open it here'
 export const GUIDE_OPEN_STEPS = [
   'If you have the extracted folder, go back to the first page, choose Open your export and pick that folder.',
-  'If you have a ZIP file, go back to the first page, open Open a ZIP file or get folder help, choose Choose the zip, type its password and choose Open the zip.',
+  'If you have a ZIP file, go back to the first page, open Open a ZIP file or get folder help, choose Choose the zip, type the access code from Grindr\u2019s email as the password and choose Open the zip.',
 ]
 export const GUIDE_OPEN_NOTE = 'Nothing is uploaded. Your browser may say it will upload the files, but it only lets this page read them.'
 
