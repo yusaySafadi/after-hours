@@ -127,6 +127,18 @@ test('the link back stays inside the app after the person came to Methods by bro
   await expect(page.getByRole('heading', { name: 'Every night on Grindr leaves a skyline' })).toBeVisible()
 })
 
+test('a Ctrl-click on the Methods link opens another tab and does not mark the entry it was clicked on', async ({ page }) => {
+  await page.goto('#methods')
+  await page.getByRole('link', { name: 'Back to After Hours' }).click()
+  await expect(page.getByRole('heading', { name: 'Every night on Grindr leaves a skyline' })).toBeVisible()
+  await footerLink(page).click({ modifiers: ['ControlOrMeta'] })
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+  await page.getByRole('link', { name: 'Back to After Hours' }).click()
+  await expect(page).toHaveURL(/#home$/)
+  await expect(page.getByRole('heading', { name: 'Every night on Grindr leaves a skyline' })).toBeVisible()
+})
+
 test('a page that finishes loading behind Methods does not move focus or scroll on it', async ({ page }) => {
   await page.goto('')
   await footerLink(page).click()

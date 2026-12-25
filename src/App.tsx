@@ -100,6 +100,8 @@ export function App() {
     // The conversation entry is pushed after the page has scrolled to the top, so the browser would restore that top position on Back.
     history.scrollRestoration = 'manual'
     const click = (event: MouseEvent) => {
+      // A click that opens another tab or window does not change this page's history.
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
       if (event.target instanceof Element && event.target.closest(`a[href="${METHODS_HASH}"]`)) clickedLink.current = true
     }
     addEventListener('hashchange', sync)
